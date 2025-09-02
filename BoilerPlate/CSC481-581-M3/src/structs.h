@@ -1,3 +1,4 @@
+#include <SDL3/SDL.h>
 #ifndef GRAVITYGAME_STRUCTS_H
 #define GRAVITYGAME_STRUCTS_H
 
@@ -14,3 +15,9 @@ struct Velocity {
     OrderedPair direction;
     float magnitude;
 };
+
+struct Acceleration {
+    OrderedPair direction;
+    float magnitude;
+};
+
