@@ -1,8 +1,5 @@
-#ifndef GRAVITYGAME_ENTITY_H
-#define GRAVITYGAME_ENTITY_H
+#pragma once
 #include "structs.h"
-
-#endif //GRAVITYGAME_ENTITY_H
 
 class Entity {
     public:

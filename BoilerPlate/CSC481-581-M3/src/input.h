@@ -1,7 +1,5 @@
-#ifndef GRAVITYGAME_INPUT_H
-#define GRAVITYGAME_INPUT_H
+#pragma once
 
-#endif //GRAVITYGAME_INPUT_H
 
 class inputHandler {
     public:

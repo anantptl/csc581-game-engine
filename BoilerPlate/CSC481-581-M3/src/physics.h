@@ -1,7 +1,4 @@
-#ifndef GRAVITYGAME_PHYSICS_H
-#define GRAVITYGAME_PHYSICS_H
-
-#endif //GRAVITYGAME_PHYSICS_H
+#pragma once
 
 class Physics {
     public:

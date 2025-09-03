@@ -1,4 +1,3 @@
-#include <SDL3/SDL.h>
 #include <SDL3_image/SDL_image.h>
 #include "entity.h"
 #include "physics.h"
@@ -23,6 +22,8 @@ int main(int argc, char* argv[]) {
 
     bool running = true;
     SDL_Event e;
+
+
 
     while (running) {
         // Event handling
