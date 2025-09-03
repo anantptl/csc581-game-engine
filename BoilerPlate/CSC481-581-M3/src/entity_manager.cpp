@@ -22,3 +22,5 @@ bool EntityManager::removeEntity(Entity* entity) {
     entities.erase(std::remove(entities.begin(), entities.end(), entity), entities.end());
     return true;
 }
+
+

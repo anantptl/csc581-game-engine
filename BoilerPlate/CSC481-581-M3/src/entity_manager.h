@@ -17,9 +17,7 @@ public:
 
     void init(int entityCap);
 
-    //Add, remove, and get entities
-    void addEntity(Entity* entity);
-    bool removeEntity(Entity* entity);
+    Entity* instantiateEntity();
 
     private:
     std::vector<Entity*> entities;
@@ -32,4 +30,8 @@ private:
 
     std::vector<Entity*> entities;
 
+    // for code organization sake, keep these separate so tracking adds and removals
+    // can be logged in the future
+    void addEntity(Entity* entity);
+    bool removeEntity(Entity* entity);
 };
