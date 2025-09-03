@@ -1,3 +1,0 @@
-/home/john-nguyen/Documents/CSC_HAVEN/CSC_581/CSC581_GameEngine/BoilerPlate/CSC481-581-M3/src/CMakeFiles/gravity_game.dir
-/home/john-nguyen/Documents/CSC_HAVEN/CSC_581/CSC581_GameEngine/BoilerPlate/CSC481-581-M3/src/CMakeFiles/edit_cache.dir
-/home/john-nguyen/Documents/CSC_HAVEN/CSC_581/CSC581_GameEngine/BoilerPlate/CSC481-581-M3/src/CMakeFiles/rebuild_cache.dir
