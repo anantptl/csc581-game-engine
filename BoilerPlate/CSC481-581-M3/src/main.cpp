@@ -1,8 +1,14 @@
+// System includes
+#include <SDL3/SDL.h>
 #include <SDL3_image/SDL_image.h>
+#include <iostream>
+
+// Local includes
 #include "entity.h"
 #include "physics.h"
-#include <iostream>
-#include "entity_manager.h"
+#include "input.h"
+// #include "structs.h"
+
 
 // constants
 const int WINDOW_WIDTH = 1920;
@@ -10,9 +16,6 @@ const int WINDOW_HEIGHT = 1080;
 
 
 int main(int argc, char* argv[]) {
-
-    
-
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         std::cerr << "SDL Init failed: " << SDL_GetError() << std::endl;
         return 1;
@@ -27,8 +30,6 @@ int main(int argc, char* argv[]) {
     bool running = true;
     SDL_Event e;
 
-
-
     while (running) {
         // Event handling
         while (SDL_PollEvent(&e)) {
@@ -36,10 +37,31 @@ int main(int argc, char* argv[]) {
         }
 
         // Read input from input manager
+        inputHandler inputManager;
+
+        if (inputManager.keyPressed(UP)) {
+            std::cout << "Up key pressed" << std::endl;
+        }
+        if (inputManager.keyPressed(DOWN)) {
+            std::cout << "Down key pressed" << std::endl;
+        }
+        if (inputManager.keyPressed(LEFT)) {
+            std::cout << "Left key pressed" << std::endl;
+        }
+        if (inputManager.keyPressed(RIGHT)) {
+            std::cout << "Right key pressed" << std::endl;
+        }
+        if (inputManager.keyPressed(SPAWN)) {
+            std::cout << "Spawning Box" << std::endl;
+        }
+        if (inputManager.keyPressed(SCALE)) {
+            std::cout << "Scaling Window" << std::endl;
+        }
 
         // Spawn a box that falls onto the static platform based on keyboard input
         // You'll need to detect and handle collisions as well
 
+        
 
         // Rendering
         SDL_SetRenderDrawColor(renderer, 30, 30, 30, 255);
