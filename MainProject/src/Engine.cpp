@@ -3,20 +3,25 @@
 #include <algorithm>
 #include <iostream>
 #include "Engine.h"
+#include "entity_manager.h"
 
 // Constructor for the game, also makes the engine own everything
 Engine::Engine(std::unique_ptr<IGame> game)
     : game_(std::move(game)) {}
 
-void Engine::run(double targetFps, double maxRunSeconds) {
+void Engine::run(double targetFps, double maxRunSeconds, int entityCap, int textureCap) {
     using clock = std::chrono::high_resolution_clock;
     using secondsd = std::chrono::duration<double>;
+
+    EntityManager& entityManager = EntityManager::getInstance();    
 
     //frame cap will be set to the provided targetFps
     const bool capFrames = (targetFps > 0.0);
 
     // if capFrames is set, calculate the targetDt between frames to attempt to match framerate cap
     const double targetDt = capFrames ? (1.0 / targetFps) : 0.0;
+
+    entityManager.getInstance().init(entityCap, textureCap);
 
     game_->init();
 

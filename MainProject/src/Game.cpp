@@ -3,6 +3,7 @@
 #include <iomanip>
 #include <cmath>
 #include <string>
+#include <ctime>
 
 void TheGame::init() {
     x_ = 0.0f;

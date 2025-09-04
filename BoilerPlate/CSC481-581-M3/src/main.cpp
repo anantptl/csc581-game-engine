@@ -2,6 +2,7 @@
 #include "entity.h"
 #include "physics.h"
 #include <iostream>
+#include "entity_manager.h"
 
 // constants
 const int WINDOW_WIDTH = 1920;
@@ -9,6 +10,9 @@ const int WINDOW_HEIGHT = 1080;
 
 
 int main(int argc, char* argv[]) {
+
+    
+
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         std::cerr << "SDL Init failed: " << SDL_GetError() << std::endl;
         return 1;

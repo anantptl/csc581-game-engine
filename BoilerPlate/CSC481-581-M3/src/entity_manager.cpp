@@ -9,15 +9,27 @@ EntityManager& EntityManager::getInstance() {
     return instance;
 }
 
-void EntityManager::init(int entityCap) {
+void EntityManager::init(int entityCap, int textureCap) {
     entities.reserve(entityCap);
+}
+
+
+Entity* EntityManager::instantiateEntity(int textureID = -1) {
+    Entity* newEntity = new Entity();
+    addEntity(newEntity);
+    return newEntity;
 }
 
 void EntityManager::addEntity(Entity* entity) {
     entities.push_back(entity);
 }
 
-// naive removal attempt
+bool EntityManager::removeEntity(Entity* entity) {
+    entities.erase(std::remove(entities.begin(), entities.end(), entity), entities.end());
+    return true;
+}
+
+// naive removal attempt, use iterators if this breaks
 bool EntityManager::removeEntity(Entity* entity) {
     entities.erase(std::remove(entities.begin(), entities.end(), entity), entities.end());
     return true;

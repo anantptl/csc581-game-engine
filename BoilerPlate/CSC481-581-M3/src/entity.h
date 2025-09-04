@@ -8,6 +8,10 @@ class Entity {
     //Destructor
     ~Entity();
 
+    //Texture related state
+    int currentFrame;
+    int framesInTexture; //how many frames are in the texture
+
     //this will be populated by SDL_RenderRect
     SDL_FRect hitbox; 
 

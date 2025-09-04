@@ -7,7 +7,7 @@ public:
     // unique_ptr will keep other parts of the code from owning what Engine owns. if ownership
     // sharing is needed, use shared_ptr
     explicit Engine(std::unique_ptr<IGame> game);
-    void run(double targetFps = 0.0, double maxRunSeconds = 5.0);
+    void run(double targetFps = 0.0, double maxRunSeconds = 5.0, int entityCap = 10000, int textureCap = 100);
 
 private:
     std::unique_ptr<IGame> game_;
