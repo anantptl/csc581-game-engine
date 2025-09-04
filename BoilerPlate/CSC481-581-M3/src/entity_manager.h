@@ -17,8 +17,8 @@ public:
     void init(int entityCap, int textureCap);
 
 
-    Entity* instantiateEntity(int textureID = -1, int posX = 0, int posY = 0, 
-                              int scaleX = 0, int scaleY = 0);
+    Entity* instantiateEntity(OrderedPair position = {0,0}, OrderedPair scaling = {1,1}, 
+                              int textureID = -1);
 private:
     // private so no one can create an instance
     EntityManager();

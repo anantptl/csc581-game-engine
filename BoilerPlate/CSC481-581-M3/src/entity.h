@@ -9,6 +9,7 @@ class Entity {
     ~Entity();
 
     //Texture related state
+    Texture* texture;
     int currentFrame;
     int framesInTexture; //how many frames are in the texture
 
@@ -18,7 +19,7 @@ class Entity {
     //Ordered pairs denoting location and dimensions. Leave null if the entity doesn't need a location or dimension.
     //Alternatively, you may want to eliminate pointers so the structs are stored within the entity itself instead of in separate memory.
     OrderedPair *position;
-    OrderedPair *dimensions;
+    OrderedPair *scaling;
 
     //Velocity containing direction and magnitude
     Velocity *velocity;
@@ -27,8 +28,4 @@ class Entity {
     //denotes if physics is applied to the entity
     bool physicsApplied;
 
-    //Use this or a similar function if you want to have an update function in each entity.
-    void update();
-
-    //Include SDL Textures inside the Entity class
 };
