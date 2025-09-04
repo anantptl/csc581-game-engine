@@ -7,8 +7,8 @@
 #include "entity.h"
 #include "physics.h"
 #include "input.h"
-// #include "structs.h"
-
+#include "structs.h"
+#include "entity_manager.h"
 
 // constants
 const int WINDOW_WIDTH = 1920;
