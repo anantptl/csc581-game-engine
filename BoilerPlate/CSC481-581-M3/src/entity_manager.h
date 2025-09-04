@@ -1,7 +1,6 @@
 #pragma once
 #include <vector>
 #include <memory>
-
 #include "structs.h"
 #include "entity.h"
 
@@ -16,7 +15,9 @@ public:
 
     void init(int entityCap, int textureCap);
 
-    Entity* instantiateEntity(int textureID = -1);
+
+    Entity* instantiateEntity(OrderedPair position = {0,0}, OrderedPair scaling = {1,1}, 
+                              int textureID = -1);
 private:
     // private so no one can create an instance
     EntityManager();

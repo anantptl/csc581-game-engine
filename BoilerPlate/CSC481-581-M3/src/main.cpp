@@ -16,6 +16,8 @@ const int WINDOW_HEIGHT = 1080;
 
 
 int main(int argc, char* argv[]) {
+    EntityManager& entityManager = EntityManager::getInstance();
+
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         std::cerr << "SDL Init failed: " << SDL_GetError() << std::endl;
         return 1;
@@ -24,8 +26,10 @@ int main(int argc, char* argv[]) {
     SDL_Window* window = SDL_CreateWindow("Gravity Demo with Sprite", WINDOW_WIDTH, WINDOW_HEIGHT, SDL_WINDOW_RESIZABLE);
     SDL_Renderer* renderer = SDL_CreateRenderer(window, nullptr);
 
-    // spawn an entity which represents a static platform. Use the brick texture provided in the media directory
+    entityManager.init(10000, 100);
 
+    // spawn an entity which represents a static platform. Use the brick texture provided in the media directory
+    Entity* platform = entityManager.instantiateEntity();
 
     bool running = true;
     SDL_Event e;

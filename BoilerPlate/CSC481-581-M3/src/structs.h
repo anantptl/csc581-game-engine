@@ -31,7 +31,6 @@ struct Texture {
     SDL_FRect dstRect;
 };
 
-// for collision management
 struct CollisionManifold {
     bool colliding;
     float overlapX;

@@ -8,10 +8,11 @@ find_package(SDL3 REQUIRED)
 find_package(SDL3_image REQUIRED)
 
 add_executable(gravity_game src/main.cpp
-        src/physics.h
-        src/entity.h
+        src/physics.cpp
+        src/entity.cpp
         src/structs.h
         src/input.h
+        src/entity_manager.cpp
         src/input.cpp)
 
 target_link_libraries(gravity_game
