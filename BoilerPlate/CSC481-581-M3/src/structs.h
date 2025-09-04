@@ -32,7 +32,7 @@ struct Texture {
 };
 
 struct CollisionManifold {
-    bool isColliding;
+    bool colliding;
     float overlapX;
     float overlapY;
     int normalX;

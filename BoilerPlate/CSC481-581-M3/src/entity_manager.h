@@ -1,7 +1,6 @@
 #pragma once
 #include <vector>
 #include <memory>
-
 #include "structs.h"
 #include "entity.h"
 

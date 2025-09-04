@@ -1,7 +1,17 @@
+#include <algorithm>
 #include "structs.h"
 #include "entity.h"
 #include "entity_manager.h"
-#include <algorithm>
+
+EntityManager::EntityManager() {
+}
+
+EntityManager::~EntityManager() {
+    for (Entity* entity : entities) {
+        delete entity;
+    }
+    entities.clear();
+}
 
 // this is to be called in init.
 EntityManager& EntityManager::getInstance() {
