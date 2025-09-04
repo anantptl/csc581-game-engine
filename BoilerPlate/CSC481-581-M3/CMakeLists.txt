@@ -11,7 +11,8 @@ add_executable(gravity_game src/main.cpp
         src/physics.h
         src/entity.h
         src/structs.h
-        src/input.h)
+        src/input.h
+        src/input.cpp)
 
 target_link_libraries(gravity_game
     SDL3::SDL3
