@@ -9,6 +9,7 @@ EntityManager& EntityManager::getInstance() {
     return instance;
 }
 
+// int entityCap, int textureCap
 void EntityManager::init(int entityCap, int textureCap) {
     entities.reserve(entityCap);
 }
