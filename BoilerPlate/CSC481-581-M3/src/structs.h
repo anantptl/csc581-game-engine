@@ -30,3 +30,11 @@ struct Texture {
     SDL_FRect srcRect;
     SDL_FRect dstRect;
 };
+
+struct CollisionManifold {
+    bool isColliding;
+    float overlapX;
+    float overlapY;
+    int normalX;
+    int normalY;
+};
