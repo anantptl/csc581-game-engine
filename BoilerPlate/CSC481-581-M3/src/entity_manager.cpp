@@ -1,6 +1,6 @@
 #include "structs.h"
-#include "entity_manager.h"
 #include "entity.h"
+#include "entity_manager.h"
 #include <algorithm>
 
 // this is to be called in init.
@@ -25,15 +25,9 @@ void EntityManager::addEntity(Entity* entity) {
     entities.push_back(entity);
 }
 
-bool EntityManager::removeEntity(Entity* entity) {
-    entities.erase(std::remove(entities.begin(), entities.end(), entity), entities.end());
-    return true;
-}
-
 // naive removal attempt, use iterators if this breaks
 bool EntityManager::removeEntity(Entity* entity) {
     entities.erase(std::remove(entities.begin(), entities.end(), entity), entities.end());
     return true;
 }
-
 
