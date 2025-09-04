@@ -15,7 +15,7 @@ void EntityManager::init(int entityCap, int textureCap) {
 }
 
 
-Entity* EntityManager::instantiateEntity(int textureID = -1) {
+Entity* EntityManager::instantiateEntity(OrderedPair position, OrderedPair scaling, int textureID) {
     Entity* newEntity = new Entity();
     addEntity(newEntity);
     return newEntity;
