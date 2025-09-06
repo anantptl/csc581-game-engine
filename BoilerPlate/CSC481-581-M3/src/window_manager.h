@@ -31,9 +31,14 @@ public:
     bool createWindow(const char* title);
 
     /**
-     * @brief Cycles through the 3 scaling modes
+     * @brief Cycles through the 3 proportional scaling modes
      */
     void cycleScalingMode();
+    
+    /**
+     * @brief Cycles through the 3 constant scaling modes
+     */
+    void cycleConstantScalingMode();
 
     /**
      * @brief Gets the SDL renderer
@@ -65,11 +70,17 @@ private:
     /** @brief SDL renderer pointer */
     SDL_Renderer* renderer;
 
-    /** @brief Current scaling mode (0, 1, or 2) */
+    /** @brief Current proportional scaling mode (0, 1, or 2) */
     int currentMode;
+    
+    /** @brief Current constant scaling mode (0, 1, or 2) */
+    int currentConstantMode;
 
-    /** @brief Scaling modes: 0=1x, 1=0.75x, 2=0.5x */
+    /** @brief Proportional scaling modes: 0=1x, 1=0.75x, 2=0.5x */
     static constexpr float SCALE_FACTORS[3] = {1.0f, 0.75f, 0.5f};
     static constexpr int WINDOW_WIDTHS[3] = {1920, 1440, 960};
     static constexpr int WINDOW_HEIGHTS[3] = {1080, 810, 540};
+    
+    /** @brief Constant scaling modes: 0=1.0x, 1=1.5x, 2=2.0x */
+    static constexpr float CONSTANT_SCALE_FACTORS[3] = {1.0f, 1.5f, 2.0f};
 };

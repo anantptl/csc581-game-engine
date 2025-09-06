@@ -48,6 +48,9 @@ bool inputHandler::keyPressed(KeyID key) {
     else if (key == SCALE) {
         return SDL_GetKeyboardState(NULL)[SDL_SCANCODE_Q];
     }
+    else if (key == CONSTANT_SCALE) {
+        return SDL_GetKeyboardState(NULL)[SDL_SCANCODE_E];
+    }
     return false;
 }
 

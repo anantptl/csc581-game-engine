@@ -20,7 +20,8 @@ enum KeyID {
     RIGHT,  /**< Right movement key */
     JUMP,   /**< Jump action key */
     SPAWN,  /**< Spawn entity key */
-    SCALE   /**< Scale window key */
+    SCALE,  /**< Proportional scale window key */
+    CONSTANT_SCALE /**< Constant scale window key */
 };
 
 /**

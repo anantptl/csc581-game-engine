@@ -1,10 +1,11 @@
 #include "window_manager.h"
 #include <iostream>
+#include <algorithm>
 
 /**
  * @brief Private constructor that initializes the WindowManager
  */
-WindowManager::WindowManager() : window(nullptr), renderer(nullptr), currentMode(0) {
+WindowManager::WindowManager() : window(nullptr), renderer(nullptr), currentMode(0), currentConstantMode(0) {
 }
 
 /**
@@ -57,7 +58,7 @@ bool WindowManager::createWindow(const char* title) {
 }
 
 /**
- * @brief Cycles through the 3 scaling modes
+ * @brief Cycles through the 3 proportional scaling modes
  */
 void WindowManager::cycleScalingMode() {
     currentMode = (currentMode + 1) % 3;
@@ -69,8 +70,33 @@ void WindowManager::cycleScalingMode() {
     SDL_SetWindowSize(window, newWidth, newHeight);
     SDL_SetRenderScale(renderer, newScale, newScale);
     
-    std::cout << "Scaling mode changed to: " << newWidth << "x" << newHeight 
+    std::cout << "Proportional scaling mode changed to: " << newWidth << "x" << newHeight 
               << " (Scale: " << newScale << "x)" << std::endl;
+}
+
+/**
+ * @brief Cycles through the 3 constant scaling modes
+ */
+void WindowManager::cycleConstantScalingMode() {
+    currentConstantMode = (currentConstantMode + 1) % 3;
+    
+    // Get current window size
+    int currentWidth, currentHeight;
+    SDL_GetWindowSize(window, &currentWidth, &currentHeight);
+    
+    // Calculate scale factor that fits the logical space (1920x1080) into current window
+    float baseScaleX = static_cast<float>(currentWidth) / 1920.0f;
+    float baseScaleY = static_cast<float>(currentHeight) / 1080.0f;
+    float baseScale = std::min(baseScaleX, baseScaleY);
+    
+    // Apply constant scaling factor on top of the base scale
+    float constantScale = CONSTANT_SCALE_FACTORS[currentConstantMode];
+    float finalScale = baseScale * constantScale;
+    
+    SDL_SetRenderScale(renderer, finalScale, finalScale);
+    
+    std::cout << "Constant scaling mode changed to: " << currentWidth << "x" << currentHeight 
+              << " (Base: " << baseScale << "x, Constant: " << constantScale << "x, Final: " << finalScale << "x)" << std::endl;
 }
 
 /**

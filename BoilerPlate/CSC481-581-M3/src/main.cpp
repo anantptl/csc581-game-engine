@@ -51,7 +51,8 @@ int main(int argc, char* argv[]) {
     std::cout << "=== Gravity Demo Controls ===" << std::endl;
     std::cout << "WASD - Move spawned entities" << std::endl;
     std::cout << "SPACE - Spawn new entity" << std::endl;
-    std::cout << "Q - Cycle through scaling modes (1x, 0.75x, 0.5x)" << std::endl;
+    std::cout << "Q - Cycle through proportional scaling modes (1x, 0.75x, 0.5x)" << std::endl;
+    std::cout << "E - Cycle through constant scaling modes (different window sizes)" << std::endl;
     std::cout << "=============================" << std::endl;
 
     int brickTextureID = entityManager.loadTexture(windowManager.getRenderer(), "../media/brick.png");
@@ -85,6 +86,8 @@ int main(int argc, char* argv[]) {
     const Uint32 spawnDebounceDelay = 200;
     Uint32 lastScaleTime = 0;
     const Uint32 scaleDebounceDelay = 200;
+    Uint32 lastConstantScaleTime = 0;
+    const Uint32 constantScaleDebounceDelay = 200;
 
     while (running) {
         Uint64 currentTime = SDL_GetTicks();
@@ -128,10 +131,17 @@ int main(int argc, char* argv[]) {
             }
         }
 
+        if (inputManager.keyPressed(CONSTANT_SCALE)) {
+            Uint32 now = SDL_GetTicks();
+            if (now - lastConstantScaleTime > constantScaleDebounceDelay) {
+                windowManager.cycleConstantScalingMode();
+                lastConstantScaleTime = now;
+            }
+        }
+
         if (inputManager.keyPressed(SPAWN)) {
             Uint32 now = SDL_GetTicks();
             if (now - lastSpawnTime > spawnDebounceDelay) {
-                // Spawn in logical coordinates (1920x1080)
                 float spawnX = (rand() % (WINDOW_WIDTH - 100)) + 50;
                 
                 Entity* newEntity = entityManager.instantiateEntity(
