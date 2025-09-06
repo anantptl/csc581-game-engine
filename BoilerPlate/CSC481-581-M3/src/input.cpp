@@ -7,45 +7,58 @@
 #include <SDL3/SDL.h>
 #include "input.h"
 
-// using namespace std;
-
+/**
+ * @brief Default constructor
+ */
 inputHandler::inputHandler() {
     
 }
 
+/**
+ * @brief Destructor
+ */
 inputHandler::~inputHandler() {
 
 }
 
-//Use these functions, or similar functions, to provide abstract remappable keyboard input
-//Create Key IDs, which allow you to call keyPressed using an abstract game concept (e.g. left) instead of the key itself in the game
-//In this input handler, you'll need to convert the abstract game concept to the physical key you poll from SDL_GetKeyboardState
-//Returns the boolean received from SDL_GetKeyboardState
+/**
+ * @brief Checks if a specific abstract key is currently pressed
+ * @param key The abstract key ID to check
+ * @return True if the key is pressed, false otherwise
+ * 
+ * Maps the abstract key ID to the corresponding SDL scan code
+ * and returns the current state from SDL_GetKeyboardState.
+ */
 bool inputHandler::keyPressed(KeyID key) {
 
-    if (key == UP) { // UP
+    if (key == UP) {
         return SDL_GetKeyboardState(NULL)[SDL_SCANCODE_W];
     }
-    else if (key == DOWN) { // DOWN
+    else if (key == DOWN) {
         return SDL_GetKeyboardState(NULL)[SDL_SCANCODE_S];
     }
-    else if (key == LEFT) { // LEFT
+    else if (key == LEFT) {
         return SDL_GetKeyboardState(NULL)[SDL_SCANCODE_A];
     }
-    else if (key == RIGHT) { // RIGHT
+    else if (key == RIGHT) {
         return SDL_GetKeyboardState(NULL)[SDL_SCANCODE_D];
     }
-    else if (key == SPAWN) { // SPAWN ENTITY
+    else if (key == SPAWN) {
         return SDL_GetKeyboardState(NULL)[SDL_SCANCODE_SPACE];
     }
-    else if (key == SCALE) { // SCALING
+    else if (key == SCALE) {
         return SDL_GetKeyboardState(NULL)[SDL_SCANCODE_Q];
     }
-    return false; // Default case if key is not mapped
+    return false;
 }
 
-// Implement keyReleased if needed
-// Idea is to return the opposite of keyPressed
+/**
+ * @brief Checks if a specific abstract key is currently released
+ * @param key The abstract key ID to check
+ * @return True if the key is released, false otherwise
+ * 
+ * Returns the opposite of keyPressed() for the given key.
+ */
 bool inputHandler::keyReleased(KeyID key) {
     return !keyPressed(key);
 }
