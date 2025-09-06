@@ -1,7 +1,10 @@
 #ifndef GRAVITYGAME_INPUT_H
 #define GRAVITYGAME_INPUT_H
 
+#include <SDL3/SDL.h>
+
 #endif //GRAVITYGAME_INPUT_H
+
 
 /**
  * @enum KeyID

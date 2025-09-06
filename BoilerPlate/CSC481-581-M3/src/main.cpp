@@ -80,6 +80,10 @@ int main(int argc, char* argv[]) {
 
     bool running = true;
     SDL_Event e;
+    
+    // Simple debouncing for spawn key
+    Uint32 lastSpawnTime = 0;
+    const Uint32 spawnDebounceDelay = 200; // milliseconds
 
     while (running) {
         Uint64 currentTime = SDL_GetTicks();
@@ -87,7 +91,9 @@ int main(int argc, char* argv[]) {
         lastTime = currentTime;
 
         while (SDL_PollEvent(&e)) {
-            if (e.type == SDL_EVENT_QUIT) running = false;
+            if (e.type == SDL_EVENT_QUIT) {
+                running = false;
+            }
         }
 
         inputHandler inputManager;
@@ -113,21 +119,26 @@ int main(int argc, char* argv[]) {
         }
 
         if (inputManager.keyPressed(SPAWN)) {
-            float spawnX = (rand() % (WINDOW_WIDTH - 100)) + 50;
-            
-            Entity* newEntity = entityManager.instantiateEntity(
-                {spawnX, 50.0f},
-                {1.0f, 1.0f},
-                spriteTextureID
-            );
-            
-            newEntity->framesInTexture = 8;
-            newEntity->currentFrame = 0;
-            newEntity->physicsApplied = true;
-            
-            newEntity->velocity->direction = {0.0f, 0.0f};
-            
-            spawnedEntities.push_back(newEntity);
+            Uint32 now = SDL_GetTicks();
+            if (now - lastSpawnTime > spawnDebounceDelay) {
+                float spawnX = (rand() % (WINDOW_WIDTH - 100)) + 50;
+                
+                Entity* newEntity = entityManager.instantiateEntity(
+                    {spawnX, 50.0f},
+                    {1.0f, 1.0f},
+                    spriteTextureID
+                );
+                
+                newEntity->framesInTexture = 8;
+                newEntity->currentFrame = 0;
+                newEntity->physicsApplied = true;
+                
+                newEntity->velocity->direction = {0.0f, 0.0f};
+                
+                spawnedEntities.push_back(newEntity);
+                
+                lastSpawnTime = now;
+            }
         }
 
         for (Entity* entity : spawnedEntities) {

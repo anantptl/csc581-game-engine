@@ -3,7 +3,6 @@
 
 #endif //GRAVITYGAME_INPUT_H
 
-#include <iostream>
 #include <SDL3/SDL.h>
 #include "input.h"
 
