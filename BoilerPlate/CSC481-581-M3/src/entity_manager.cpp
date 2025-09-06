@@ -4,6 +4,7 @@
 #include "structs.h"
 #include "entity.h"
 #include "entity_manager.h"
+#include "window_manager.h"
 
 /**
  * @brief Private constructor that initializes the EntityManager
@@ -84,6 +85,18 @@ Entity* EntityManager::instantiateEntity(OrderedPair position, OrderedPair scali
     
     addEntity(newEntity);
     return newEntity;
+}
+
+/**
+ * @brief Creates a new entity with scaled parameters based on current window size
+ * @param basePosition Base position to scale
+ * @param baseScaling Base scaling to apply
+ * @param textureID ID of texture to assign
+ * @return Pointer to the newly created entity
+ */
+Entity* EntityManager::instantiateScaledEntity(OrderedPair basePosition, OrderedPair baseScaling, int textureID) {
+    // Since we now use logical coordinates, just call instantiateEntity directly
+    return instantiateEntity(basePosition, baseScaling, textureID);
 }
 
 /**

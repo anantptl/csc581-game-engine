@@ -67,6 +67,15 @@ public:
      */
     Entity* instantiateEntity(OrderedPair position = {0,0}, OrderedPair scaling = {1,1}, 
                               int textureID = -1);
+
+    /**
+     * @brief Creates a new entity with scaled parameters based on current window size
+     * @param basePosition Base position to scale
+     * @param baseScaling Base scaling to apply
+     * @param textureID ID of texture to assign
+     * @return Pointer to the newly created entity
+     */
+    Entity* instantiateScaledEntity(OrderedPair basePosition, OrderedPair baseScaling, int textureID);
     
     /**
      * @brief Updates all entities with physics and animation

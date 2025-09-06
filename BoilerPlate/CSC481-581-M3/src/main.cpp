@@ -10,6 +10,7 @@
 #include "input.h"
 #include "structs.h"
 #include "entity_manager.h"
+#include "window_manager.h"
 
 /** @brief Window width in pixels */
 const int WINDOW_WIDTH = 1920;
@@ -32,43 +33,42 @@ int main(int argc, char* argv[]) {
     srand(static_cast<unsigned int>(time(nullptr)));
     
     EntityManager& entityManager = EntityManager::getInstance();
+    WindowManager& windowManager = WindowManager::getInstance();
 
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         std::cerr << "SDL Init failed: " << SDL_GetError() << std::endl;
         return 1;
     }
 
-    SDL_Window* window = SDL_CreateWindow("Gravity Demo with Sprite", WINDOW_WIDTH, WINDOW_HEIGHT, SDL_WINDOW_RESIZABLE);
-    if (!window) {
-        std::cerr << "Window creation failed: " << SDL_GetError() << std::endl;
-        SDL_Quit();
-        return 1;
-    }
-    
-    SDL_Renderer* renderer = SDL_CreateRenderer(window, nullptr);
-    if (!renderer) {
-        std::cerr << "Renderer creation failed: " << SDL_GetError() << std::endl;
-        SDL_DestroyWindow(window);
+    if (!windowManager.createWindow("Gravity Demo with Sprite")) {
         SDL_Quit();
         return 1;
     }
 
     entityManager.init(10000, 100);
 
-    int brickTextureID = entityManager.loadTexture(renderer, "../media/brick.png");
-    int spriteTextureID = entityManager.loadTexture(renderer, "../media/darkworld_enemy_nyx_awake.png");
+    // Print controls information
+    std::cout << "=== Gravity Demo Controls ===" << std::endl;
+    std::cout << "WASD - Move spawned entities" << std::endl;
+    std::cout << "SPACE - Spawn new entity" << std::endl;
+    std::cout << "Q - Cycle through scaling modes (1x, 0.75x, 0.5x)" << std::endl;
+    std::cout << "=============================" << std::endl;
+
+    int brickTextureID = entityManager.loadTexture(windowManager.getRenderer(), "../media/brick.png");
+    int spriteTextureID = entityManager.loadTexture(windowManager.getRenderer(), "../media/darkworld_enemy_nyx_awake.png");
 
     if (brickTextureID == -1 || spriteTextureID == -1) {
         std::cerr << "Failed to load textures!" << std::endl;
-        SDL_DestroyRenderer(renderer);
-        SDL_DestroyWindow(window);
+        windowManager.cleanup();
         SDL_Quit();
         return 1;
     }
 
+    OrderedPair platformPosition = {0, 870};
+    OrderedPair platformScaling = {20.0f, 6.67f};
     Entity* platform = entityManager.instantiateEntity(
-        {0, 600},
-        {20.0f, 6.67f},
+        platformPosition,
+        platformScaling,
         brickTextureID
     );
     platform->physicsApplied = false;
@@ -81,9 +81,10 @@ int main(int argc, char* argv[]) {
     bool running = true;
     SDL_Event e;
     
-    // Simple debouncing for spawn key
     Uint32 lastSpawnTime = 0;
-    const Uint32 spawnDebounceDelay = 200; // milliseconds
+    const Uint32 spawnDebounceDelay = 200;
+    Uint32 lastScaleTime = 0;
+    const Uint32 scaleDebounceDelay = 200;
 
     while (running) {
         Uint64 currentTime = SDL_GetTicks();
@@ -101,6 +102,7 @@ int main(int argc, char* argv[]) {
         for (Entity* entity : spawnedEntities) {
             if (!entity) continue;
             
+            // Use fixed movement speed in logical coordinates
             float moveSpeed = 200.0f;
             
             if (inputManager.keyPressed(LEFT)) {
@@ -118,9 +120,18 @@ int main(int argc, char* argv[]) {
             }
         }
 
+        if (inputManager.keyPressed(SCALE)) {
+            Uint32 now = SDL_GetTicks();
+            if (now - lastScaleTime > scaleDebounceDelay) {
+                windowManager.cycleScalingMode();
+                lastScaleTime = now;
+            }
+        }
+
         if (inputManager.keyPressed(SPAWN)) {
             Uint32 now = SDL_GetTicks();
             if (now - lastSpawnTime > spawnDebounceDelay) {
+                // Spawn in logical coordinates (1920x1080)
                 float spawnX = (rand() % (WINDOW_WIDTH - 100)) + 50;
                 
                 Entity* newEntity = entityManager.instantiateEntity(
@@ -170,16 +181,15 @@ int main(int argc, char* argv[]) {
             }
         }
 
-        SDL_SetRenderDrawColor(renderer, 30, 30, 30, 255);
-        SDL_RenderClear(renderer);
+        SDL_SetRenderDrawColor(windowManager.getRenderer(), 30, 30, 30, 255);
+        SDL_RenderClear(windowManager.getRenderer());
         
-        entityManager.renderEntities(renderer);
+        entityManager.renderEntities(windowManager.getRenderer());
         
-        SDL_RenderPresent(renderer);
+        SDL_RenderPresent(windowManager.getRenderer());
     }
 
-    SDL_DestroyRenderer(renderer);
-    SDL_DestroyWindow(window);
+    windowManager.cleanup();
     SDL_Quit();
     return 0;
 }
