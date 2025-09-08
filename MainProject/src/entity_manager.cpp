@@ -61,13 +61,15 @@ void EntityManager::init(int entityCap, int textureCap) {
  * Creates a new entity, sets its position and scaling, assigns a texture
  * if provided, and adds it to the entities list.
  */
-Entity* EntityManager::instantiateEntity(OrderedPair position, OrderedPair scaling, int textureID) {
+Entity* EntityManager::instantiateEntity(OrderedPair position, OrderedPair scaling, int textureID,
+                                         int framesInTexture) {
     Entity* newEntity = new Entity();
     
     newEntity->position->x = position.x;
     newEntity->position->y = position.y;
     newEntity->scaling->x = scaling.x;
     newEntity->scaling->y = scaling.y;
+    newEntity->framesInTexture = framesInTexture;
     
     if (textureID >= 0 && textureID < textures.size()) {
         setEntityTexture(newEntity, textureID);
@@ -84,9 +86,10 @@ Entity* EntityManager::instantiateEntity(OrderedPair position, OrderedPair scali
  * @param textureID ID of texture to assign
  * @return Pointer to the newly created entity
  */
-Entity* EntityManager::instantiateScaledEntity(OrderedPair basePosition, OrderedPair baseScaling, int textureID) {
+Entity* EntityManager::instantiateScaledEntity(OrderedPair basePosition, OrderedPair baseScaling, int textureID,
+                                               int framesInTexture) {
     // Since we now use logical coordinates, just call instantiateEntity directly
-    return instantiateEntity(basePosition, baseScaling, textureID);
+    return instantiateEntity(basePosition, baseScaling, textureID, framesInTexture);
 }
 
 /**
@@ -169,7 +172,7 @@ void EntityManager::setEntityTexture(Entity* entity, int textureID) {
     if (texture && entity) {
         entity->texture = texture;
         
-        entity->hitbox.w = texture->srcRect.w * entity->scaling->x;
+        entity->hitbox.w = texture->srcRect.w / entity->framesInTexture * entity->scaling->x;
         entity->hitbox.h = texture->srcRect.h * entity->scaling->y;
         entity->hitbox.x = entity->position->x;
         entity->hitbox.y = entity->position->y;

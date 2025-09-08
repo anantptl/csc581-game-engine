@@ -72,7 +72,7 @@ public:
      * @return Pointer to the newly created entity
      */
     Entity* instantiateEntity(OrderedPair position = {0,0}, OrderedPair scaling = {1,1}, 
-                              int textureID = -1);
+                              int textureID = -1, int framesInTexture = 1);
 
     /**
      * @brief Creates a new entity with scaled parameters based on current window size
@@ -81,8 +81,9 @@ public:
      * @param textureID ID of texture to assign
      * @return Pointer to the newly created entity
      */
-    Entity* instantiateScaledEntity(OrderedPair basePosition, OrderedPair baseScaling, int textureID);
-    
+    Entity* instantiateScaledEntity(OrderedPair basePosition, OrderedPair baseScaling, int textureID,
+                                      int framesInTexture = 1);
+
     /**
      * @brief Updates all entities with physics and animation
      * @param deltaTime Time elapsed since last update in seconds

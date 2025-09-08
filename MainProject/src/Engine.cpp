@@ -119,6 +119,8 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap, int textu
             }
         }
 
+        entityManager.updateEntities(static_cast<float>(dt));
+
         // Variable-timestep update (one per frame)
         game_->update(static_cast<float>(dt));
 
@@ -129,6 +131,16 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap, int textu
         fpsTimer += dt;
         if (fpsTimer >= 1.0) {
             std::cout << "FPS: " << frames << "\n";
+            //output locations of all entities for debug
+            for (Entity* entity : entityManager.getEntities()) {
+                if (entity) {
+                    std::cout << "Entity Position: (" << entity->position->x << ", " << entity->position->y << ")\n";
+                    //FRects
+                    std::cout << "Entity Hitbox: (" << entity->hitbox.x << ", " << entity->hitbox.y << ", " << entity->hitbox.w << ", " << entity->hitbox.h << ")\n";
+                    //Frames in texture
+                    std::cout << "Entity Frames in Texture: " << entity->framesInTexture << "\n";
+                }
+            }
             frames = 0;
             fpsTimer -= 1.0;
         }

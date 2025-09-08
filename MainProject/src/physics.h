@@ -12,7 +12,7 @@ class Entity;
  * the application.
  */
 class Physics {
-    public:
+public:
 
     /**
      * @brief Sets the global gravity strength
@@ -45,7 +45,7 @@ class Physics {
      * Applies gravity and prevents the entity from falling below the floor.
      * Stops vertical velocity when the entity hits the floor.
      */
-    static void applyGravityWithFloor(Entity &entity, float floorY, float dtSeconds = 1.0f);
+    // static void applyGravityWithFloor(Entity &entity, float floorY, float dtSeconds = 1.0f);
 
     /**
      * @brief Checks if two axis-aligned bounding boxes are intersecting
@@ -72,7 +72,7 @@ class Physics {
      */
     static CollisionManifold getAABBManifold(const SDL_FRect &a, const SDL_FRect &b);
 
-    private:
+private:
     /** @brief Global gravity strength value */
     static int gravityWeight;
 };

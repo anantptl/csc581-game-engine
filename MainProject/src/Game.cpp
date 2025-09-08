@@ -25,6 +25,7 @@ int TheGame::init() {
         brickTextureID
     );
     platform->physicsApplied = false;
+    platform->framesInTexture = 1;
 
     lastTime = 0;
     deltaTime = 0.0f;
@@ -88,10 +89,10 @@ void TheGame::update(float dtSeconds) {
             Entity* newEntity = entityManager.instantiateEntity(
                 {spawnX, 50.0f},
                 {1.0f, 1.0f},
-                spriteTextureID
+                spriteTextureID,
+                8
             );
             
-            newEntity->framesInTexture = 8;
             newEntity->currentFrame = 0;
             newEntity->physicsApplied = true;
             

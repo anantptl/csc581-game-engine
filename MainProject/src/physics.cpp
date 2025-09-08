@@ -12,31 +12,31 @@ int Physics::gravityWeight = 500;
  * Only affects entities with physicsApplied set to true.
  */
 void Physics::applyGravity(Entity &entity, float dtSeconds) {
-    if (!entity.physicsApplied || !entity.velocity) {
+    if (!entity.physicsApplied) {
         return;
     }
     const float accelerationY = static_cast<float>(gravityWeight);
     entity.velocity->direction.y += accelerationY * dtSeconds;
 }
 
-/**
- * @brief Applies gravity with floor collision detection
- * @param entity The entity to apply gravity to
- * @param floorY The Y coordinate of the floor
- * @param dtSeconds Time elapsed in seconds
- * 
- * Applies gravity and prevents the entity from falling below the floor.
- * Stops vertical velocity when the entity hits the floor.
- */
-void Physics::applyGravityWithFloor(Entity &entity, float floorY, float dtSeconds) {
-    applyGravity(entity, dtSeconds);
-    if (entity.hitbox.y + entity.hitbox.h >= floorY) {
-        entity.hitbox.y = floorY - entity.hitbox.h;
-        if (entity.velocity) {
-            entity.velocity->direction.y = 0.0f;
-        }
-    }
-}
+// /**
+//  * @brief Applies gravity with floor collision detection
+//  * @param entity The entity to apply gravity to
+//  * @param floorY The Y coordinate of the floor
+//  * @param dtSeconds Time elapsed in seconds
+//  * 
+//  * Applies gravity and prevents the entity from falling below the floor.
+//  * Stops vertical velocity when the entity hits the floor.
+//  */
+// void Physics::applyGravityWithFloor(Entity &entity, float floorY, float dtSeconds) {
+//     applyGravity(entity, dtSeconds);
+//     if (entity.hitbox.y + entity.hitbox.h >= floorY) {
+//         entity.hitbox.y = floorY - entity.hitbox.h;
+//         if (entity.velocity) {
+//             entity.velocity->direction.y = 0.0f;
+//         }
+//     }
+// }
 
 /**
  * @brief Checks if two axis-aligned bounding boxes are intersecting
