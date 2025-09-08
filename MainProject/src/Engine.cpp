@@ -97,32 +97,11 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap, int textu
             Physics::applyGravity(*entity, static_cast<float>(dt));
         }
 
-        for (Entity* baseEntity : entityManager.getEntities()) {
-            for (Entity* checkingEntity : entityManager.getEntities()) {
-                if (baseEntity == checkingEntity) continue;
-                if (!baseEntity || !checkingEntity) continue;
-                if (!baseEntity->physicsApplied) continue;
-
-                if (Physics::isAABBIntersecting(baseEntity->hitbox, checkingEntity->hitbox)) {
-                    CollisionManifold manifold = Physics::getAABBManifold(baseEntity->hitbox, checkingEntity->hitbox);
-
-                    baseEntity->position->x += manifold.overlapX * manifold.normalX;
-                    baseEntity->position->y += manifold.overlapY * manifold.normalY;
-                    
-                    if (manifold.normalY == 1) {
-                        baseEntity->velocity->direction.y = 0.0f;
-                    }
-                    
-                    baseEntity->hitbox.x = baseEntity->position->x;
-                    baseEntity->hitbox.y = baseEntity->position->y;
-                }
-            }
-        }
-
-        entityManager.updateEntities(static_cast<float>(dt));
 
         // Variable-timestep update (one per frame)
         game_->update(static_cast<float>(dt));
+
+        entityManager.updateEntities(static_cast<float>(dt));
 
         game_->render(); // alpha is unused in this version
 
@@ -140,6 +119,11 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap, int textu
                     //Frames in texture
                     std::cout << "Entity Frames in Texture: " << entity->framesInTexture << "\n";
                 }
+            }
+            //output first non static entities' velocity for debug
+            if(entityManager.getEntities().size() > 1) {
+                Entity* entity = entityManager.getEntities()[1];
+                std::cout << "Entity Velocity: (" << entity->velocity->direction.x << ", " << entity->velocity->direction.y << ")\n";
             }
             frames = 0;
             fpsTimer -= 1.0;

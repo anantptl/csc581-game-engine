@@ -54,4 +54,7 @@ class Entity {
     /** @brief Flag indicating whether physics simulation is applied to this entity */
     bool physicsApplied;
 
+    /** @brief Grounded state for platformer logic (false = air, true = grounded) */
+    bool grounded; 
+
 };

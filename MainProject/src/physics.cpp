@@ -1,5 +1,6 @@
 #include "physics.h"
 #include "entity.h"
+#include <cmath>
 
 int Physics::gravityWeight = 500;
 
@@ -15,8 +16,16 @@ void Physics::applyGravity(Entity &entity, float dtSeconds) {
     if (!entity.physicsApplied) {
         return;
     }
-    const float accelerationY = static_cast<float>(gravityWeight);
+    const float accelerationY = static_cast<float>(gravityWeight);    
     entity.velocity->direction.y += accelerationY * dtSeconds;
+
+    // Cap velocity magnitude to 500
+    float mag = std::sqrt(entity.velocity->direction.x * entity.velocity->direction.x +
+                          entity.velocity->direction.y * entity.velocity->direction.y);
+    if (mag >500.0f) {
+        entity.velocity->direction.x *= 500.0f / mag;
+        entity.velocity->direction.y *= 500.0f / mag;
+    }
 }
 
 // /**

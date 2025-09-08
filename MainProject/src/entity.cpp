@@ -11,6 +11,7 @@ Entity::Entity() {
     texture = nullptr;
     currentFrame = 0;
     framesInTexture = 1;
+    grounded = false;
 
     position = new OrderedPair{0.0f, 0.0f};
     scaling = new OrderedPair{1.0f, 1.0f};

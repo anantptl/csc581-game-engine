@@ -44,6 +44,35 @@ void TheGame::update(float dtSeconds) {
 
     inputHandler inputManager;
 
+    
+
+    for (Entity* baseEntity : entityManager.getEntities()) {
+        for (Entity* checkingEntity : entityManager.getEntities()) {
+            if (baseEntity == checkingEntity) continue;
+            if (!baseEntity || !checkingEntity) continue;
+            if (!baseEntity->physicsApplied) continue;
+
+            
+            if (Physics::isAABBIntersecting(baseEntity->hitbox, checkingEntity->hitbox)) {
+                CollisionManifold manifold = Physics::getAABBManifold(baseEntity->hitbox, checkingEntity->hitbox);
+
+
+
+                baseEntity->position->x += manifold.overlapX * manifold.normalX;
+                baseEntity->position->y += manifold.overlapY * manifold.normalY;
+
+
+                if(!checkingEntity->physicsApplied)
+                {
+                    baseEntity->velocity->direction.y = 0.0f;
+                }
+                
+                baseEntity->hitbox.x = baseEntity->position->x;
+                baseEntity->hitbox.y = baseEntity->position->y;
+            }
+        }
+    }
+
     for (Entity* entity : spawnedEntities) {
         if (!entity) continue;
         
@@ -64,7 +93,7 @@ void TheGame::update(float dtSeconds) {
             entity->velocity->direction.y = moveSpeed;
         }
     }
-
+    
     if (inputManager.keyPressed(SCALE)) {
         Uint32 now = SDL_GetTicks();
         if (now - lastScaleTime > scaleDebounceDelay) {
@@ -103,6 +132,7 @@ void TheGame::update(float dtSeconds) {
             lastSpawnTime = now;
         }
     }    
+
 }
 
 void TheGame::fixedUpdate(float dtSeconds) {
