@@ -1,0 +1,78 @@
+#pragma once
+#include "structs.h"
+
+class Entity;
+
+/**
+ * @class Physics
+ * @brief Static class providing physics simulation and collision detection
+ * 
+ * Handles gravity simulation, collision detection between bounding boxes,
+ * and collision resolution. All methods are static for easy access throughout
+ * the application.
+ */
+class Physics {
+    public:
+
+    /**
+     * @brief Sets the global gravity strength
+     * @param gravity The gravity value to set
+     */
+    static void setGravity(const int gravity) { gravityWeight = gravity; }
+    
+    /**
+     * @brief Gets the current global gravity strength
+     * @return The current gravity value
+     */
+    static int getGravity() { return gravityWeight; }
+
+    /**
+     * @brief Applies gravity to an entity over time
+     * @param entity The entity to apply gravity to
+     * @param dtSeconds Time elapsed in seconds (default: 1.0f)
+     * 
+     * Adds gravitational acceleration to the entity's velocity.
+     * Only affects entities with physicsApplied set to true.
+     */
+    static void applyGravity(Entity &entity, float dtSeconds = 1.0f);
+
+    /**
+     * @brief Applies gravity with floor collision detection
+     * @param entity The entity to apply gravity to
+     * @param floorY The Y coordinate of the floor
+     * @param dtSeconds Time elapsed in seconds (default: 1.0f)
+     * 
+     * Applies gravity and prevents the entity from falling below the floor.
+     * Stops vertical velocity when the entity hits the floor.
+     */
+    static void applyGravityWithFloor(Entity &entity, float floorY, float dtSeconds = 1.0f);
+
+    /**
+     * @brief Checks if two axis-aligned bounding boxes are intersecting
+     * @param a First bounding box
+     * @param b Second bounding box
+     * @return True if the boxes are intersecting, false otherwise
+     */
+    static bool isAABBIntersecting(const SDL_FRect &a, const SDL_FRect &b);
+
+    /**
+     * @brief Calculates collision manifold between two bounding boxes
+     * @param a First bounding box
+     * @param b Second bounding box
+     * @return CollisionManifold containing collision information
+     * 
+     * Returns detailed collision information including:
+     * - overlapX: Penetration depth along X axis (positive scalar)
+     * - overlapY: Penetration depth along Y axis (positive scalar)
+     * - normalX: X component of separation direction (-1, 0, or 1)
+     * - normalY: Y component of separation direction (-1, 0, or 1)
+     * 
+     * Normal values indicate which direction to push the first box to separate:
+     * -1 = push left/up, 1 = push right/down, 0 = no separation along that axis
+     */
+    static CollisionManifold getAABBManifold(const SDL_FRect &a, const SDL_FRect &b);
+
+    private:
+    /** @brief Global gravity strength value */
+    static int gravityWeight;
+};
