@@ -15,7 +15,10 @@ public:
      * @brief Gets the singleton instance of WindowManager
      * @return Reference to the WindowManager instance
      */
-    static WindowManager& getInstance();
+    static WindowManager& getInstance(){
+        static WindowManager instance;
+        return instance;
+    };
 
     /** @brief Deleted copy constructor to enforce singleton pattern */
     WindowManager(const WindowManager&) = delete;

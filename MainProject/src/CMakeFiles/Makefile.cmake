@@ -7,7 +7,7 @@ set(CMAKE_DEPENDS_GENERATOR "Unix Makefiles")
 # The top level Makefile was generated from the following files:
 set(CMAKE_MAKEFILE_DEPENDS
   "CMakeCache.txt"
-  "/home/eh396/Documents/CSC_HAVEN/CSC_581/CSC581_GameEngine/CSC481-581-M1/CMakeLists.txt"
+  "/home/eh396/Documents/CSC_HAVEN/CSC_581/CSC581_GameEngine/MainProject/CMakeLists.txt"
   "CMakeFiles/4.1.1/CMakeCCompiler.cmake"
   "CMakeFiles/4.1.1/CMakeCXXCompiler.cmake"
   "CMakeFiles/4.1.1/CMakeSystem.cmake"

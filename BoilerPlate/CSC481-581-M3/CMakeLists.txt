@@ -15,7 +15,8 @@ add_executable(gravity_game src/main.cpp
         src/entity_manager.cpp
         src/input.cpp
         src/window_manager.cpp
-        src/window_manager.h)
+        src/window_manager.h
+)
 
 target_link_libraries(gravity_game
     SDL3::SDL3

@@ -3,10 +3,10 @@
 struct IGame {
 
     //constructor
-    virtual ~IGame() = default;
+    virtual ~IGame();
 
     // Called once before first loop
-    virtual void init() {}
+    virtual int init() = 0;
 
     // Called once per frame, dtSeconds is the time since last call to help with interpolation
     // done on the game side
@@ -20,3 +20,5 @@ struct IGame {
 
     // perhaps have an AI loop
 };
+
+inline IGame::~IGame() = default;   // anchors the vtable

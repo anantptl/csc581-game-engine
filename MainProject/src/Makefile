@@ -57,10 +57,10 @@ RM = /snap/cmake/1481/bin/cmake -E rm -f
 EQUALS = =
 
 # The top-level source directory on which CMake was run.
-CMAKE_SOURCE_DIR = /home/eh396/Documents/CSC_HAVEN/CSC_581/CSC581_GameEngine/CSC481-581-M1
+CMAKE_SOURCE_DIR = /home/eh396/Documents/CSC_HAVEN/CSC_581/CSC581_GameEngine/MainProject
 
 # The top-level build directory on which CMake was run.
-CMAKE_BINARY_DIR = /home/eh396/Documents/CSC_HAVEN/CSC_581/CSC581_GameEngine/CSC481-581-M1/src
+CMAKE_BINARY_DIR = /home/eh396/Documents/CSC_HAVEN/CSC_581/CSC581_GameEngine/MainProject/src
 
 #=============================================================================
 # Targets provided globally by CMake.
@@ -87,9 +87,9 @@ rebuild_cache/fast: rebuild_cache
 
 # The main all target
 all: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/eh396/Documents/CSC_HAVEN/CSC_581/CSC581_GameEngine/CSC481-581-M1/src/CMakeFiles /home/eh396/Documents/CSC_HAVEN/CSC_581/CSC581_GameEngine/CSC481-581-M1/src//CMakeFiles/progress.marks
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/eh396/Documents/CSC_HAVEN/CSC_581/CSC581_GameEngine/MainProject/src/CMakeFiles /home/eh396/Documents/CSC_HAVEN/CSC_581/CSC581_GameEngine/MainProject/src//CMakeFiles/progress.marks
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 all
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/eh396/Documents/CSC_HAVEN/CSC_581/CSC581_GameEngine/CSC481-581-M1/src/CMakeFiles 0
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/eh396/Documents/CSC_HAVEN/CSC_581/CSC581_GameEngine/MainProject/src/CMakeFiles 0
 .PHONY : all
 
 # The main clean target
@@ -177,6 +177,78 @@ Game.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/main.dir/build.make CMakeFiles/main.dir/Game.cpp.s
 .PHONY : Game.cpp.s
 
+entity.o: entity.cpp.o
+.PHONY : entity.o
+
+# target to build an object file
+entity.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/main.dir/build.make CMakeFiles/main.dir/entity.cpp.o
+.PHONY : entity.cpp.o
+
+entity.i: entity.cpp.i
+.PHONY : entity.i
+
+# target to preprocess a source file
+entity.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/main.dir/build.make CMakeFiles/main.dir/entity.cpp.i
+.PHONY : entity.cpp.i
+
+entity.s: entity.cpp.s
+.PHONY : entity.s
+
+# target to generate assembly for a file
+entity.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/main.dir/build.make CMakeFiles/main.dir/entity.cpp.s
+.PHONY : entity.cpp.s
+
+entity_manager.o: entity_manager.cpp.o
+.PHONY : entity_manager.o
+
+# target to build an object file
+entity_manager.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/main.dir/build.make CMakeFiles/main.dir/entity_manager.cpp.o
+.PHONY : entity_manager.cpp.o
+
+entity_manager.i: entity_manager.cpp.i
+.PHONY : entity_manager.i
+
+# target to preprocess a source file
+entity_manager.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/main.dir/build.make CMakeFiles/main.dir/entity_manager.cpp.i
+.PHONY : entity_manager.cpp.i
+
+entity_manager.s: entity_manager.cpp.s
+.PHONY : entity_manager.s
+
+# target to generate assembly for a file
+entity_manager.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/main.dir/build.make CMakeFiles/main.dir/entity_manager.cpp.s
+.PHONY : entity_manager.cpp.s
+
+input.o: input.cpp.o
+.PHONY : input.o
+
+# target to build an object file
+input.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/main.dir/build.make CMakeFiles/main.dir/input.cpp.o
+.PHONY : input.cpp.o
+
+input.i: input.cpp.i
+.PHONY : input.i
+
+# target to preprocess a source file
+input.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/main.dir/build.make CMakeFiles/main.dir/input.cpp.i
+.PHONY : input.cpp.i
+
+input.s: input.cpp.s
+.PHONY : input.s
+
+# target to generate assembly for a file
+input.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/main.dir/build.make CMakeFiles/main.dir/input.cpp.s
+.PHONY : input.cpp.s
+
 main.o: main.cpp.o
 .PHONY : main.o
 
@@ -201,6 +273,54 @@ main.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/main.dir/build.make CMakeFiles/main.dir/main.cpp.s
 .PHONY : main.cpp.s
 
+physics.o: physics.cpp.o
+.PHONY : physics.o
+
+# target to build an object file
+physics.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/main.dir/build.make CMakeFiles/main.dir/physics.cpp.o
+.PHONY : physics.cpp.o
+
+physics.i: physics.cpp.i
+.PHONY : physics.i
+
+# target to preprocess a source file
+physics.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/main.dir/build.make CMakeFiles/main.dir/physics.cpp.i
+.PHONY : physics.cpp.i
+
+physics.s: physics.cpp.s
+.PHONY : physics.s
+
+# target to generate assembly for a file
+physics.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/main.dir/build.make CMakeFiles/main.dir/physics.cpp.s
+.PHONY : physics.cpp.s
+
+window_manager.o: window_manager.cpp.o
+.PHONY : window_manager.o
+
+# target to build an object file
+window_manager.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/main.dir/build.make CMakeFiles/main.dir/window_manager.cpp.o
+.PHONY : window_manager.cpp.o
+
+window_manager.i: window_manager.cpp.i
+.PHONY : window_manager.i
+
+# target to preprocess a source file
+window_manager.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/main.dir/build.make CMakeFiles/main.dir/window_manager.cpp.i
+.PHONY : window_manager.cpp.i
+
+window_manager.s: window_manager.cpp.s
+.PHONY : window_manager.s
+
+# target to generate assembly for a file
+window_manager.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/main.dir/build.make CMakeFiles/main.dir/window_manager.cpp.s
+.PHONY : window_manager.cpp.s
+
 # Help Target
 help:
 	@echo "The following are some of the valid targets for this Makefile:"
@@ -216,9 +336,24 @@ help:
 	@echo "... Game.o"
 	@echo "... Game.i"
 	@echo "... Game.s"
+	@echo "... entity.o"
+	@echo "... entity.i"
+	@echo "... entity.s"
+	@echo "... entity_manager.o"
+	@echo "... entity_manager.i"
+	@echo "... entity_manager.s"
+	@echo "... input.o"
+	@echo "... input.i"
+	@echo "... input.s"
 	@echo "... main.o"
 	@echo "... main.i"
 	@echo "... main.s"
+	@echo "... physics.o"
+	@echo "... physics.i"
+	@echo "... physics.s"
+	@echo "... window_manager.o"
+	@echo "... window_manager.i"
+	@echo "... window_manager.s"
 .PHONY : help
 
 

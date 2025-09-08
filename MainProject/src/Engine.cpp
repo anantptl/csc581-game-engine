@@ -3,17 +3,35 @@
 #include <algorithm>
 #include <iostream>
 #include "Engine.h"
-#include "entity_manager.h"
+
 
 // Constructor for the game, also makes the engine own everything
 Engine::Engine(std::unique_ptr<IGame> game)
     : game_(std::move(game)) {}
 
-void Engine::run(double targetFps, double maxRunSeconds, int entityCap, int textureCap) {
+int Engine::run(double targetFps, double maxRunSeconds, int entityCap, int textureCap) {
     using clock = std::chrono::high_resolution_clock;
     using secondsd = std::chrono::duration<double>;
 
-    EntityManager& entityManager = EntityManager::getInstance();    
+    //code return system needs to be discussed
+    int code = 0;
+
+    if (!SDL_Init(SDL_INIT_VIDEO)) {
+        std::cerr << "SDL Init failed: " << SDL_GetError() << std::endl;
+        return 1;
+    }
+
+    if (!windowManager.createWindow("Gravity Demo with Sprite")) {
+        SDL_Quit();
+        return 1;
+    }
+
+    std::cout << "=== Gravity Demo Controls ===" << std::endl;
+    std::cout << "WASD - Move spawned entities" << std::endl;
+    std::cout << "SPACE - Spawn new entity" << std::endl;
+    std::cout << "Q - Cycle through proportional scaling modes (1x, 0.75x, 0.5x)" << std::endl;
+    std::cout << "E - Cycle through constant scaling modes (different window sizes)" << std::endl;
+    std::cout << "=============================" << std::endl;
 
     //frame cap will be set to the provided targetFps
     const bool capFrames = (targetFps > 0.0);
@@ -23,7 +41,10 @@ void Engine::run(double targetFps, double maxRunSeconds, int entityCap, int text
 
     entityManager.getInstance().init(entityCap, textureCap);
 
-    game_->init();
+    if (game_->init() != 0) {
+        std::cerr << "Game initialization failed." << std::endl;
+        return 1;
+    }
 
     //set start time and vars
     auto start = clock::now();
@@ -60,6 +81,29 @@ void Engine::run(double targetFps, double maxRunSeconds, int entityCap, int text
             acc -= kFixedTimeStep;
         }
 
+        // handle physics
+
+        for (Entity* baseEntity : entityManager.getEntities()) {
+            for (Entity* checkingEntity : entityManager.getEntities()) {
+                if (baseEntity == checkingEntity) continue;
+                if (!baseEntity || !checkingEntity) continue;
+
+                if (Physics::isAABBIntersecting(baseEntity->hitbox, checkingEntity->hitbox)) {
+                    CollisionManifold manifold = Physics::getAABBManifold(baseEntity->hitbox, checkingEntity->hitbox);
+
+                    baseEntity->position->x += manifold.overlapX * manifold.normalX;
+                    baseEntity->position->y += manifold.overlapY * manifold.normalY;
+                    
+                    if (manifold.normalY == 1) {
+                        baseEntity->velocity->direction.y = 0.0f;
+                    }
+                    
+                    baseEntity->hitbox.x = baseEntity->position->x;
+                    baseEntity->hitbox.y = baseEntity->position->y;
+                }
+            }
+        }
+
         // Variable-timestep update (one per frame)
         game_->update(static_cast<float>(dt));
 
@@ -88,4 +132,6 @@ void Engine::run(double targetFps, double maxRunSeconds, int entityCap, int text
         double sinceStart = secondsd(clock::now() - start).count();
         if (sinceStart >= maxRunSeconds) running_ = false;
     }
+
+    return code;
 }

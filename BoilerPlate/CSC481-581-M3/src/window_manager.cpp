@@ -16,15 +16,6 @@ WindowManager::~WindowManager() {
 }
 
 /**
- * @brief Gets the singleton instance of WindowManager
- * @return Reference to the WindowManager instance
- */
-WindowManager& WindowManager::getInstance() {
-    static WindowManager instance;
-    return instance;
-}
-
-/**
  * @brief Creates and initializes the SDL window and renderer
  * @param title Window title
  * @return True if successful, false otherwise

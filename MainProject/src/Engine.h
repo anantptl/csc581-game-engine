@@ -1,13 +1,25 @@
 #pragma once
 #include <memory>
 #include "IGame.h"
+#include "input.h"
+#include "entity_manager.h"
+#include "window_manager.h"
+#include "physics.h"
 
 class Engine {
 public:
+
+    inline static int Window_Width;
+    inline static int Window_Height;
+
     // unique_ptr will keep other parts of the code from owning what Engine owns. if ownership
     // sharing is needed, use shared_ptr
     explicit Engine(std::unique_ptr<IGame> game);
-    void run(double targetFps = 0.0, double maxRunSeconds = 5.0, int entityCap = 10000, int textureCap = 100);
+    int run(double targetFps = 0.0, double maxRunSeconds = 5.0, int entityCap = 10000, int textureCap = 100);
+    inputHandler inputManager;
+
+    static int getWindowWidth() { return Window_Width; }
+    static int getWindowHeight() { return Window_Height; }
 
 private:
     std::unique_ptr<IGame> game_;
@@ -16,4 +28,8 @@ private:
     // this is a compile-time constant representing 1/60 of a second. 
     // if a modifiable time step is needed, change this to a var
     static constexpr double kFixedTimeStep = 1.0 / 60.0; 
+
 };
+
+inline EntityManager& entityManager = EntityManager::getInstance();
+inline WindowManager& windowManager = WindowManager::getInstance();

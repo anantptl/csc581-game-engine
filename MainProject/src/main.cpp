@@ -1,5 +1,3 @@
-#include <SDL3.h>
-
 #include <memory>
 
 #include "Engine.h"
