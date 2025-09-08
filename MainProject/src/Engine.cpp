@@ -20,7 +20,8 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap, int textu
         std::cerr << "SDL Init failed: " << SDL_GetError() << std::endl;
         return 1;
     }
-
+    
+    SDL_SetHint(SDL_HINT_VIDEO_WAYLAND_PREFER_LIBDECOR, "1"); // give us client-side titlebar/borders if needed
     if (!windowManager.createWindow("Gravity Demo with Sprite")) {
         SDL_Quit();
         return 1;

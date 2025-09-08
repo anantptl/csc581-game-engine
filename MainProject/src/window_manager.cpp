@@ -34,7 +34,9 @@ bool WindowManager::createWindow(const char* title) {
     int width = WINDOW_WIDTHS[currentMode];
     int height = WINDOW_HEIGHTS[currentMode];
     
-    window = SDL_CreateWindow(title, width, height, SDL_WINDOW_RESIZABLE);
+    window = SDL_CreateWindow(
+        title, width, height, SDL_WINDOW_RESIZABLE
+    );
     if (!window) {
         std::cerr << "Window creation failed: " << SDL_GetError() << std::endl;
         return false;
@@ -50,8 +52,8 @@ bool WindowManager::createWindow(const char* title) {
     
     float scale = SCALE_FACTORS[currentMode];
     SDL_SetRenderScale(renderer, scale, scale);
-    
-    std::cout << "Window created: " << width << "x" << height 
+
+    std::cout << "Window created: " << width << "x" << height
               << " (Scale: " << scale << "x)" << std::endl;
     
     return true;
