@@ -26,6 +26,8 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap, int textu
         return 1;
     }
 
+    entityManager.init(10000, 100);
+
     std::cout << "=== Gravity Demo Controls ===" << std::endl;
     std::cout << "WASD - Move spawned entities" << std::endl;
     std::cout << "SPACE - Spawn new entity" << std::endl;
@@ -83,6 +85,12 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap, int textu
 
         // handle physics
 
+        while (SDL_PollEvent(&e)) {
+            if (e.type == SDL_EVENT_QUIT) {
+                running_ = false;
+            }
+        }
+
         for (Entity* baseEntity : entityManager.getEntities()) {
             for (Entity* checkingEntity : entityManager.getEntities()) {
                 if (baseEntity == checkingEntity) continue;
@@ -127,6 +135,13 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap, int textu
                 std::this_thread::sleep_for(std::chrono::duration<double>(toSleep));
             }
         }
+
+        SDL_SetRenderDrawColor(windowManager.getRenderer(), 30, 30, 30, 255);
+        SDL_RenderClear(windowManager.getRenderer());
+        
+        entityManager.renderEntities(windowManager.getRenderer());
+        
+        SDL_RenderPresent(windowManager.getRenderer());
 
         // Quit if times out
         double sinceStart = secondsd(clock::now() - start).count();

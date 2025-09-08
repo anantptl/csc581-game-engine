@@ -11,6 +11,8 @@ public:
 
     inline static int Window_Width;
     inline static int Window_Height;
+    
+    SDL_Event e;
 
     // unique_ptr will keep other parts of the code from owning what Engine owns. if ownership
     // sharing is needed, use shared_ptr

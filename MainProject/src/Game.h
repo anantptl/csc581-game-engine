@@ -23,7 +23,6 @@ private:
     int spriteTextureID;
 
     bool running = true;
-    SDL_Event e;
 
     Uint32 lastSpawnTime;
     Uint32 lastScaleTime;
