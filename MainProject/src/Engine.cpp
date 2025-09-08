@@ -91,10 +91,17 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap, int textu
             }
         }
 
+        for(Entity* entity : entityManager.getEntities()) {
+            if (!entity || !entity->physicsApplied) continue;
+            
+            Physics::applyGravity(*entity, static_cast<float>(dt));
+        }
+
         for (Entity* baseEntity : entityManager.getEntities()) {
             for (Entity* checkingEntity : entityManager.getEntities()) {
                 if (baseEntity == checkingEntity) continue;
                 if (!baseEntity || !checkingEntity) continue;
+                if (!baseEntity->physicsApplied) continue;
 
                 if (Physics::isAABBIntersecting(baseEntity->hitbox, checkingEntity->hitbox)) {
                     CollisionManifold manifold = Physics::getAABBManifold(baseEntity->hitbox, checkingEntity->hitbox);
