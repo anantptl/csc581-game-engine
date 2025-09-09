@@ -97,28 +97,6 @@ class EntityManager {
                                 int framesInTexture = 1);
 
     /**
-     * @brief Legacy method for backward compatibility - creates entity and
-     * returns pointer
-     * @param position Initial position of the entity (default: {0,0})
-     * @param scaling Initial scaling of the entity (default: {1,1})
-     * @param textureID ID of texture to assign (default: -1 for no texture)
-     * @return Pointer to the newly created entity, or nullptr if creation
-     * failed
-     * @deprecated Use createEntity() and getEntity() instead
-     */
-    Entity *instantiateEntity(OrderedPair position = {0, 0},
-                              OrderedPair scaling = {1, 1}, int textureID = -1,
-                              int framesInTexture = 1);
-
-    /**
-     * @brief Legacy method for backward compatibility
-     * @deprecated Use createScaledEntity() and getEntity() instead
-     */
-    Entity *instantiateScaledEntity(OrderedPair basePosition,
-                                    OrderedPair baseScaling, int textureID,
-                                    int framesInTexture = 1);
-
-    /**
      * @brief Destroy an entity immediately
      * @param id EntityID of the entity to destroy
      * @return True if entity was successfully destroyed, false if ID is invalid
@@ -176,13 +154,6 @@ class EntityManager {
     std::vector<EntityID> getActiveEntities() const;
 
     /**
-     * @brief Legacy method for backward compatibility
-     * @return Reference to the vector containing all entity pointers
-     * @deprecated Use getActiveEntities() and getEntity() instead
-     */
-    std::vector<Entity *> &getEntities();
-
-    /**
      * @brief Get entity pool statistics
      * @return String containing pool statistics for debugging
      */
@@ -206,30 +177,4 @@ class EntityManager {
 
     /** @brief Counter for animation timing */
     int frameCounter;
-
-    /** @brief Legacy vector for backward compatibility */
-    std::vector<Entity *> legacyEntities_;
-
-    /**
-     * @brief Adds an entity to the legacy entities vector (for backward
-     * compatibility)
-     * @param entity Pointer to the entity to add
-     */
-    void addEntity(Entity *entity);
-
-    /**
-     * @brief Removes an entity from the legacy entities vector (for backward
-     * compatibility)
-     * @param entity Pointer to the entity to remove
-     * @return True if entity was found and removed, false otherwise
-     */
-    bool removeEntity(Entity *entity);
-
-    /**
-     * @brief Updates the legacy entities vector to match the entity pool
-     *
-     * This method synchronizes the legacy vector with the current state of the
-     * entity pool. Used for backward compatibility with existing code.
-     */
-    void updateLegacyEntities();
 };

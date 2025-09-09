@@ -164,7 +164,10 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
             /**
              * @brief Output locations of all entities for debug
              */
-            for (Entity *entity : entityManager.getEntities()) {
+            std::vector<EntityID> activeEntities =
+                entityManager.getActiveEntities();
+            for (EntityID entityID : activeEntities) {
+                Entity *entity = entityManager.getEntity(entityID);
                 if (entity) {
                     std::cout << "Entity Position: (" << entity->position->x
                               << ", " << entity->position->y << ")\n";
@@ -184,11 +187,13 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
             /**
              * @brief Output first non static entities' velocity for debug
              */
-            if (entityManager.getEntities().size() > 1) {
-                Entity *entity = entityManager.getEntities()[1];
-                std::cout << "Entity Velocity: ("
-                          << entity->velocity->direction.x << ", "
-                          << entity->velocity->direction.y << ")\n";
+            if (activeEntities.size() > 1) {
+                Entity *entity = entityManager.getEntity(activeEntities[1]);
+                if (entity) {
+                    std::cout << "Entity Velocity: ("
+                              << entity->velocity->direction.x << ", "
+                              << entity->velocity->direction.y << ")\n";
+                }
             }
             frames = 0;
             fpsTimer -= 1.0;

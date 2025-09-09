@@ -2,7 +2,6 @@
 #include "entity.h"
 #include "structs.h"
 #include <SDL3_image/SDL_image.h>
-#include <algorithm>
 #include <iostream>
 #include <sstream>
 
@@ -37,11 +36,6 @@ EntityManager::~EntityManager() {
         delete texture;
     }
     textures.clear();
-
-    /**
-     * @brief Clear legacy entities (should be empty if migration is complete)
-     */
-    legacyEntities_.clear();
 }
 
 /**
@@ -62,11 +56,6 @@ void EntityManager::init(int entityCap, int textureCap) {
      * @brief Pre-allocate texture storage
      */
     textures.reserve(textureCap);
-
-    /**
-     * @brief Pre-allocate legacy entities for backward compatibility
-     */
-    legacyEntities_.reserve(entityCap);
 
     std::cout << "EntityManager initialized with " << entityCap
               << " entity capacity and " << textureCap << " texture capacity"
@@ -127,34 +116,10 @@ EntityID EntityManager::createEntity(OrderedPair position, OrderedPair scaling,
                   << " (texture count: " << textures.size() << ")" << std::endl;
     }
 
-    /**
-     * @brief Update legacy entities for backward compatibility
-     */
-    updateLegacyEntities();
-
     std::cout << "EntityManager: Created entity with ID (index: " << id.index
               << ", generation: " << id.generation << ")" << std::endl;
 
     return id;
-}
-
-/**
- * @brief Legacy method for backward compatibility - creates entity and returns
- * pointer
- * @param position Initial position of the entity
- * @param scaling Initial scaling of the entity
- * @param textureID ID of texture to assign (-1 for no texture)
- * @return Pointer to the newly created entity, or nullptr if creation failed
- * @deprecated Use createEntity() and getEntity() instead
- */
-Entity *EntityManager::instantiateEntity(OrderedPair position,
-                                         OrderedPair scaling, int textureID,
-                                         int framesInTexture) {
-    EntityID id = createEntity(position, scaling, textureID, framesInTexture);
-    if (!id.isValid()) {
-        return nullptr;
-    }
-    return getEntity(id);
 }
 
 /**
@@ -177,22 +142,6 @@ EntityID EntityManager::createScaledEntity(OrderedPair basePosition,
 }
 
 /**
- * @brief Legacy method for backward compatibility
- * @deprecated Use createScaledEntity() and getEntity() instead
- */
-Entity *EntityManager::instantiateScaledEntity(OrderedPair basePosition,
-                                               OrderedPair baseScaling,
-                                               int textureID,
-                                               int framesInTexture) {
-    EntityID id = createScaledEntity(basePosition, baseScaling, textureID,
-                                     framesInTexture);
-    if (!id.isValid()) {
-        return nullptr;
-    }
-    return getEntity(id);
-}
-
-/**
  * @brief Destroy an entity immediately
  * @param id EntityID of the entity to destroy
  * @return True if entity was successfully destroyed, false if ID is invalid
@@ -206,10 +155,6 @@ bool EntityManager::destroyEntityImmediate(EntityID id) {
 
     bool success = entityPool_.destroyEntity(id);
     if (success) {
-        /**
-         * @brief Update legacy entities for backward compatibility
-         */
-        updateLegacyEntities();
         std::cout << "EntityManager: Destroyed entity with ID (index: "
                   << id.index << ", generation: " << id.generation << ")"
                   << std::endl;
@@ -273,16 +218,6 @@ std::vector<EntityID> EntityManager::getActiveEntities() const {
 }
 
 /**
- * @brief Legacy method for backward compatibility
- * @return Reference to the vector containing all entity pointers
- * @deprecated Use getActiveEntities() and getEntity() instead
- */
-std::vector<Entity *> &EntityManager::getEntities() {
-    updateLegacyEntities();
-    return legacyEntities_;
-}
-
-/**
  * @brief Get entity pool statistics
  * @return String containing pool statistics for debugging
  */
@@ -295,62 +230,6 @@ std::string EntityManager::getPoolStats() const {
     stats << "  Pending Destructions: " << destructionQueue_.getPendingCount()
           << "\n";
     return stats.str();
-}
-
-/**
- * @brief Adds an entity to the legacy entities vector (for backward
- * compatibility)
- * @param entity Pointer to the entity to add
- *
- * Adds the specified entity to the internal legacy entities vector.
- * Used internally for backward compatibility.
- */
-void EntityManager::addEntity(Entity *entity) {
-    legacyEntities_.push_back(entity);
-}
-
-/**
- * @brief Removes an entity from the legacy entities vector (for backward
- * compatibility)
- * @param entity Pointer to the entity to remove
- * @return True if entity was found and removed, false otherwise
- *
- * Removes the specified entity from the internal legacy entities vector.
- * Note: Does not delete the entity memory, just removes the pointer.
- */
-bool EntityManager::removeEntity(Entity *entity) {
-    auto it = std::find(legacyEntities_.begin(), legacyEntities_.end(), entity);
-    if (it != legacyEntities_.end()) {
-        legacyEntities_.erase(it);
-        return true;
-    }
-    return false;
-}
-
-/**
- * @brief Updates the legacy entities vector to match the entity pool
- *
- * This method synchronizes the legacy vector with the current state of the
- * entity pool. Used for backward compatibility with existing code.
- */
-void EntityManager::updateLegacyEntities() {
-    legacyEntities_.clear();
-
-    /**
-     * @brief Get all active entities from the pool
-     */
-    std::vector<EntityID> activeIds = entityPool_.getActiveEntities();
-    legacyEntities_.reserve(activeIds.size());
-
-    /**
-     * @brief Add entity pointers to legacy vector
-     */
-    for (EntityID id : activeIds) {
-        Entity *entity = entityPool_.getEntity(id);
-        if (entity) {
-            legacyEntities_.push_back(entity);
-        }
-    }
 }
 
 /**
