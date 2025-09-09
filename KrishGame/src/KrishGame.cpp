@@ -129,9 +129,7 @@ int KrishGame::init() {
      * - S/DOWN: Not used (could be used for crouch in future)
      * - D/RIGHT: Move right
      * - SPACE: Spawn new box
-     * - Q: Cycle proportional scaling modes (1x, 0.75x, 0.5x)
-     * - E: Cycle constant scaling modes (different window sizes)
-     *
+     * - Q: Cycle scaling modes  *
      * Input Rationale:
      * - WASD provides intuitive movement for platformer games
      * - Space for spawning creates easy access to game mechanics
@@ -141,8 +139,7 @@ int KrishGame::init() {
     std::cout << "=== Krish's Platformer Game ===" << std::endl;
     std::cout << "SPACE - Spawn box" << std::endl;
     std::cout << "WASD - Move first box (W=Jump, A/D=Left/Right)" << std::endl;
-    std::cout << "Q - Cycle proportional scaling modes (1x, 0.75x, 0.5x)" << std::endl;
-    std::cout << "E - Cycle constant scaling modes (different window sizes)" << std::endl;
+    std::cout << "Q - Cycle scaling modes" << std::endl;
     std::cout << "Move the box to jump on platforms!" << std::endl;
     std::cout << "=========================" << std::endl;
     
@@ -285,12 +282,6 @@ void KrishGame::handleInput() {
         windowManager.cycleScalingMode();
         lastScaleTime = currentTime;
         std::cout << "Proportional scaling mode changed!" << std::endl;
-    }
-    
-    if (inputManager.keyPressed(CONSTANT_SCALE) && (currentTime - lastConstantScaleTime > 200)) {
-        windowManager.cycleConstantScalingMode();
-        lastConstantScaleTime = currentTime;
-        std::cout << "Constant scaling mode changed!" << std::endl;
     }
 }
 
