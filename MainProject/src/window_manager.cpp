@@ -53,7 +53,7 @@ bool WindowManager::createWindow(const char* title) {
     int height = WindowHeight;
 
     window = SDL_CreateWindow(
-        title, width, height, SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY
+        title, width/2, height/2, SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY
     );
     if (!window) {
         std::cerr << "Window creation failed: " << SDL_GetError() << std::endl;
