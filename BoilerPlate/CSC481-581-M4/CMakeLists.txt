@@ -20,5 +20,8 @@ include_directories(${CPPZMQ_INCLUDE_DIR})
 target_include_directories(server PRIVATE ${ZMQ_INCLUDE_DIRS})
 target_include_directories(client PRIVATE ${ZMQ_INCLUDE_DIRS})
 
+target_link_directories(server PRIVATE ${ZMQ_LIBRARY_DIRS})
+target_link_directories(client PRIVATE ${ZMQ_LIBRARY_DIRS})
+
 target_link_libraries(server PRIVATE ${ZMQ_LIBRARIES})
 target_link_libraries(client PRIVATE ${ZMQ_LIBRARIES})
