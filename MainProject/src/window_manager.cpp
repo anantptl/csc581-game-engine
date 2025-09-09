@@ -2,10 +2,13 @@
 #include <iostream>
 #include <algorithm>
 
+int WindowManager::WindowHeight = 1080;
+int WindowManager::WindowWidth = 1920;
+
 /**
  * @brief Private constructor that initializes the WindowManager
  */
-WindowManager::WindowManager() : window(nullptr), renderer(nullptr), currentMode(0), currentConstantMode(0) {
+WindowManager::WindowManager() : window(nullptr), renderer(nullptr), currentMode(0) {
 }
 
 /**
@@ -30,11 +33,25 @@ WindowManager& WindowManager::getInstance() {
  * @return True if successful, false otherwise
  */
 bool WindowManager::createWindow(const char* title) {
+    currentMode = (currentMode + 1) % 2;
+    
+    int numDisplays;
+
+    SDL_DisplayID * displays = SDL_GetDisplays(&numDisplays);
+    const SDL_DisplayMode *dm = SDL_GetCurrentDisplayMode(displays[0]);
     // Create window with current mode dimensions
-    
-    int width = WINDOW_WIDTHS[currentMode];
-    int height = WINDOW_HEIGHTS[currentMode];
-    
+    if (dm == nullptr) {
+        // Fallback to default resolution if getting display mode fails
+        WindowWidth = 1920;
+        WindowHeight = 1080;
+    } else {
+        WindowWidth = dm->w;
+        WindowHeight = dm->h;
+    }
+
+    int width = WindowWidth;
+    int height = WindowHeight;
+
     window = SDL_CreateWindow(
         title, width, height, SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY
     );
@@ -51,59 +68,33 @@ bool WindowManager::createWindow(const char* title) {
         return false;
     }
     
-    float scale = SCALE_FACTORS[currentMode];
-    SDL_SetRenderScale(renderer, scale, scale);
     std::cout << "Driver: " << SDL_GetCurrentVideoDriver() << "\n";
     auto flags = SDL_GetWindowFlags(window);
     std::cout << "Flags: " << std::hex << flags << std::dec << "\n";
 
-    std::cout << "Window created: " << width << "x" << height
-              << " (Scale: " << scale << "x)" << std::endl;
-    
+    std::cout << "Window created: " << width << "x" << height << std::endl;
+
     return true;
 }
 
 /**
- * @brief Cycles through the 3 proportional scaling modes
+ * @brief Cycle between pixel vs percentage scaling modes
  */
 void WindowManager::cycleScalingMode() {
-    currentMode = (currentMode + 1) % 3;
-    
-    int newWidth = WINDOW_WIDTHS[currentMode];
-    int newHeight = WINDOW_HEIGHTS[currentMode];
-    float newScale = SCALE_FACTORS[currentMode];
-    
-    SDL_SetWindowSize(window, newWidth, newHeight);
-    SDL_SetRenderScale(renderer, newScale, newScale);
-    
-    std::cout << "Proportional scaling mode changed to: " << newWidth << "x" << newHeight 
-              << " (Scale: " << newScale << "x)" << std::endl;
+    if (currentMode == 0) {
+        // Switch to percentage scaling
+        currentMode = 1;
+        SDL_SetRenderLogicalPresentation(renderer, WindowWidth, WindowHeight, 
+            SDL_LOGICAL_PRESENTATION_LETTERBOX);
+        std::cout << "Switched to percentage scaling mode." << std::endl;
+    } else {
+        // Switch to pixel scaling
+        currentMode = 0;
+        std::cout << "Switched to pixel scaling mode." << std::endl;
+        SDL_SetRenderLogicalPresentation(renderer, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED);
+    }
 }
 
-/**
- * @brief Cycles through the 3 constant scaling modes
- */
-void WindowManager::cycleConstantScalingMode() {
-    currentConstantMode = (currentConstantMode + 1) % 3;
-    
-    // Get current window size
-    int currentWidth, currentHeight;
-    SDL_GetWindowSize(window, &currentWidth, &currentHeight);
-    
-    // Calculate scale factor that fits the logical space (1920x1080) into current window
-    float baseScaleX = static_cast<float>(currentWidth) / 1920.0f;
-    float baseScaleY = static_cast<float>(currentHeight) / 1080.0f;
-    float baseScale = std::min(baseScaleX, baseScaleY);
-    
-    // Apply constant scaling factor on top of the base scale
-    float constantScale = CONSTANT_SCALE_FACTORS[currentConstantMode];
-    float finalScale = baseScale * constantScale;
-    
-    SDL_SetRenderScale(renderer, finalScale, finalScale);
-    
-    std::cout << "Constant scaling mode changed to: " << currentWidth << "x" << currentHeight 
-              << " (Base: " << baseScale << "x, Constant: " << constantScale << "x, Final: " << finalScale << "x)" << std::endl;
-}
 
 /**
  * @brief Cleans up window and renderer resources

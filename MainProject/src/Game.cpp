@@ -102,14 +102,6 @@ void TheGame::update(float dtSeconds) {
         }
     }
 
-    if (inputManager.keyPressed(CONSTANT_SCALE)) {
-        Uint32 now = SDL_GetTicks();
-        if (now - lastConstantScaleTime > constantScaleDebounceDelay) {
-            windowManager.cycleConstantScalingMode();
-            lastConstantScaleTime = now;
-        }
-    }
-
     if (inputManager.keyPressed(SPAWN)) {
         Uint32 now = SDL_GetTicks();
         if (now - lastSpawnTime > spawnDebounceDelay) {
