@@ -8,7 +8,7 @@ int Physics::gravityWeight = 500;
  * @brief Applies gravity to an entity over time
  * @param entity The entity to apply gravity to
  * @param dtSeconds Time elapsed in seconds
- * 
+ *
  * Adds gravitational acceleration to the entity's velocity.
  * Only affects entities with physicsApplied set to true.
  */
@@ -16,13 +16,16 @@ void Physics::applyGravity(Entity &entity, float dtSeconds) {
     if (!entity.physicsApplied) {
         return;
     }
-    const float accelerationY = static_cast<float>(gravityWeight);    
+    const float accelerationY = static_cast<float>(gravityWeight);
     entity.velocity->direction.y += accelerationY * dtSeconds;
 
-    // Cap velocity magnitude to 500
-    float mag = std::sqrt(entity.velocity->direction.x * entity.velocity->direction.x +
-                          entity.velocity->direction.y * entity.velocity->direction.y);
-    if (mag >500.0f) {
+    /**
+     * @brief Cap velocity magnitude to 500
+     */
+    float mag =
+        std::sqrt(entity.velocity->direction.x * entity.velocity->direction.x +
+                  entity.velocity->direction.y * entity.velocity->direction.y);
+    if (mag > 500.0f) {
         entity.velocity->direction.x *= 500.0f / mag;
         entity.velocity->direction.y *= 500.0f / mag;
     }
@@ -33,11 +36,12 @@ void Physics::applyGravity(Entity &entity, float dtSeconds) {
 //  * @param entity The entity to apply gravity to
 //  * @param floorY The Y coordinate of the floor
 //  * @param dtSeconds Time elapsed in seconds
-//  * 
+//  *
 //  * Applies gravity and prevents the entity from falling below the floor.
 //  * Stops vertical velocity when the entity hits the floor.
 //  */
-// void Physics::applyGravityWithFloor(Entity &entity, float floorY, float dtSeconds) {
+// void Physics::applyGravityWithFloor(Entity &entity, float floorY, float
+// dtSeconds) {
 //     applyGravity(entity, dtSeconds);
 //     if (entity.hitbox.y + entity.hitbox.h >= floorY) {
 //         entity.hitbox.y = floorY - entity.hitbox.h;
@@ -62,11 +66,12 @@ bool Physics::isAABBIntersecting(const SDL_FRect &a, const SDL_FRect &b) {
  * @param a First bounding box
  * @param b Second bounding box
  * @return CollisionManifold containing collision information
- * 
+ *
  * Returns detailed collision information including penetration depths
  * and separation normals for collision resolution.
  */
-CollisionManifold Physics::getAABBManifold(const SDL_FRect &a, const SDL_FRect &b) {
+CollisionManifold Physics::getAABBManifold(const SDL_FRect &a,
+                                           const SDL_FRect &b) {
     CollisionManifold m{false, 0.0f, 0.0f, 0, 0};
 
     SDL_FRect intersection;
@@ -96,5 +101,3 @@ CollisionManifold Physics::getAABBManifold(const SDL_FRect &a, const SDL_FRect &
 
     return m;
 }
-
-

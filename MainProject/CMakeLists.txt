@@ -20,6 +20,8 @@ add_executable(main
   src/physics.cpp
   src/entity.cpp
   src/entity_manager.cpp
+  src/entity_pool.cpp
+  src/destruction_queue.cpp
   src/input.cpp
   src/window_manager.cpp
   src/Engine.cpp
@@ -28,6 +30,9 @@ add_executable(main
   src/structs.h
   src/Engine.h
   src/IGame.h
+  src/entity_id.h
+  src/entity_pool.h
+  src/destruction_queue.h
 )
 
 target_link_libraries(main PRIVATE SDL3::SDL3 SDL3_image::SDL3_image)

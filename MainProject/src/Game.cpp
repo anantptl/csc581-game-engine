@@ -1,14 +1,13 @@
 #include "Game.h"
+#include "Engine.h"
 #include "entity_manager.h"
-#include <iostream>
-#include <iomanip>
-#include <cmath>
-#include <string>
+#include "physics.h"
 #include <ctime>
+#include <iostream>
 
 int TheGame::init() {
-    brickTextureID = entityManager.loadTexture(
-        windowManager.getRenderer(), "../media/brick.png");
+    brickTextureID = entityManager.loadTexture(windowManager.getRenderer(),
+                                               "../media/brick.png");
     spriteTextureID = entityManager.loadTexture(
         windowManager.getRenderer(), "../media/darkworld_enemy_nyx_awake.png");
 
@@ -19,13 +18,13 @@ int TheGame::init() {
 
     OrderedPair platformPosition = {0, 870};
     OrderedPair platformScaling = {20.0f, 6.67f};
-    Entity* platform = entityManager.instantiateEntity(
-        platformPosition,
-        platformScaling,
-        brickTextureID
-    );
-    platform->physicsApplied = false;
-    platform->framesInTexture = 1;
+    EntityID platformID = entityManager.createEntity(
+        platformPosition, platformScaling, brickTextureID);
+    Entity *platform = entityManager.getEntity(platformID);
+    if (platform) {
+        platform->physicsApplied = false;
+        platform->framesInTexture = 1;
+    }
 
     lastTime = 0;
     deltaTime = 0.0f;
@@ -37,48 +36,57 @@ int TheGame::init() {
     return 0;
 }
 
-//demo vars
+/**
+ * @brief Demo vars
+ */
 void TheGame::update(float dtSeconds) {
     currentTime = SDL_GetTicks();
     deltaTime = (currentTime - lastTime) / 1000.0f;
 
     inputHandler inputManager;
 
-    
+    std::vector<EntityID> activeEntities = entityManager.getActiveEntities();
+    for (EntityID baseID : activeEntities) {
+        for (EntityID checkingID : activeEntities) {
+            if (baseID == checkingID)
+                continue;
 
-    for (Entity* baseEntity : entityManager.getEntities()) {
-        for (Entity* checkingEntity : entityManager.getEntities()) {
-            if (baseEntity == checkingEntity) continue;
-            if (!baseEntity || !checkingEntity) continue;
-            if (!baseEntity->physicsApplied) continue;
+            Entity *baseEntity = entityManager.getEntity(baseID);
+            Entity *checkingEntity = entityManager.getEntity(checkingID);
 
-            
-            if (Physics::isAABBIntersecting(baseEntity->hitbox, checkingEntity->hitbox)) {
-                CollisionManifold manifold = Physics::getAABBManifold(baseEntity->hitbox, checkingEntity->hitbox);
+            if (!baseEntity || !checkingEntity)
+                continue;
+            if (!baseEntity->physicsApplied)
+                continue;
 
-
+            if (Physics::isAABBIntersecting(baseEntity->hitbox,
+                                            checkingEntity->hitbox)) {
+                CollisionManifold manifold = Physics::getAABBManifold(
+                    baseEntity->hitbox, checkingEntity->hitbox);
 
                 baseEntity->position->x += manifold.overlapX * manifold.normalX;
                 baseEntity->position->y += manifold.overlapY * manifold.normalY;
 
-
-                if(!checkingEntity->physicsApplied)
-                {
+                if (!checkingEntity->physicsApplied) {
                     baseEntity->velocity->direction.y = 0.0f;
                 }
-                
+
                 baseEntity->hitbox.x = baseEntity->position->x;
                 baseEntity->hitbox.y = baseEntity->position->y;
             }
         }
     }
 
-    for (Entity* entity : spawnedEntities) {
-        if (!entity) continue;
-        
-        // Use fixed movement speed in logical coordinates
+    for (EntityID entityID : spawnedEntities) {
+        Entity *entity = entityManager.getEntity(entityID);
+        if (!entity)
+            continue;
+
+        /**
+         * @brief Use fixed movement speed in logical coordinates
+         */
         float moveSpeed = 200.0f;
-        
+
         if (inputManager.keyPressed(LEFT)) {
             entity->velocity->direction.x = -moveSpeed;
         } else if (inputManager.keyPressed(RIGHT)) {
@@ -86,14 +94,14 @@ void TheGame::update(float dtSeconds) {
         } else {
             entity->velocity->direction.x = 0.0f;
         }
-        
+
         if (inputManager.keyPressed(UP)) {
             entity->velocity->direction.y = -moveSpeed;
         } else if (inputManager.keyPressed(DOWN)) {
             entity->velocity->direction.y = moveSpeed;
         }
     }
-    
+
     if (inputManager.keyPressed(SCALE)) {
         Uint32 now = SDL_GetTicks();
         if (now - lastScaleTime > scaleDebounceDelay) {
@@ -107,32 +115,31 @@ void TheGame::update(float dtSeconds) {
         if (now - lastSpawnTime > spawnDebounceDelay) {
             float spawnX = (rand() % (Engine::getWindowWidth() - 100)) + 50;
 
-            Entity* newEntity = entityManager.instantiateEntity(
-                {spawnX, 50.0f},
-                {1.0f, 1.0f},
-                spriteTextureID,
-                8
-            );
-            
-            newEntity->currentFrame = 0;
-            newEntity->physicsApplied = true;
-            
-            newEntity->velocity->direction = {0.0f, 0.0f};
-            
-            spawnedEntities.push_back(newEntity);
-            
+            EntityID newEntityID = entityManager.createEntity(
+                {spawnX, 50.0f}, {1.0f, 1.0f}, spriteTextureID, 8);
+
+            Entity *newEntity = entityManager.getEntity(newEntityID);
+            if (newEntity) {
+                newEntity->currentFrame = 0;
+                newEntity->physicsApplied = true;
+                newEntity->velocity->direction = {0.0f, 0.0f};
+
+                spawnedEntities.push_back(newEntityID);
+            }
+
             lastSpawnTime = now;
         }
-    }    
-
+    }
 }
 
 void TheGame::fixedUpdate(float dtSeconds) {
-    //here so all fields are implemented
+    /**
+     * @brief Here so all fields are implemented
+     */
 }
 
-// this is a fun little move bar thing so I can see that something is actually happening while 
-// testing this
-void TheGame::render() {
-
-}
+/**
+ * @brief This is a fun little move bar thing so I can see that something is
+ * actually happening while testing this
+ */
+void TheGame::render() {}
