@@ -96,5 +96,4 @@ private:
     void createStaticPlatforms();
     void createMovingPlatform();
     void updateMovingPlatform(float dtSeconds);
-    void resetGame();
 };

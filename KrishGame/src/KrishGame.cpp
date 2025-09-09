@@ -131,13 +131,11 @@ int KrishGame::init() {
      * - SPACE: Spawn new box
      * - Q: Cycle proportional scaling modes (1x, 0.75x, 0.5x)
      * - E: Cycle constant scaling modes (different window sizes)
-     * - R: Reset game
      *
      * Input Rationale:
      * - WASD provides intuitive movement for platformer games
      * - Space for spawning creates easy access to game mechanics
      * - Q/E for scaling allows easy demonstration of engine features
-     * - R for reset provides quick recovery from death state
      */
     
     std::cout << "=== Krish's Platformer Game ===" << std::endl;
@@ -145,7 +143,6 @@ int KrishGame::init() {
     std::cout << "WASD - Move first box (W=Jump, A/D=Left/Right)" << std::endl;
     std::cout << "Q - Cycle proportional scaling modes (1x, 0.75x, 0.5x)" << std::endl;
     std::cout << "E - Cycle constant scaling modes (different window sizes)" << std::endl;
-    std::cout << "R - Reset game" << std::endl;
     std::cout << "Move the box to jump on platforms!" << std::endl;
     std::cout << "=========================" << std::endl;
     
@@ -210,13 +207,6 @@ void KrishGame::render() {
 void KrishGame::handleInput() {
     inputHandler inputManager;
     
-    /**
-     * @brief Reset game if player is dead (using abstract input system)
-     */
-    if (!playerAlive && inputManager.keyPressed(RESET)) {
-        resetGame();
-        return;
-    }
     
     /**
      * @brief Control the most recently spawned box with WASD if any boxes exist
@@ -656,26 +646,3 @@ void KrishGame::updateMovingPlatform(float dtSeconds) {
     }
 }
 
-/**
- * @brief Reset the game state
- */
-void KrishGame::resetGame() {
-    /**
-     * @brief Clear boxes (just remove from our list, engine will handle cleanup)
-     * @details Keep platforms (0-3) and checkpoint (4)
-     */
-    if (gameEntities.size() > 5) {
-        gameEntities.erase(gameEntities.begin() + 5, gameEntities.end() - 1);
-    }
-    
-    /**
-     * @brief Reset game state
-     */
-    playerAlive = true;
-    if (lives <= 0) {
-        lives = 3;
-        score = 0;
-    }
-    
-    std::cout << "Game reset! Lives: " << lives << std::endl;
-}
