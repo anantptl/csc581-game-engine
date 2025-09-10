@@ -24,20 +24,19 @@ public:
     Config& operator=(const Config&) = delete;
 
     void setWindowSize(GridPair size) {
-        windowWidth = size.x;
-        windowHeight = size.y;
+        windowSize = size;
     }
 
-    void setScaleFactor(float scale) { scaleFactor = scale; }
     void setMaxEntities(int max) { maxEntities = max; }
     void setMaxTextures(int max) { maxTextures = max; }
     void setGravityWeight(int weight) { gravityWeight = weight; }
+    void setBackgroundColor(Color color) { backgroundColor = color; }
 
-    GridPair getWindowSize() const { return {windowWidth, windowHeight}; }
-    float getScaleFactor() const { return scaleFactor; }
+    GridPair getWindowSize() const { return windowSize; }
     int getMaxEntities() const { return maxEntities; }
     int getMaxTextures() const { return maxTextures; }
     int getGravityWeight() const { return gravityWeight; }
+    Color getBackgroundColor() const { return backgroundColor; }
 
 private:
     /** @brief Private constructor to enforce singleton pattern */
@@ -46,11 +45,10 @@ private:
     /** @brief Private destructor to enforce singleton pattern */
     ~Config();
 
-    int windowWidth = 1920;
-    int windowHeight = 1080;
-    float scaleFactor = 1.0f;
+    GridPair windowSize = {0, 0};
     int maxEntities = 10000;
     int maxTextures = 100;
     int gravityWeight = 500; // pixels per second squared
+    Color backgroundColor = {0, 0, 255, 255}; // Default blue background
 
 };

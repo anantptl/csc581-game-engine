@@ -5,6 +5,14 @@
 #include <ctime>
 #include <iostream>
 
+void TheGame::firstWord() {
+    config.setGravityWeight(500); // pixels per second squared
+    config.setMaxEntities(10000);
+    config.setMaxTextures(100);
+    config.setBackgroundColor({0, 0, 255, 255}); // Blue background
+    //config.setWindowSize({1920, 1080}); use this to set a custom resolution
+}
+
 int TheGame::init() {
     brickTextureID = entityManager.loadTexture(windowManager.getRenderer(),
                                                "../media/brick.png");

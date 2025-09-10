@@ -7,6 +7,7 @@
 
 class TheGame : public IGame {
   public:
+    void firstWord() override;
     int init() override;
     void update(float dtSeconds) override;
     void fixedUpdate(float dtSeconds) override;

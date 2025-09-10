@@ -20,6 +20,8 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
      */
     int code = 0;
 
+    game_->firstWord();
+
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         std::cerr << "SDL Init failed: " << SDL_GetError() << std::endl;
         return 1;
@@ -210,7 +212,10 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
             }
         }
 
-        SDL_SetRenderDrawColor(windowManager.getRenderer(), 30, 30, 30, 255);
+        SDL_SetRenderDrawColor(windowManager.getRenderer(), config.getBackgroundColor().r,
+                               config.getBackgroundColor().g,
+                               config.getBackgroundColor().b,
+                               config.getBackgroundColor().a);
         SDL_RenderClear(windowManager.getRenderer());
 
         entityManager.renderEntities(windowManager.getRenderer());

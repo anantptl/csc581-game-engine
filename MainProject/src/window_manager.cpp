@@ -1,6 +1,7 @@
 #include "window_manager.h"
 #include <algorithm>
 #include <iostream>
+#include "Config.h"
 
 int WindowManager::WindowHeight = 1080;
 int WindowManager::WindowWidth = 1920;
@@ -35,17 +36,19 @@ bool WindowManager::createWindow(const char *title) {
 
     int numDisplays;
 
+    GridPair windowSize = Config::getInstance().getWindowSize();
+
     SDL_DisplayID *displays = SDL_GetDisplays(&numDisplays);
     const SDL_DisplayMode *dm = SDL_GetCurrentDisplayMode(displays[0]);
     /**
      * @brief Create window with current mode dimensions
      */
-    if (dm == nullptr) {
+    if (dm == nullptr || windowSize.x != 0){
         /**
          * @brief Fallback to default resolution if getting display mode fails
          */
-        WindowWidth = 1920;
-        WindowHeight = 1080;
+        WindowWidth = windowSize.x;
+        WindowHeight = windowSize.y;
     } else {
         WindowWidth = dm->w;
         WindowHeight = dm->h;

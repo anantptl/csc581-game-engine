@@ -47,3 +47,11 @@ struct CollisionManifold {
     int normalX;
     int normalY;
 };
+
+// struct representing RGBA color
+struct Color {
+    Uint8 r;
+    Uint8 g;
+    Uint8 b;
+    Uint8 a;
+};

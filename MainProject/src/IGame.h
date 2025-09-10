@@ -8,6 +8,11 @@ struct IGame {
     virtual ~IGame();
 
     /**
+     * @brief Called before everything else intializes
+     */
+    virtual void firstWord() = 0;
+
+    /**
      * @brief Called once before first loop
      */
     virtual int init() = 0;
