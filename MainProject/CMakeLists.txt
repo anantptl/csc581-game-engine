@@ -26,7 +26,9 @@ add_executable(main
   src/window_manager.cpp
   src/Engine.cpp
   src/Game.cpp
+  src/Config.cpp
   # headers are optional to list; they don't build objects:
+  src/Config.h
   src/structs.h
   src/Engine.h
   src/IGame.h

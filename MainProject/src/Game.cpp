@@ -25,6 +25,9 @@ int TheGame::init() {
         platform->physicsApplied = false;
         platform->framesInTexture = 1;
     }
+    std::cout << "Platform entity created at position ("
+              << platformPosition.x << ", " << platformPosition.y << ")"
+              << std::endl;
 
     lastTime = 0;
     deltaTime = 0.0f;
@@ -113,7 +116,7 @@ void TheGame::update(float dtSeconds) {
     if (inputManager.keyPressed(SPAWN)) {
         Uint32 now = SDL_GetTicks();
         if (now - lastSpawnTime > spawnDebounceDelay) {
-            float spawnX = (rand() % (Engine::getWindowWidth() - 100)) + 50;
+            float spawnX = (rand() % (windowManager.getWindowWidth() - 100)) + 50;
 
             EntityID newEntityID = entityManager.createEntity(
                 {spawnX, 50.0f}, {1.0f, 1.0f}, spriteTextureID, 8);

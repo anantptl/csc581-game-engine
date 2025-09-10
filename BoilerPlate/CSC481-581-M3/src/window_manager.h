@@ -11,6 +11,14 @@
  */
 class WindowManager {
 public:
+
+    void init() {
+        window = nullptr;
+        renderer = nullptr;
+        currentMode = 0;
+        currentConstantMode = 0;
+    }
+
     /**
      * @brief Gets the singleton instance of WindowManager
      * @return Reference to the WindowManager instance

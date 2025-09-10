@@ -45,7 +45,7 @@ void subscribe_client() {
         std::cout << "Received: " << update_str << std::endl;
     }
     subscriber.close();
-    context.close();
+    context.close();    
 }
 
 int main() {

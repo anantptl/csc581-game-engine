@@ -6,6 +6,7 @@
 #include "structs.h"
 #include <SDL3/SDL.h>
 #include <vector>
+#include <string>
 
 /** @brief Number of frames between animation updates for sprite sheet
  * animations */

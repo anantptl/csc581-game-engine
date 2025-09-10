@@ -11,6 +11,14 @@ struct OrderedPair {
 };
 
 /**
+ * @brief int version of OrderedPair for grid coordinates
+ */
+struct GridPair {
+    int x;
+    int y;
+};
+
+/**
  * @brief Struct for simplicity
  */
 struct Velocity {

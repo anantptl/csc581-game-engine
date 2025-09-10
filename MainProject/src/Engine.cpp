@@ -30,10 +30,6 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
         return 1;
     }
 
-    // Synchronize window dimensions between Engine and WindowManager
-    Window_Width = windowManager.getWindowWidth();
-    Window_Height = windowManager.getWindowHeight();
-
     std::cout << "=== Gravity Demo Controls ===" << std::endl;
     std::cout << "WASD - Move spawned entities" << std::endl;
     std::cout << "SPACE - Spawn new entity" << std::endl;
@@ -58,10 +54,12 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
 
     entityManager.init(entityCap, textureCap);
 
+
     if (game_->init() != 0) {
         std::cerr << "Game initialization failed." << std::endl;
         return 1;
     }
+
 
     /**
      * @brief Set start time and vars

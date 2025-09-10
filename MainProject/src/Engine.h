@@ -4,12 +4,12 @@
 #include "input.h"
 #include "physics.h"
 #include "window_manager.h"
+#include "Config.h"
 #include <memory>
 
 class Engine {
   public:
-    inline static int Window_Width;
-    inline static int Window_Height;
+
 
     SDL_Event e;
 
@@ -21,9 +21,6 @@ class Engine {
     int run(double targetFps = 0.0, double maxRunSeconds = 5.0,
             int entityCap = 10000, int textureCap = 100);
     inputHandler inputManager;
-
-    static int getWindowWidth() { return Window_Width; }
-    static int getWindowHeight() { return Window_Height; }
 
   private:
     std::unique_ptr<IGame> game_;
@@ -38,3 +35,4 @@ class Engine {
 
 inline EntityManager &entityManager = EntityManager::getInstance();
 inline WindowManager &windowManager = WindowManager::getInstance();
+inline Config &config = Config::getInstance();
