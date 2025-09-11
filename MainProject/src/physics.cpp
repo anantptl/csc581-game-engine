@@ -4,14 +4,6 @@
 
 int Physics::gravityWeight = 500;
 
-/**
- * @brief Applies gravity to an entity over time
- * @param entity The entity to apply gravity to
- * @param dtSeconds Time elapsed in seconds
- *
- * Adds gravitational acceleration to the entity's velocity.
- * Only affects entities with physicsApplied set to true.
- */
 void Physics::applyGravity(Entity &entity, float dtSeconds) {
     if (!entity.physicsApplied) {
         return;
@@ -19,9 +11,6 @@ void Physics::applyGravity(Entity &entity, float dtSeconds) {
     const float accelerationY = static_cast<float>(gravityWeight);
     entity.velocity->direction.y += accelerationY * dtSeconds;
 
-    /**
-     * @brief Cap velocity magnitude to 500
-     */
     float mag =
         std::sqrt(entity.velocity->direction.x * entity.velocity->direction.x +
                   entity.velocity->direction.y * entity.velocity->direction.y);
@@ -51,25 +40,10 @@ void Physics::applyGravity(Entity &entity, float dtSeconds) {
 //     }
 // }
 
-/**
- * @brief Checks if two axis-aligned bounding boxes are intersecting
- * @param a First bounding box
- * @param b Second bounding box
- * @return True if the boxes are intersecting, false otherwise
- */
 bool Physics::isAABBIntersecting(const SDL_FRect &a, const SDL_FRect &b) {
     return SDL_HasRectIntersectionFloat(&a, &b);
 }
 
-/**
- * @brief Calculates collision manifold between two bounding boxes
- * @param a First bounding box
- * @param b Second bounding box
- * @return CollisionManifold containing collision information
- *
- * Returns detailed collision information including penetration depths
- * and separation normals for collision resolution.
- */
 CollisionManifold Physics::getAABBManifold(const SDL_FRect &a,
                                            const SDL_FRect &b) {
     CollisionManifold m{false, 0.0f, 0.0f, 0, 0};

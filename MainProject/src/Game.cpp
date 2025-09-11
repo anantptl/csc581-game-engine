@@ -10,7 +10,7 @@ void TheGame::firstWord() {
     config.setMaxEntities(10000);
     config.setMaxTextures(100);
     config.setBackgroundColor({0, 0, 255, 255}); // Blue background
-    //config.setWindowSize({1920, 1080}); use this to set a custom resolution
+    // config.setWindowSize({1920, 1080}); use this to set a custom resolution
 }
 
 int TheGame::init() {
@@ -33,9 +33,8 @@ int TheGame::init() {
         platform->physicsApplied = false;
         platform->framesInTexture = 1;
     }
-    std::cout << "Platform entity created at position ("
-              << platformPosition.x << ", " << platformPosition.y << ")"
-              << std::endl;
+    std::cout << "Platform entity created at position (" << platformPosition.x
+              << ", " << platformPosition.y << ")" << std::endl;
 
     lastTime = 0;
     deltaTime = 0.0f;
@@ -47,9 +46,6 @@ int TheGame::init() {
     return 0;
 }
 
-/**
- * @brief Demo vars
- */
 void TheGame::update(float dtSeconds) {
     currentTime = SDL_GetTicks();
     deltaTime = (currentTime - lastTime) / 1000.0f;
@@ -93,9 +89,6 @@ void TheGame::update(float dtSeconds) {
         if (!entity)
             continue;
 
-        /**
-         * @brief Use fixed movement speed in logical coordinates
-         */
         float moveSpeed = 200.0f;
 
         if (inputManager.keyPressed(LEFT)) {
@@ -124,7 +117,8 @@ void TheGame::update(float dtSeconds) {
     if (inputManager.keyPressed(SPAWN)) {
         Uint32 now = SDL_GetTicks();
         if (now - lastSpawnTime > spawnDebounceDelay) {
-            float spawnX = (rand() % (windowManager.getWindowWidth() - 100)) + 50;
+            float spawnX =
+                (rand() % (windowManager.getWindowWidth() - 100)) + 50;
 
             EntityID newEntityID = entityManager.createEntity(
                 {spawnX, 50.0f}, {1.0f, 1.0f}, spriteTextureID, 8);
@@ -143,14 +137,6 @@ void TheGame::update(float dtSeconds) {
     }
 }
 
-void TheGame::fixedUpdate(float dtSeconds) {
-    /**
-     * @brief Here so all fields are implemented
-     */
-}
+void TheGame::fixedUpdate(float dtSeconds) {}
 
-/**
- * @brief This is a fun little move bar thing so I can see that something is
- * actually happening while testing this
- */
 void TheGame::render() {}

@@ -5,9 +5,6 @@
 #include <iostream>
 #include <thread>
 
-/**
- * @brief Constructor for the game, also makes the engine own everything
- */
 Engine::Engine(std::unique_ptr<IGame> game) : game_(std::move(game)) {}
 
 int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
@@ -15,9 +12,6 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
     using clock = std::chrono::high_resolution_clock;
     using secondsd = std::chrono::duration<double>;
 
-    /**
-     * @brief Code return system needs to be discussed
-     */
     int code = 0;
 
     game_->firstWord();
@@ -43,89 +37,65 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
         << std::endl;
     std::cout << "=============================" << std::endl;
 
-    /**
-     * @brief Frame cap will be set to the provided targetFps
-     */
     const bool capFrames = (targetFps > 0.0);
 
-    /**
-     * @brief If capFrames is set, calculate the targetDt between frames to
-     * attempt to match framerate cap
-     */
     const double targetDt = capFrames ? (1.0 / targetFps) : 0.0;
 
     entityManager.init(entityCap, textureCap);
-
 
     if (game_->init() != 0) {
         std::cerr << "Game initialization failed." << std::endl;
         return 1;
     }
 
-
-    /**
-     * @brief Set start time and vars
-     */
     auto start = clock::now();
-
-    /**
-     * @brief Time since last frame
-     */
-    auto prev = start;
-
-    /**
-     * @brief Accumulator for delta time
-     */
+    gameTimeline_.reset();
     double acc = 0.0;
 
-    /**
-     * @brief Frame counter
-     */
     int frames = 0;
 
-    /**
-     * @brief FPS timer attempt
-     */
     double fpsTimer = 0.0;
 
-    /**
-     * @brief Main loop
-     */
     while (running_) {
 
-        /**
-         * @brief Get current time
-         */
-        auto now = clock::now();
-        auto frameStart = now;
+        auto frameStart = clock::now();
 
-        /**
-         * @brief Calculate delta time
-         */
-        double dt = secondsd(now - prev).count();
-        prev = now;
-
-        /**
-         * @brief Clamp dt (avoids spiral of death if system hangs)
-         */
-        dt = std::min(dt, 0.25);
+        // Scaled, pausable dt from timeline
+        float dt = gameTimeline_.tick();
+        double unclampedDt = dt;
+        dt = static_cast<float>(std::min(unclampedDt, 0.25));
         acc += dt;
 
-        /**
-         * @brief Run fixed updates as needed
-         */
         while (acc >= kFixedTimeStep) {
             game_->fixedUpdate(static_cast<float>(kFixedTimeStep));
             acc -= kFixedTimeStep;
         }
 
-        /**
-         * @brief Handle physics
-         */
-
         while (SDL_PollEvent(&e)) {
             if (e.type == SDL_EVENT_QUIT) {
                 running_ = false;
+            }
+        }
+
+        // Handle timeline controls (with simple debounce via SDL_GetTicks)
+        static Uint32 lastToggle = 0, lastSpeed = 0;
+        Uint32 nowMs = SDL_GetTicks();
+        const Uint32 debounceMs = 150;
+        if (inputManager.keyPressed(PAUSE_TOGGLE) &&
+            nowMs - lastToggle > debounceMs) {
+            gameTimeline_.togglePause();
+            lastToggle = nowMs;
+        }
+        if (nowMs - lastSpeed > debounceMs) {
+            if (inputManager.keyPressed(SPEED_HALF)) {
+                gameTimeline_.setScale(0.5f);
+                lastSpeed = nowMs;
+            } else if (inputManager.keyPressed(SPEED_NORMAL)) {
+                gameTimeline_.setScale(1.0f);
+                lastSpeed = nowMs;
+            } else if (inputManager.keyPressed(SPEED_DOUBLE)) {
+                gameTimeline_.setScale(2.0f);
+                lastSpeed = nowMs;
             }
         }
 
@@ -136,34 +106,21 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
             if (!entity || !entity->physicsApplied)
                 continue;
 
-            Physics::applyGravity(*entity, static_cast<float>(dt));
+            Physics::applyGravity(*entity, dt);
         }
 
-        /**
-         * @brief Variable-timestep update (one per frame)
-         */
-        game_->update(static_cast<float>(dt));
+        game_->update(dt);
 
-        entityManager.updateEntities(static_cast<float>(dt));
+        entityManager.updateEntities(dt);
 
         game_->render(); // alpha is unused in this version
 
-        /**
-         * @brief Process any pending entity destructions at the end of the
-         * frame
-         */
         entityManager.processDestructions();
 
-        /**
-         * @brief FPS counter logic
-         */
         frames++;
         fpsTimer += dt;
         if (fpsTimer >= 1.0) {
             std::cout << "FPS: " << frames << "\n";
-            /**
-             * @brief Output locations of all entities for debug
-             */
             std::vector<EntityID> activeEntities =
                 entityManager.getActiveEntities();
             for (EntityID entityID : activeEntities) {
@@ -171,22 +128,13 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
                 if (entity) {
                     std::cout << "Entity Position: (" << entity->position->x
                               << ", " << entity->position->y << ")\n";
-                    /**
-                     * @brief FRects
-                     */
                     std::cout << "Entity Hitbox: (" << entity->hitbox.x << ", "
                               << entity->hitbox.y << ", " << entity->hitbox.w
                               << ", " << entity->hitbox.h << ")\n";
-                    /**
-                     * @brief Frames in texture
-                     */
                     std::cout << "Entity Frames in Texture: "
                               << entity->framesInTexture << "\n";
                 }
             }
-            /**
-             * @brief Output first non static entities' velocity for debug
-             */
             if (activeEntities.size() > 1) {
                 Entity *entity = entityManager.getEntity(activeEntities[1]);
                 if (entity) {
@@ -199,9 +147,6 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
             fpsTimer -= 1.0;
         }
 
-        /**
-         * @brief Frame cap
-         */
         if (capFrames) {
             auto frameEnd = clock::now();
             double frameElapsed = secondsd(frameEnd - frameStart).count();
@@ -212,19 +157,16 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
             }
         }
 
-        SDL_SetRenderDrawColor(windowManager.getRenderer(), config.getBackgroundColor().r,
-                               config.getBackgroundColor().g,
-                               config.getBackgroundColor().b,
-                               config.getBackgroundColor().a);
+        SDL_SetRenderDrawColor(
+            windowManager.getRenderer(), config.getBackgroundColor().r,
+            config.getBackgroundColor().g, config.getBackgroundColor().b,
+            config.getBackgroundColor().a);
         SDL_RenderClear(windowManager.getRenderer());
 
         entityManager.renderEntities(windowManager.getRenderer());
 
         SDL_RenderPresent(windowManager.getRenderer());
 
-        /**
-         * @brief Quit if times out
-         */
         double sinceStart = secondsd(clock::now() - start).count();
         if (sinceStart >= maxRunSeconds)
             running_ = false;
