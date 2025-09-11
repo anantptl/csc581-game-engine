@@ -1,9 +1,11 @@
 #pragma once
 #include "IGame.h"
+#include "entity.h"
 #include "entity_id.h"
 #include <SDL3/SDL.h>
 #include <cstddef>
 #include <vector>
+#include <chrono>
 
 class TheGame : public IGame {
   public:
@@ -15,20 +17,27 @@ class TheGame : public IGame {
 
   private:
     std::vector<EntityID> spawnedEntities;
-    Uint64 lastTime;
+    std::chrono::steady_clock::time_point lastTime;
+    std::chrono::steady_clock::time_point currentTime;
     float deltaTime;
 
-    const Uint32 spawnDebounceDelay = 200;
-    const Uint32 scaleDebounceDelay = 200;
-    const Uint32 constantScaleDebounceDelay = 200;
+    std::chrono::milliseconds spawnDebounceDelay{200};
+    std::chrono::milliseconds constantScaleDebounceDelay{200};
 
     int brickTextureID;
     int spriteTextureID;
 
     bool running = true;
 
-    Uint32 lastSpawnTime;
+    std::chrono::steady_clock::time_point lastSpawnTime;    
     Uint32 lastScaleTime;
     Uint32 lastConstantScaleTime;
-    Uint64 currentTime;
+
+    const int leftLimit = 400;
+    const int rightLimit = 1200;
+    bool moveRight = true;
+
+    Entity *movingPlatform;
+    EntityID movingPlatformID;
+    EntityID catID;
 };
