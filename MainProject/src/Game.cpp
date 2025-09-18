@@ -35,7 +35,7 @@ int TheGame::init() {
             {0.0, 0.0}, platformScaling, brickTextureID);
         Entity *platform = entityManager.getEntity(platformID);
         OrderedPair platformPosition = {
-            i * platform->hitbox.w,
+            i * platform->hitbox.x,
             windowManager.getWindowHeight()/2 - (platform->hitbox.h) + 20.0f
         };
         if (platform) {

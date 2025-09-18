@@ -56,7 +56,6 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
 
     entityManager.init(entityCap, textureCap);
 
-
     if (game_->init() != 0) {
         std::cerr << "Game initialization failed." << std::endl;
         return 1;
@@ -92,7 +91,6 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
      * @brief Main loop
      */
     while (running_) {
-
         /**
          * @brief Get current time
          */
@@ -166,24 +164,6 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
              */
             std::vector<EntityID> activeEntities =
                 entityManager.getActiveEntities();
-            for (EntityID entityID : activeEntities) {
-                Entity *entity = entityManager.getEntity(entityID);
-                if (entity) {
-                    std::cout << "Entity Position: (" << entity->position->x
-                              << ", " << entity->position->y << ")\n";
-                    /**
-                     * @brief FRects
-                     */
-                    std::cout << "Entity Hitbox: (" << entity->hitbox.x << ", "
-                              << entity->hitbox.y << ", " << entity->hitbox.w
-                              << ", " << entity->hitbox.h << ")\n";
-                    /**
-                     * @brief Frames in texture
-                     */
-                    std::cout << "Entity Frames in Texture: "
-                              << entity->framesInTexture << "\n";
-                }
-            }
             /**
              * @brief Output first non static entities' velocity for debug
              */
@@ -219,6 +199,8 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
         SDL_RenderClear(windowManager.getRenderer());
 
         entityManager.renderEntities(windowManager.getRenderer());
+
+        entityManager.renderDebug(windowManager.getRenderer());
 
         SDL_RenderPresent(windowManager.getRenderer());
 

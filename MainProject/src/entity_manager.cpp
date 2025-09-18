@@ -394,3 +394,24 @@ void EntityManager::renderEntities(SDL_Renderer *renderer) {
                           &dstRect);
     }
 }
+
+void EntityManager::renderDebug(SDL_Renderer *renderer) {
+    std::vector<EntityID> activeIds = entityPool_.getActiveEntities();
+    std::vector<SDL_FPoint> currentPoints = {};
+
+    SDL_SetRenderDrawColor(renderer, 255, 255, 0, 255);
+
+    for (EntityID id : activeIds) {
+        Entity *entity = entityPool_.getEntity(id);
+        if (!entity || !entity->texture)
+            continue;
+        currentPoints = entity->vertices;
+        SDL_FPoint Current = {currentPoints[0]};
+        SDL_FPoint Next = {currentPoints[1]};
+        for (int i = 0; i < entity->vertices.size() - 1; i++) {
+            Current = entity->vertices[i];
+            Next = entity->vertices[i + 1];
+            SDL_RenderLine(renderer, Current.x, Current.y, Next.x, Next.y);
+        }
+    }
+}

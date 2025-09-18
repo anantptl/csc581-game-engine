@@ -63,7 +63,26 @@ void Entity::initializeVariables() {
 
     // based on shape type, calculate inertia of the objects
     switch (shape) {
-        case SHAPE_POLYGON: {
+
+        case SHAPE_CIRCLE: {
+            inertia = 0.5f * mass * radius * radius;
+            break;
+        }
+
+        case SHAPE_ELLIPSE: {
+            const float a = width * 0.5f;
+            const float b = height * 0.5f;
+            inertia = 0.25f * mass * (a*a + b*b);
+            ellipseRadii = {a, b};
+            break;
+        }
+
+        case NULL_SHAPE: {
+            std::cout << "Entity::initializeVariables: NULL_SHAPE Detected, something went horribly wrong."
+                      << std::endl;
+            break;
+        }
+        default: {
             // Approximate inertia: treat polygon like a disk with bounding radius
             float maxRadiusSq = 0.0f;
             // if empty, add the four corners of the hitbox
@@ -85,29 +104,6 @@ void Entity::initializeVariables() {
             inertia = 0.5f * mass * maxRadiusSq; // rough
             // (swap with polygon integral formula later if needed)
             break;
-        }
-
-        case SHAPE_CIRCLE: {
-            inertia = 0.5f * mass * radius * radius;
-            break;
-        }
-
-        case SHAPE_ELLIPSE: {
-            const float a = width * 0.5f;
-            const float b = height * 0.5f;
-            inertia = 0.25f * mass * (a*a + b*b);
-            ellipseRadii = {a, b};
-            break;
-        }
-
-        case NULL_SHAPE: {
-            std::cout << "Entity::initializeVariables: NULL_SHAPE Detected, something went horribly wrong."
-                      << std::endl;
-            break;
-        }
-        default: {
-            std::cout << "Entity::initializeVariables: Shape type not recognized. something went horribly wrong"
-                      << std::endl;
         }
     }
 

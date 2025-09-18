@@ -25,7 +25,6 @@ const int ANIMATION_DELAY = 50;
  */
 class EntityManager {
   public:
-    //A render debug stuffs here would be nice, will make soon
 
     /**
      * @brief Gets the singleton instance of EntityManager
@@ -167,16 +166,22 @@ class EntityManager {
     void renderEntities(SDL_Renderer *renderer);
 
     /**
+     *
+     * @param renderer
+     */
+    void renderDebug(SDL_Renderer *renderer);
+
+    /**
      * @brief Gets all active EntityIDs (for iteration)
      * @return Vector of all active EntityIDs
      */
-    std::vector<EntityID> getActiveEntities() const;
+    [[nodiscard]] std::vector<EntityID> getActiveEntities() const;
 
     /**
      * @brief Get entity pool statistics
      * @return String containing pool statistics for debugging
      */
-    std::string getPoolStats() const;
+    [[nodiscard]] std::string getPoolStats() const;
 
   private:
     /** @brief Private constructor to enforce singleton pattern */
