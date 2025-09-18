@@ -25,6 +25,8 @@ const int ANIMATION_DELAY = 50;
  */
 class EntityManager {
   public:
+    //A render debug stuffs here would be nice, will make soon
+
     /**
      * @brief Gets the singleton instance of EntityManager
      * @return Reference to the EntityManager instance
