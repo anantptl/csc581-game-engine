@@ -1,4 +1,6 @@
 #pragma once
+#include <vector>
+
 #include "structs.h"
 
 /**
@@ -10,7 +12,8 @@
  * Entities can have physics applied to them and support sprite sheet animations.
  */
 class Entity {
-    public:
+
+public:
     /**
      * @brief Default constructor that initializes entity with default values
      * 
@@ -27,6 +30,11 @@ class Entity {
      */
     ~Entity();
 
+    /** enum used to define what shape behaviors will be used to calculate collision
+     *
+     */
+    ShapeType shape;
+
     /** @brief Pointer to the texture used for rendering this entity */
     Texture* texture;
     
@@ -37,7 +45,46 @@ class Entity {
     int framesInTexture;
 
     /** @brief Collision detection rectangle used by SDL rendering and physics */
-    SDL_FRect hitbox; 
+    SDL_FRect hitbox;
+
+
+    /** @brief POLYGON: List of points used for collision detection. Points are organized in clockwise order
+     * By default, four points will be generated in clockwise order starting from the top right corner
+     * of an assumed rectangle hitbox. It is recommended to start ordering points from the right of the
+     * top most point
+     */
+    std::vector<SDL_FPoint> vertices;
+
+    /**
+     * @brief CIRCLE: stores the radius of the circle, used for collision detection and physics calculations
+     */
+    float radius;
+
+    /**
+     * @brief ELLIPSE: Stores the height and width of the ellipse facing up.
+     */
+    float width;
+    float height;
+    OrderedPair ellipseRadii;
+
+    /** @brief the object's mass */
+    float mass = 1;
+
+    /**@brief moment of inertia */
+    float inertia;
+
+    /**@brief the object's rotation */
+    float rotation = 1;
+
+    //helpers for math calculations
+    float inverseMass;
+    float inverseInertia;
+
+    /** @brief store's an entity's unrotated height,width. by default, it will be assumed to be a texture's
+     * height and width.
+     */
+    OrderedPair size;
+
 
     /** @brief Entity's world position coordinates (x, y) */
     OrderedPair *position;
@@ -55,6 +102,12 @@ class Entity {
     bool physicsApplied;
 
     /** @brief Grounded state for platformer logic (false = air, true = grounded) */
-    bool grounded; 
+    bool grounded;
+
+    /** @brief this is called after all variables, textures, and assets for this entity is loaded in */
+    void initializeVariables();
+
+private:
+
 
 };

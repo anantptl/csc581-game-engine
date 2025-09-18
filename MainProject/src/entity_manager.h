@@ -80,9 +80,24 @@ class EntityManager {
      * @return EntityID of the newly created entity, or INVALID_ENTITY_ID if
      * creation failed
      */
-    EntityID createEntity(OrderedPair position = {0, 0},
-                          OrderedPair scaling = {1, 1}, int textureID = -1,
-                          int framesInTexture = 1);
+    EntityID createEntity(OrderedPair position = {0.0f, 0.0f },
+        OrderedPair scaling = {0.0f, 0.0f}, int textureID = -1, int framesInTexture = -1);
+
+    EntityID createEntity(ShapeType shapeType = SHAPE_POLYGON, OrderedPair position = {0.0f, 0.0f },
+        OrderedPair scaling = {0.0f, 0.0f}, int textureID = -1, int framesInTexture = -1, float mass = 1.0f,
+        float rotation = 0.0f, std::vector<SDL_FPoint> points = {});
+
+    EntityID createEntity(ShapeType shapeType = SHAPE_CIRCLE, OrderedPair position = {0.0f, 0.0f },
+    OrderedPair scaling = {0.0f, 0.0f}, int textureID = -1, int framesInTexture = -1, float mass = 1.0f,
+    float rotation = 0.0f, float radius = 0.0f);
+
+    EntityID createEntity(ShapeType shapeType = SHAPE_ELLIPSE, OrderedPair position = {0.0f, 0.0f },
+    OrderedPair scaling = {0.0f, 0.0f}, int textureID = -1, int framesInTexture = -1, float mass = 1.0f,
+    float rotation = 0.0f, float width = 0, float height = 0);
+
+    /**
+     * @brief
+     */
 
     /**
      * @brief Creates a new entity with scaled parameters based on current
@@ -96,6 +111,7 @@ class EntityManager {
     EntityID createScaledEntity(OrderedPair basePosition,
                                 OrderedPair baseScaling, int textureID,
                                 int framesInTexture = 1);
+
 
     /**
      * @brief Destroy an entity immediately
@@ -178,4 +194,7 @@ class EntityManager {
 
     /** @brief Counter for animation timing */
     int frameCounter;
+
+    /** @brief helper used to set up entity variables */
+    EntityID createEntityHelper(OrderedPair position, OrderedPair scaling, int textureID, int framesInTexture);
 };

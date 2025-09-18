@@ -62,6 +62,49 @@ void EntityManager::init(int entityCap, int textureCap) {
               << std::endl;
 }
 
+//default
+EntityID EntityManager::createEntity(OrderedPair position, OrderedPair scaling, int textureID,
+    int framesInTexture) {
+    EntityID id = createEntityHelper(position, scaling, textureID, framesInTexture);
+    Entity* entity = entityPool_.getEntity(id);
+    entity->initializeVariables();
+    std::cout << "EntityManager: Created entity with ID (index: " << id.index
+              << ", generation: " << id.generation << ")" << std::endl;
+    return id;
+}
+
+//Polygon overload
+EntityID EntityManager::createEntity(ShapeType shapeType, OrderedPair position, OrderedPair scaling, int textureID,
+    int framesInTexture, float mass, float rotation, std::vector<SDL_FPoint> points) {
+    EntityID id = createEntityHelper(position, scaling, textureID, framesInTexture);
+    Entity* entity = entityPool_.getEntity(id);
+    entity->initializeVariables();
+    std::cout << "EntityManager: Created entity with ID (index: " << id.index
+              << ", generation: " << id.generation << ")" << std::endl;
+    return id;
+}
+
+//Circle overload
+EntityID EntityManager::createEntity(ShapeType shapeType, OrderedPair position, OrderedPair scaling, int textureID,
+    int framesInTexture, float mass, float rotation, float radius) {
+    EntityID id = createEntityHelper(position, scaling, textureID, framesInTexture);
+    Entity* entity = entityPool_.getEntity(id);
+    entity->initializeVariables();
+    std::cout << "EntityManager: Created entity with ID (index: " << id.index
+              << ", generation: " << id.generation << ")" << std::endl;
+    return id;
+}
+
+//ellipse overload
+EntityID EntityManager::createEntity(ShapeType shapeType, OrderedPair position, OrderedPair scaling, int textureID,
+    int framesInTexture, float mass, float rotation, float width, float height) {
+    EntityID id = createEntityHelper(position, scaling, textureID, framesInTexture);
+    Entity* entity = entityPool_.getEntity(id);
+    entity->initializeVariables();
+    std::cout << "EntityManager: Created entity with ID (index: " << id.index
+              << ", generation: " << id.generation << ")" << std::endl;
+    return id;
+}
 /**
  * @brief Creates a new entity with specified parameters
  * @param position Initial position of the entity
@@ -73,8 +116,7 @@ void EntityManager::init(int entityCap, int textureCap) {
  * Creates a new entity in the entity pool, sets its position and scaling,
  * assigns a texture if provided, and returns its EntityID.
  */
-EntityID EntityManager::createEntity(OrderedPair position, OrderedPair scaling,
-                                     int textureID, int framesInTexture) {
+EntityID EntityManager::createEntityHelper(OrderedPair position, OrderedPair scaling, int textureID, int framesInTexture) {
     /**
      * @brief Create entity in pool
      */
@@ -116,30 +158,9 @@ EntityID EntityManager::createEntity(OrderedPair position, OrderedPair scaling,
                   << " (texture count: " << textures.size() << ")" << std::endl;
     }
 
-    std::cout << "EntityManager: Created entity with ID (index: " << id.index
-              << ", generation: " << id.generation << ")" << std::endl;
-
     return id;
 }
 
-/**
- * @brief Creates a new entity with scaled parameters based on current window
- * size
- * @param basePosition Base position to scale
- * @param baseScaling Base scaling to apply
- * @param textureID ID of texture to assign
- * @return EntityID of the newly created entity, or INVALID_ENTITY_ID if
- * creation failed
- */
-EntityID EntityManager::createScaledEntity(OrderedPair basePosition,
-                                           OrderedPair baseScaling,
-                                           int textureID, int framesInTexture) {
-    /**
-     * @brief Since we now use logical coordinates, just call createEntity
-     * directly
-     */
-    return createEntity(basePosition, baseScaling, textureID, framesInTexture);
-}
 
 /**
  * @brief Destroy an entity immediately

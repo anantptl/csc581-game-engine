@@ -62,8 +62,7 @@ int TheGame::init() {
 
 
     //the player cat entity
-    catID = entityManager.createEntity(
-        {50, 50.0f}, {1.0f, 1.0f}, spriteTextureID, 8);
+    catID = entityManager.createEntity({50, 50.0f}, {1.0f, 1.0f}, spriteTextureID, 8);
 
     Entity *catEntity = entityManager.getEntity(catID);
     if (catEntity) {
