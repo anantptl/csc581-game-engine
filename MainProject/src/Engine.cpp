@@ -35,6 +35,8 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
     std::cout
         << "E - Cycle through constant scaling modes (different window sizes)"
         << std::endl;
+    std::cout << "P - Toggle pause/resume timeline" << std::endl;
+    std::cout << "Up/Down Arrow - Multiply speed x2 / x0.5" << std::endl;
     std::cout << "=============================" << std::endl;
 
     const bool capFrames = (targetFps > 0.0);
@@ -87,14 +89,11 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
             lastToggle = nowMs;
         }
         if (nowMs - lastSpeed > debounceMs) {
-            if (inputManager.keyPressed(SPEED_HALF)) {
-                gameTimeline_.setScale(0.5f);
+            if (inputManager.keyPressed(SPEED_INC)) {
+                gameTimeline_.multiplyScale(2.0f);
                 lastSpeed = nowMs;
-            } else if (inputManager.keyPressed(SPEED_NORMAL)) {
-                gameTimeline_.setScale(1.0f);
-                lastSpeed = nowMs;
-            } else if (inputManager.keyPressed(SPEED_DOUBLE)) {
-                gameTimeline_.setScale(2.0f);
+            } else if (inputManager.keyPressed(SPEED_DEC)) {
+                gameTimeline_.multiplyScale(0.5f);
                 lastSpeed = nowMs;
             }
         }
@@ -172,7 +171,6 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
             running_ = false;
     }
 
-    // Clean up SDL resources
     windowManager.cleanup();
     SDL_Quit();
 

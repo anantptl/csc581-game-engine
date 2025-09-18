@@ -28,12 +28,10 @@ bool inputHandler::keyPressed(KeyID key) {
         return SDL_GetKeyboardState(NULL)[SDL_SCANCODE_E];
     } else if (key == PAUSE_TOGGLE) {
         return SDL_GetKeyboardState(NULL)[SDL_SCANCODE_P];
-    } else if (key == SPEED_HALF) {
-        return SDL_GetKeyboardState(NULL)[SDL_SCANCODE_1];
-    } else if (key == SPEED_NORMAL) {
-        return SDL_GetKeyboardState(NULL)[SDL_SCANCODE_2];
-    } else if (key == SPEED_DOUBLE) {
-        return SDL_GetKeyboardState(NULL)[SDL_SCANCODE_3];
+    } else if (key == SPEED_INC) {
+        return SDL_GetKeyboardState(NULL)[SDL_SCANCODE_UP];
+    } else if (key == SPEED_DEC) {
+        return SDL_GetKeyboardState(NULL)[SDL_SCANCODE_DOWN];
     }
     return false;
 }

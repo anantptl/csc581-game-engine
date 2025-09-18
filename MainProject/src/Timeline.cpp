@@ -39,7 +39,18 @@ void Timeline::togglePause() {
 }
 
 void Timeline::setScale(float scale) {
-    if (scale < 0.0f)
-        scale = 0.0f;
-    scale_ = scale;
+    if (scale < kMinScale) {
+        scale_ = kMinScale;
+    } else if (scale > kMaxScale) {
+        scale_ = kMaxScale;
+    } else {
+        scale_ = scale;
+    }
+}
+
+void Timeline::multiplyScale(float factor) {
+    if (factor <= 0.0f) {
+        return;
+    }
+    setScale(scale_ * factor);
 }

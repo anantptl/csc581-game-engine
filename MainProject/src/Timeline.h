@@ -38,6 +38,10 @@ class Timeline {
      */
     void setScale(float scale);
 
+    /** @brief Multiply the time scale by a factor with clamping to safe range.
+     */
+    void multiplyScale(float factor);
+
     /** @brief Get current time scale. */
     float getScale() const { return scale_; }
 
@@ -53,4 +57,8 @@ class Timeline {
     double elapsedSeconds_;
     float scale_;
     bool paused_;
+
+    /** @brief Minimum and maximum allowed time scale (matches clock demo). */
+    static constexpr float kMinScale = 0.5f;
+    static constexpr float kMaxScale = 8.0f;
 };

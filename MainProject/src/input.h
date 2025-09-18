@@ -22,9 +22,8 @@ enum KeyID {
     SCALE,          /**< Proportional scale window key */
     CONSTANT_SCALE, /**< Constant scale window key */
     PAUSE_TOGGLE,   /**< Toggle pause/resume timeline */
-    SPEED_HALF,     /**< Set timeline speed to 0.5x */
-    SPEED_NORMAL,   /**< Set timeline speed to 1.0x */
-    SPEED_DOUBLE    /**< Set timeline speed to 2.0x */
+    SPEED_INC,      /**< Increase time scale (e.g., arrow up) */
+    SPEED_DEC       /**< Decrease time scale (e.g., arrow down) */
 };
 
 /**
