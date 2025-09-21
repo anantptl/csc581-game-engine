@@ -61,7 +61,12 @@ bool Physics::isAABBIntersecting(const SDL_FRect &a, const SDL_FRect &b) {
     return SDL_HasRectIntersectionFloat(&a, &b);
 }
 
-
+/**
+ * @brief more advanced check that provides a return of collision info that can be expanded into a manifold later
+ * @param a
+ * @param b
+ * @return
+ */
 CollisionInfo Physics::checkCollision(const Entity& a, const Entity& b) {
     int ellipseToPolyRes = 32;
 
