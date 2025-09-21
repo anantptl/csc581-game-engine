@@ -62,8 +62,6 @@ void EntityManager::init(int entityCap, int textureCap) {
               << std::endl;
 }
 
-EntityID EntityManager::createEntity(OrderedPair position, OrderedPair scaling,
-                                     int textureID, int framesInTexture) {
 //default
 EntityID EntityManager::createEntity(OrderedPair position, OrderedPair scaling, int textureID,
     int framesInTexture) {
