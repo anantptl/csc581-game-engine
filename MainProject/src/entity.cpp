@@ -88,7 +88,7 @@ void Entity::initializeVariables() {
             // if empty, add the four corners of the hitbox
             if (vertices.empty()) {
                 SDL_FPoint topRight = {hitbox.w, 0};
-                SDL_FPoint bottomRight = {hitbox.x, hitbox.h};
+                SDL_FPoint bottomRight = {hitbox.w, hitbox.h};
                 SDL_FPoint bottomLeft = {0, hitbox.h};
                 SDL_FPoint topLeft = {0, 0};
 
@@ -101,6 +101,11 @@ void Entity::initializeVariables() {
                 float d2 = v.x*v.x + v.y*v.y;
                 if (d2 > maxRadiusSq) maxRadiusSq = d2;
             }
+
+            verticesStable = vertices;
+
+            shape = SHAPE_POLYGON;
+
             inertia = 0.5f * mass * maxRadiusSq; // rough
             // (swap with polygon integral formula later if needed)
             break;

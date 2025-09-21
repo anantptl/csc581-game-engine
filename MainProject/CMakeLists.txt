@@ -41,7 +41,7 @@ target_link_libraries(main PRIVATE SDL3::SDL3 SDL3_image::SDL3_image)
 
 # Strong debug experience (only when building Debug)
 target_compile_options(main PRIVATE
-  $<$<CONFIG:Debug>:-Og -g3 -fno-omit-frame-pointer -fno-inline>
+        $<$<CONFIG:Debug>:-O0 -g3 -fno-omit-frame-pointer -fno-inline>
 )
 
 # (Optional) helpful defines per config

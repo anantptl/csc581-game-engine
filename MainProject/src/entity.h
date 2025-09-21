@@ -54,6 +54,9 @@ public:
      * top most point
      */
     std::vector<SDL_FPoint> vertices;
+    // this holds the origional locations of the verticies, do not modify this one after instantiation or the
+    // update code will not accurately move objects.
+    std::vector<SDL_FPoint> verticesStable;
 
     /**
      * @brief CIRCLE: stores the radius of the circle, used for collision detection and physics calculations

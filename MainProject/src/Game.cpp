@@ -27,33 +27,32 @@ int TheGame::init() {
 
     std::vector<Entity*> platforms = {};
 
+    Texture *texture = entityManager.getTexture(brickTextureID);
 
     //static platforms
     for(int i = 0; i < 5; i++) {
         OrderedPair platformScaling = {5.0f, 5.0f};
-        EntityID platformID = entityManager.createEntity(
-            {0.0, 0.0}, platformScaling, brickTextureID);
-        Entity *platform = entityManager.getEntity(platformID);
         OrderedPair platformPosition = {
-            i * platform->hitbox.x,
-            windowManager.getWindowHeight()/2 - (platform->hitbox.h) + 20.0f
+            i * texture->dstRect.w * platformScaling.x  ,
+            windowManager.getWindowHeight()/2 - (texture->dstRect.h * platformScaling.y) + 20.0f
         };
+        EntityID platformID = entityManager.createEntity(
+            {platformPosition.x, platformPosition.y}, platformScaling, brickTextureID);
+        Entity *platform = entityManager.getEntity(platformID);
+
         if (platform) {
             platform->physicsApplied = false;
             platform->framesInTexture = 1;
-            platform->position->x = platformPosition.x;
-            platform->position->y = platformPosition.y;
             platforms.push_back(platform);
         }
     }
 
     //moving platform
-    OrderedPair movingPlatformScaling = {3.0f, 3.0f};
     movingPlatformID = entityManager.createEntity(
-        {600.0f, 300.0f}, movingPlatformScaling, brickTextureID);
+        {600.0f, 300.0f}, {3.0f, 3.0f}, brickTextureID);
     movingPlatform = entityManager.getEntity(movingPlatformID);
     if (movingPlatform) {
-        movingPlatform->physicsApplied = false;
+        movingPlatform-> physicsApplied = false;
         movingPlatform->framesInTexture = 1;
         movingPlatform->velocity->direction.x = 100.0f; // Move right at 100 px/s
         platforms.push_back(movingPlatform);
@@ -106,6 +105,11 @@ void TheGame::update(float dtSeconds) {
             if (!baseEntity->physicsApplied)
                 continue;
 
+            CollisionInfo collisionInfo = Physics::checkCollision(*baseEntity, *checkingEntity);
+            if (collisionInfo.colliding)
+                std::cout << collisionInfo.colliding << std::endl;
+
+            //check for detection here
             if (Physics::isAABBIntersecting(baseEntity->hitbox,
                                             checkingEntity->hitbox)) {
                 CollisionManifold manifold = Physics::getAABBManifold(
