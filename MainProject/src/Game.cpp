@@ -106,8 +106,11 @@ void TheGame::update(float dtSeconds) {
                 continue;
 
             CollisionInfo collisionInfo = Physics::checkCollision(*baseEntity, *checkingEntity);
-            if (collisionInfo.colliding)
+            if (collisionInfo.colliding) {
                 std::cout << collisionInfo.colliding << std::endl;
+                std::cout << collisionInfo.penetration << std::endl;
+                std::cout << collisionInfo.normal.x << " " << collisionInfo.normal.y << std::endl;
+            }
 
             //check for detection here
             if (Physics::isAABBIntersecting(baseEntity->hitbox,

@@ -65,10 +65,27 @@ bool Physics::isAABBIntersecting(const SDL_FRect &a, const SDL_FRect &b) {
 CollisionInfo Physics::checkCollision(const Entity& a, const Entity& b) {
 
     // the higher this is set, the better collision detection works for ellipses
-    int ellipseApproximationResolution = 32;
+    // a dynamic thing adjusting this value should be implemented in the future
+    int ellipseToPolyRes = 32;
 
     // Normalize order so we don’t need both A vs B and B vs A
+
     if (a.shape > b.shape) return checkCollision(b, a);
+
+    Entity base = a;
+    Entity check = b;
+
+
+    if (a.shape == SHAPE_ELLIPSE) {
+        base.vertices = approximateEllipse(*a.position, a.ellipseRadii, a.rotation, ellipseToPolyRes);
+        base.shape = SHAPE_POLYGON;
+    }
+
+    if (b.shape == SHAPE_ELLIPSE) {
+        check.vertices = approximateEllipse(*b.position, b.ellipseRadii, b.rotation, ellipseToPolyRes);
+        check.shape = SHAPE_POLYGON;
+    }
+
 
     if (a.shape == ShapeType::SHAPE_POLYGON && b.shape == ShapeType::SHAPE_POLYGON) {
         return satPolygonPolygon(a.vertices, b.vertices);
@@ -79,23 +96,7 @@ CollisionInfo Physics::checkCollision(const Entity& a, const Entity& b) {
     if (a.shape == ShapeType::SHAPE_CIRCLE && b.shape == ShapeType::SHAPE_CIRCLE) {
         return satCircleCircle(*a.position, a.radius, *b.position, b.radius);
     }
-    if (a.shape == ShapeType::SHAPE_POLYGON && b.shape == ShapeType::SHAPE_ELLIPSE) {
-        // Approximate ellipse with polygon
-        std::vector<SDL_FPoint> ellipsePoly = approximateEllipse(*b.position, b.ellipseRadii, b.rotation,
-            ellipseApproximationResolution);
-        return satPolygonPolygon(a.vertices, ellipsePoly);
-    }
-    if (a.shape == ShapeType::SHAPE_ELLIPSE && b.shape == ShapeType::SHAPE_ELLIPSE) {
-        std::vector<SDL_FPoint> ellipsePolyA = approximateEllipse(*a.position, a.ellipseRadii, a.rotation,
-            ellipseApproximationResolution);
-        std::vector<SDL_FPoint> ellipsePolyB = approximateEllipse(*b.position, b.ellipseRadii, b.rotation,
-            ellipseApproximationResolution);
-        return satPolygonPolygon(ellipsePolyA, ellipsePolyB);
-    }
-    if (a.shape == ShapeType::SHAPE_CIRCLE && b.shape == ShapeType::SHAPE_ELLIPSE) {
-        auto ellipsePoly = approximateEllipse(*b.position, b.ellipseRadii, b.rotation, 16);
-        return satPolygonCircle(ellipsePoly, *a.position, a.radius);
-    }
+
     return {false, {0,0}, 0}; // fallback
 }
 

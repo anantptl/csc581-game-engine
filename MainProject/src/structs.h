@@ -79,3 +79,8 @@ struct Projection {
     float min;
     float max;
 };
+
+struct Edge {
+    SDL_FPoint v1, v2; // endpoints in world space
+    SDL_FPoint normal; // outward-facing unit normal
+};
