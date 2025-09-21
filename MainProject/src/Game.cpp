@@ -4,6 +4,7 @@
 #include "physics.h"
 #include <ctime>
 #include <iostream>
+#include <chrono>
 
 void TheGame::firstWord() {
     config.setGravityWeight(500); // pixels per second squared
@@ -24,22 +25,61 @@ int TheGame::init() {
         return 1;
     }
 
-    OrderedPair platformPosition = {0, 870};
-    OrderedPair platformScaling = {20.0f, 6.67f};
-    EntityID platformID = entityManager.createEntity(
-        platformPosition, platformScaling, brickTextureID);
-    Entity *platform = entityManager.getEntity(platformID);
-    if (platform) {
-        platform->physicsApplied = false;
-        platform->framesInTexture = 1;
-    }
-    std::cout << "Platform entity created at position (" << platformPosition.x
-              << ", " << platformPosition.y << ")" << std::endl;
+    std::vector<Entity*> platforms = {};
 
-    lastTime = 0;
+    Texture *texture = entityManager.getTexture(brickTextureID);
+
+    //static platforms
+    for(int i = 0; i < 5; i++) {
+        OrderedPair platformScaling = {5.0f, 5.0f};
+        OrderedPair platformPosition = {
+            i * texture->dstRect.w * platformScaling.x  ,
+            windowManager.getWindowHeight()/2 - (texture->dstRect.h * platformScaling.y) + 20.0f
+        };
+        EntityID platformID = entityManager.createEntity(
+            {platformPosition.x, platformPosition.y}, platformScaling, brickTextureID);
+        Entity *platform = entityManager.getEntity(platformID);
+
+        if (platform) {
+            platform->physicsApplied = false;
+            platform->framesInTexture = 1;
+            platforms.push_back(platform);
+            std::cout << "Platform entity created at position ("
+                      << platformPosition.x << ", " << platformPosition.y << ")"
+                      << std::endl;
+        }
+    }
+
+
+    //moving platform
+    movingPlatformID = entityManager.createEntity(
+        {600.0f, 300.0f}, {3.0f, 3.0f}, brickTextureID);
+    movingPlatform = entityManager.getEntity(movingPlatformID);
+    if (movingPlatform) {
+        movingPlatform-> physicsApplied = false;
+        movingPlatform->framesInTexture = 1;
+        movingPlatform->velocity->direction.x = 100.0f; // Move right at 100 px/s
+        platforms.push_back(movingPlatform);
+    }
+
+
+
+    //the player cat entity
+    catID = entityManager.createEntity({50, 50.0f}, {1.0f, 1.0f}, spriteTextureID, 8);
+
+    Entity *catEntity = entityManager.getEntity(catID);
+    if (catEntity) {
+        catEntity->currentFrame = 0;
+        catEntity->physicsApplied = true;
+        catEntity->velocity->direction = {0.0f, 0.0f};
+        spawnedEntities.push_back(catID);
+    }
+
+    currentTime = std::chrono::steady_clock::now();
+    lastTime = currentTime;
+
     deltaTime = 0.0f;
 
-    lastSpawnTime = 0;
     lastScaleTime = 0;
     lastConstantScaleTime = 0;
 
@@ -47,8 +87,8 @@ int TheGame::init() {
 }
 
 void TheGame::update(float dtSeconds) {
-    currentTime = SDL_GetTicks();
-    deltaTime = (currentTime - lastTime) / 1000.0f;
+    currentTime = std::chrono::steady_clock::now();
+    deltaTime = std::chrono::duration<float>(currentTime - lastTime).count();
 
     inputHandler inputManager;
 
@@ -66,13 +106,34 @@ void TheGame::update(float dtSeconds) {
             if (!baseEntity->physicsApplied)
                 continue;
 
+            CollisionInfo collisionInfo = Physics::checkCollision(*baseEntity, *checkingEntity);
+            if (collisionInfo.colliding) {
+                std::cout << collisionInfo.colliding << std::endl;
+                std::cout << collisionInfo.penetration << std::endl;
+                std::cout << collisionInfo.normal.x << " " << collisionInfo.normal.y << std::endl;
+            }
+
+            //check for detection here
             if (Physics::isAABBIntersecting(baseEntity->hitbox,
                                             checkingEntity->hitbox)) {
                 CollisionManifold manifold = Physics::getAABBManifold(
                     baseEntity->hitbox, checkingEntity->hitbox);
 
+
                 baseEntity->position->x += manifold.overlapX * manifold.normalX;
                 baseEntity->position->y += manifold.overlapY * manifold.normalY;
+
+
+                // unsticking logic
+                if(manifold.normalY == -1) {
+                    baseEntity->position->y -= 0.1f;
+                } else if (manifold.normalY == 1) {
+                    baseEntity->position->y += 0.1f;
+                } else if (manifold.normalX == -1) {
+                    baseEntity->position->x -= 0.1f;
+                } else if (manifold.normalX == 1) {
+                    baseEntity->position->x += 0.1f;
+                }
 
                 if (!checkingEntity->physicsApplied) {
                     baseEntity->velocity->direction.y = 0.0f;
@@ -80,8 +141,29 @@ void TheGame::update(float dtSeconds) {
 
                 baseEntity->hitbox.x = baseEntity->position->x;
                 baseEntity->hitbox.y = baseEntity->position->y;
+                if(checkingID == movingPlatformID && baseID == catID) {
+                    std::cout << "Moving Platform collision detected" << "\n";
+                }
             }
+
+
         }
+    }
+
+    movingPlatform = entityManager.getEntity(movingPlatformID);
+
+    if(moveRight && movingPlatform->position->x + movingPlatform->hitbox.w >= rightLimit) {
+        movingPlatform->position->x += -2.0f; // Move left
+        moveRight = false;
+    } else if(!moveRight && movingPlatform->position->x <= leftLimit) {
+        movingPlatform->position->x += 2.0f; // Move right
+        moveRight = true;
+    }
+
+    if(moveRight) {
+        movingPlatform->position->x += 2.0f; // Move right at 2 px/s
+    } else {
+        movingPlatform->position->x += -2.0f; // Move left at 2 px/s
     }
 
     for (EntityID entityID : spawnedEntities) {
@@ -107,8 +189,8 @@ void TheGame::update(float dtSeconds) {
     }
 
     if (inputManager.keyPressed(SCALE)) {
-        Uint32 now = SDL_GetTicks();
-        if (now - lastScaleTime > scaleDebounceDelay) {
+        auto now = std::chrono::steady_clock::now();
+        if (now - lastSpawnTime > spawnDebounceDelay) {
             windowManager.cycleScalingMode();
             lastScaleTime = now;
         }
@@ -117,8 +199,7 @@ void TheGame::update(float dtSeconds) {
     if (inputManager.keyPressed(SPAWN)) {
         Uint32 now = SDL_GetTicks();
         if (now - lastSpawnTime > spawnDebounceDelay) {
-            float spawnX =
-                (rand() % (windowManager.getWindowWidth() - 100)) + 50;
+            float spawnX = (rand() % (windowManager.getWindowWidth() - 100)) + 50;
 
             EntityID newEntityID = entityManager.createEntity(
                 {spawnX, 50.0f}, {1.0f, 1.0f}, spriteTextureID, 8);
@@ -137,6 +218,14 @@ void TheGame::update(float dtSeconds) {
     }
 }
 
-void TheGame::fixedUpdate(float dtSeconds) {}
+void TheGame::fixedUpdate(float dtSeconds) {
+    /**
+     * @brief Here so all fields are implemented
+     */
+}
 
+/**
+ * @brief This is a fun little move bar thing so I can see that something is
+ * actually happening while testing this
+ */
 void TheGame::render() {}

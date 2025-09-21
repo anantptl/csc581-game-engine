@@ -1,4 +1,6 @@
 #pragma once
+#include <vector>
+
 #include "structs.h"
 
 class Entity;
@@ -57,6 +59,9 @@ class Physics {
      */
     static bool isAABBIntersecting(const SDL_FRect &a, const SDL_FRect &b);
 
+    static CollisionInfo checkCollision(const Entity &a, const Entity &b);
+
+
     /**
      * @brief Calculates collision manifold between two bounding boxes
      * @param a First bounding box
@@ -78,4 +83,18 @@ class Physics {
   private:
     /** @brief Global gravity strength value */
     static int gravityWeight;
+
+    static Projection projectPolygon(const std::vector<SDL_FPoint>& vertices, SDL_FPoint axis);
+
+    static bool overlap(const Projection &a, const Projection &b);
+
+    static CollisionInfo satCollision(const std::vector<SDL_FPoint> &polyA, const std::vector<SDL_FPoint> &polyB);
+
+    static CollisionInfo satPolygonPolygon(const std::vector<SDL_FPoint> &polyA, const std::vector<SDL_FPoint> &polyB);
+
+    static CollisionInfo satPolygonCircle(const std::vector<SDL_FPoint> &poly, OrderedPair center, float radius);
+
+    static CollisionInfo satCircleCircle(OrderedPair posA, float rA, OrderedPair posB, float rB);
+
+    static std::vector<SDL_FPoint> approximateEllipse(OrderedPair center, OrderedPair radii, float rotation, int segments);
 };

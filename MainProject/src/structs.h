@@ -2,6 +2,17 @@
 #include <SDL3/SDL.h>
 
 /**
+ * @brief  this is used to define what shape an entity is. By default, an entity is a polygon and setup as a rectangle
+ * with the dimensions of its texture.
+ */
+enum ShapeType {
+    SHAPE_POLYGON,
+    SHAPE_CIRCLE,
+    SHAPE_ELLIPSE,
+    NULL_SHAPE
+};
+
+/**
  * @brief General purpose struct for ordered pairs for readability and
  * simplicity
  */
@@ -40,6 +51,8 @@ struct Texture {
     SDL_FRect dstRect;
 };
 
+
+
 struct CollisionManifold {
     bool colliding;
     float overlapX;
@@ -54,4 +67,20 @@ struct Color {
     Uint8 g;
     Uint8 b;
     Uint8 a;
+};
+
+struct CollisionInfo {
+    bool colliding;
+    SDL_FPoint normal;   // direction of minimum penetration
+    float penetration;   // depth of overlap
+};
+
+struct Projection {
+    float min;
+    float max;
+};
+
+struct Edge {
+    SDL_FPoint v1, v2; // endpoints in world space
+    SDL_FPoint normal; // outward-facing unit normal
 };
