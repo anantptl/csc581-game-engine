@@ -318,6 +318,8 @@ void EntityManager::setEntityTexture(Entity *entity, int textureID) {
     }
 }
 
+
+
 /**
  * @brief Updates all entities with physics and animation
  * @param deltaTime Time elapsed since last update in seconds
@@ -347,6 +349,12 @@ void EntityManager::updateEntities(float deltaTime) {
             entity->position->y += entity->velocity->direction.y *
                                    entity->velocity->magnitude * deltaTime;
         }
+
+        for (int i = 0; i < entity->vertices.size(); i++) {
+            entity->vertices[i].x = entity->verticesStable[i].x + entity->position->x;
+            entity->vertices[i].y = entity->verticesStable[i].y + entity->position->y;
+        }
+
 
         entity->hitbox.x = entity->position->x;
         entity->hitbox.y = entity->position->y;
@@ -409,9 +417,13 @@ void EntityManager::renderDebug(SDL_Renderer *renderer) {
         SDL_FPoint Current = {currentPoints[0]};
         SDL_FPoint Next = {currentPoints[1]};
         for (int i = 0; i < entity->vertices.size() - 1; i++) {
-            Current = entity->vertices[i];
-            Next = entity->vertices[i + 1];
+            Current = currentPoints[i];
+            Next = currentPoints[i + 1];
             SDL_RenderLine(renderer, Current.x, Current.y, Next.x, Next.y);
         }
+        SDL_RenderLine(renderer, currentPoints[currentPoints.size() - 1].x,
+            currentPoints[currentPoints.size() - 1].y,
+            currentPoints[0].x,
+            currentPoints[0].y);
     }
 }
