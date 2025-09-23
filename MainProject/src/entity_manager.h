@@ -1,4 +1,4 @@
-#pragma once
+  #pragma once
 #include "destruction_queue.h"
 #include "entity.h"
 #include "entity_id.h"
@@ -82,18 +82,18 @@ class EntityManager {
      * creation failed
      */
     EntityID createEntity(OrderedPair position = {0.0f, 0.0f },
-        OrderedPair scaling = {0.0f, 0.0f}, int textureID = -1, int framesInTexture = -1);
+        OrderedPair scaling = {1.0f, 1.0f}, int textureID = -1, int framesInTexture = 1);
 
     EntityID createEntity(ShapeType shapeType = SHAPE_POLYGON, OrderedPair position = {0.0f, 0.0f },
-        OrderedPair scaling = {0.0f, 0.0f}, int textureID = -1, int framesInTexture = -1, float mass = 1.0f,
+        OrderedPair scaling = {1.0f, 1.0f}, int textureID = -1, int framesInTexture = 1, float mass = 1.0f,
         float rotation = 0.0f, std::vector<SDL_FPoint> points = {});
 
     EntityID createEntity(ShapeType shapeType = SHAPE_CIRCLE, OrderedPair position = {0.0f, 0.0f },
-    OrderedPair scaling = {0.0f, 0.0f}, int textureID = -1, int framesInTexture = -1, float mass = 1.0f,
+    OrderedPair scaling = {1.0f, 1.0f}, int textureID = -1, int framesInTexture = 1, float mass = 1.0f,
     float rotation = 0.0f, float radius = 0.0f);
 
     EntityID createEntity(ShapeType shapeType = SHAPE_ELLIPSE, OrderedPair position = {0.0f, 0.0f },
-    OrderedPair scaling = {0.0f, 0.0f}, int textureID = -1, int framesInTexture = -1, float mass = 1.0f,
+    OrderedPair scaling = {1.0f, 1.0f}, int textureID = -1, int framesInTexture = 1, float mass = 1.0f,
     float rotation = 0.0f, float width = 0, float height = 0);
 
     /**

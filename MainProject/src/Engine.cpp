@@ -41,6 +41,8 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
     std::cout
         << "E - Cycle through constant scaling modes (different window sizes)"
         << std::endl;
+    std::cout << "P - Toggle pause/resume timeline" << std::endl;
+    std::cout << "Up/Down Arrow - Multiply speed x2 / x0.5" << std::endl;
     std::cout << "=============================" << std::endl;
 
     /**
@@ -75,6 +77,7 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
     /**
      * @brief Accumulator for delta time
      */
+    gameTimeline_.reset();
     double acc = 0.0;
 
     /**
@@ -91,22 +94,17 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
      * @brief Main loop
      */
     while (running_) {
+
         /**
          * @brief Get current time
          */
         auto now = clock::now();
         auto frameStart = now;
 
-        /**
-         * @brief Calculate delta time
-         */
-        double dt = secondsd(now - prev).count();
-        prev = now;
-
-        /**
-         * @brief Clamp dt (avoids spiral of death if system hangs)
-         */
-        dt = std::min(dt, 0.25);
+        // Scaled, pausable dt from timeline
+        float dt = gameTimeline_.tick();
+        double unclampedDt = dt;
+        dt = static_cast<float>(std::min(unclampedDt, 0.25));
         acc += dt;
 
         /**
@@ -127,6 +125,25 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
             }
         }
 
+        // Handle timeline controls (with simple debounce via SDL_GetTicks)
+        static Uint32 lastToggle = 0, lastSpeed = 0;
+        Uint32 nowMs = SDL_GetTicks();
+        const Uint32 debounceMs = 150;
+        if (inputManager.keyPressed(PAUSE_TOGGLE) &&
+            nowMs - lastToggle > debounceMs) {
+            gameTimeline_.togglePause();
+            lastToggle = nowMs;
+        }
+        if (nowMs - lastSpeed > debounceMs) {
+            if (inputManager.keyPressed(SPEED_INC)) {
+                gameTimeline_.multiplyScale(2.0f);
+                lastSpeed = nowMs;
+            } else if (inputManager.keyPressed(SPEED_DEC)) {
+                gameTimeline_.multiplyScale(0.5f);
+                lastSpeed = nowMs;
+            }
+        }
+
         std::vector<EntityID> activeEntities =
             entityManager.getActiveEntities();
         for (EntityID entityID : activeEntities) {
@@ -134,15 +151,12 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
             if (!entity || !entity->physicsApplied)
                 continue;
 
-            Physics::applyGravity(*entity, static_cast<float>(dt));
+            Physics::applyGravity(*entity, dt);
         }
 
-        /**
-         * @brief Variable-timestep update (one per frame)
-         */
-        game_->update(static_cast<float>(dt));
+        game_->update(dt);
 
-        entityManager.updateEntities(static_cast<float>(dt));
+        entityManager.updateEntities(dt);
 
         game_->render(); // alpha is unused in this version
 
@@ -164,6 +178,24 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
              */
             std::vector<EntityID> activeEntities =
                 entityManager.getActiveEntities();
+            for (EntityID entityID : activeEntities) {
+                Entity *entity = entityManager.getEntity(entityID);
+                if (entity) {
+                    std::cout << "Entity Position: (" << entity->position->x
+                              << ", " << entity->position->y << ")\n";
+                    /**
+                     * @brief FRects
+                     */
+                    std::cout << "Entity Hitbox: (" << entity->hitbox.x << ", "
+                              << entity->hitbox.y << ", " << entity->hitbox.w
+                              << ", " << entity->hitbox.h << ")\n";
+                    /**
+                     * @brief Frames in texture
+                     */
+                    std::cout << "Entity Frames in Texture: "
+                              << entity->framesInTexture << "\n";
+                }
+            }
             /**
              * @brief Output first non static entities' velocity for debug
              */

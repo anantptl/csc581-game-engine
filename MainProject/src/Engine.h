@@ -1,16 +1,15 @@
 #pragma once
+#include "Config.h"
 #include "IGame.h"
+#include "Timeline.h"
 #include "entity_manager.h"
 #include "input.h"
 #include "physics.h"
 #include "window_manager.h"
-#include "Config.h"
 #include <memory>
 
 class Engine {
   public:
-
-
     SDL_Event e;
 
     /**
@@ -25,6 +24,7 @@ class Engine {
   private:
     std::unique_ptr<IGame> game_;
     bool running_ = true;
+    Timeline gameTimeline_;
 
     /**
      * @brief This is a compile-time constant representing 1/60 of a second.

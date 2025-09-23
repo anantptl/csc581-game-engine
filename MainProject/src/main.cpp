@@ -6,10 +6,6 @@
 
 int main() {
 
-/**
- * @brief Ubuntu flags, does not harm other OSes
- * Use setenv for environment variables; SDL_setenv is not available in SDL3
- */
 #if defined(__linux__)
     setenv("SDL_VIDEODRIVER", "x11", 1);
 #endif

@@ -158,9 +158,30 @@ EntityID EntityManager::createEntityHelper(OrderedPair position, OrderedPair sca
                   << " (texture count: " << textures.size() << ")" << std::endl;
     }
 
+    std::cout << "EntityManager: Created entity with ID (index: " << id.index
+              << ", generation: " << id.generation << ")" << std::endl;
+
     return id;
 }
 
+/**
+ * @brief Creates a new entity with scaled parameters based on current window
+ * size
+ * @param basePosition Base position to scale
+ * @param baseScaling Base scaling to apply
+ * @param textureID ID of texture to assign
+ * @return EntityID of the newly created entity, or INVALID_ENTITY_ID if
+ * creation failed
+ */
+EntityID EntityManager::createScaledEntity(OrderedPair basePosition,
+                                           OrderedPair baseScaling,
+                                           int textureID, int framesInTexture) {
+    /**
+     * @brief Since we now use logical coordinates, just call createEntity
+     * directly
+     */
+    return createEntity(basePosition, baseScaling, textureID, framesInTexture);
+}
 
 /**
  * @brief Destroy an entity immediately
@@ -184,13 +205,6 @@ bool EntityManager::destroyEntityImmediate(EntityID id) {
     return success;
 }
 
-/**
- * @brief Schedule an entity for deferred destruction
- * @param id EntityID of the entity to destroy
- *
- * Adds the entity to the destruction queue for safe removal at the end of the
- * frame. This is the preferred method for destroying entities during iteration.
- */
 void EntityManager::destroyEntity(EntityID id) {
     if (!id.isValid()) {
         std::cerr
@@ -202,46 +216,22 @@ void EntityManager::destroyEntity(EntityID id) {
     destructionQueue_.scheduleDestruction(id);
 }
 
-/**
- * @brief Get entity by EntityID
- * @param id EntityID to look up
- * @return Pointer to entity, or nullptr if ID is invalid
- */
 Entity *EntityManager::getEntity(EntityID id) const {
     return entityPool_.getEntity(id);
 }
 
-/**
- * @brief Check if an EntityID is valid
- * @param id EntityID to validate
- * @return True if ID is valid and points to an active entity
- */
 bool EntityManager::isValidEntity(EntityID id) const {
     return entityPool_.isValid(id);
 }
 
-/**
- * @brief Process all pending destructions
- *
- * Should be called at the end of each frame to safely destroy entities
- * that were scheduled for destruction.
- */
 void EntityManager::processDestructions() {
     destructionQueue_.processDestructions(*this);
 }
 
-/**
- * @brief Gets all active EntityIDs (for iteration)
- * @return Vector of all active EntityIDs
- */
 std::vector<EntityID> EntityManager::getActiveEntities() const {
     return entityPool_.getActiveEntities();
 }
 
-/**
- * @brief Get entity pool statistics
- * @return String containing pool statistics for debugging
- */
 std::string EntityManager::getPoolStats() const {
     std::ostringstream stats;
     stats << "EntityPool Stats:\n";
@@ -253,15 +243,6 @@ std::string EntityManager::getPoolStats() const {
     return stats.str();
 }
 
-/**
- * @brief Loads a texture from file and returns its ID
- * @param renderer SDL renderer to use for texture creation
- * @param filePath Path to the texture file
- * @return Texture ID on success, -1 on failure
- *
- * Loads a texture using SDL3_image, creates a Texture struct with
- * source and destination rectangles, and returns an ID for reference.
- */
 int EntityManager::loadTexture(SDL_Renderer *renderer, const char *filePath) {
     SDL_Texture *texture = IMG_LoadTexture(renderer, filePath);
     if (!texture) {
@@ -282,14 +263,6 @@ int EntityManager::loadTexture(SDL_Renderer *renderer, const char *filePath) {
     return static_cast<int>(textures.size() - 1);
 }
 
-/**
- * @brief Retrieves a texture by its ID
- * @param textureID The ID of the texture to retrieve
- * @return Pointer to Texture struct, or nullptr if ID is invalid
- *
- * Returns the texture associated with the given ID, or nullptr
- * if the ID is out of range.
- */
 Texture *EntityManager::getTexture(int textureID) {
     if (textureID >= 0 && textureID < textures.size()) {
         return textures[textureID];
@@ -297,14 +270,6 @@ Texture *EntityManager::getTexture(int textureID) {
     return nullptr;
 }
 
-/**
- * @brief Assigns a texture to an entity and updates its hitbox
- * @param entity The entity to assign the texture to
- * @param textureID The ID of the texture to assign
- *
- * Assigns the specified texture to the entity and updates the entity's
- * hitbox dimensions based on the texture size and entity scaling.
- */
 void EntityManager::setEntityTexture(Entity *entity, int textureID) {
     Texture *texture = getTexture(textureID);
     if (texture && entity) {
@@ -318,6 +283,8 @@ void EntityManager::setEntityTexture(Entity *entity, int textureID) {
     }
 }
 
+
+
 /**
  * @brief Updates all entities with physics and animation
  * @param deltaTime Time elapsed since last update in seconds
@@ -328,9 +295,6 @@ void EntityManager::setEntityTexture(Entity *entity, int textureID) {
 void EntityManager::updateEntities(float deltaTime) {
     frameCounter++;
 
-    /**
-     * @brief Get all active entities from the pool
-     */
     std::vector<EntityID> activeIds = entityPool_.getActiveEntities();
 
     for (EntityID id : activeIds) {
@@ -348,6 +312,12 @@ void EntityManager::updateEntities(float deltaTime) {
                                    entity->velocity->magnitude * deltaTime;
         }
 
+        for (int i = 0; i < entity->vertices.size(); i++) {
+            entity->vertices[i].x = entity->verticesStable[i].x + entity->position->x;
+            entity->vertices[i].y = entity->verticesStable[i].y + entity->position->y;
+        }
+
+
         entity->hitbox.x = entity->position->x;
         entity->hitbox.y = entity->position->y;
 
@@ -360,18 +330,7 @@ void EntityManager::updateEntities(float deltaTime) {
     }
 }
 
-/**
- * @brief Renders all entities to the screen
- * @param renderer SDL renderer to use for drawing
- *
- * Iterates through all entities and renders them with their current
- * animation frame, position, and scaling. Handles sprite sheet animations
- * by calculating appropriate source rectangles.
- */
 void EntityManager::renderEntities(SDL_Renderer *renderer) {
-    /**
-     * @brief Get all active entities from the pool
-     */
     std::vector<EntityID> activeIds = entityPool_.getActiveEntities();
 
     for (EntityID id : activeIds) {
@@ -409,9 +368,13 @@ void EntityManager::renderDebug(SDL_Renderer *renderer) {
         SDL_FPoint Current = {currentPoints[0]};
         SDL_FPoint Next = {currentPoints[1]};
         for (int i = 0; i < entity->vertices.size() - 1; i++) {
-            Current = entity->vertices[i];
-            Next = entity->vertices[i + 1];
+            Current = currentPoints[i];
+            Next = currentPoints[i + 1];
             SDL_RenderLine(renderer, Current.x, Current.y, Next.x, Next.y);
         }
+        SDL_RenderLine(renderer, currentPoints[currentPoints.size() - 1].x,
+            currentPoints[currentPoints.size() - 1].y,
+            currentPoints[0].x,
+            currentPoints[0].y);
     }
 }

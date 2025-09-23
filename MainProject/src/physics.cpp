@@ -75,43 +75,43 @@ bool Physics::isAABBIntersecting(const SDL_FRect &a, const SDL_FRect &b) {
     return SDL_HasRectIntersectionFloat(&a, &b);
 }
 
-
+/**
+ * @brief more advanced check that provides a return of collision info that can be expanded into a manifold later
+ * @param a
+ * @param b
+ * @return
+ */
 CollisionInfo Physics::checkCollision(const Entity& a, const Entity& b) {
+    int ellipseToPolyRes = 32;
 
-    // the higher this is set, the better collision detection works for ellipses
-    int ellipseApproximationResolution = 32;
+    // Order without copying Entities
+    const Entity& A = (a.shape > b.shape) ? b : a;
+    const Entity& B = (a.shape > b.shape) ? a : b;
 
-    // Normalize order so we don’t need both A vs B and B vs A
-    if (a.shape > b.shape) return checkCollision(b, a);
+    // Prepare local, non-owning data we need
+    std::vector<SDL_FPoint> vertsA =
+        (A.shape == SHAPE_ELLIPSE)
+            ? approximateEllipse(*A.position, A.ellipseRadii, A.rotation, ellipseToPolyRes)
+            : A.vertices;
 
-    if (a.shape == ShapeType::SHAPE_POLYGON && b.shape == ShapeType::SHAPE_POLYGON) {
-        return satPolygonPolygon(a.vertices, b.vertices);
+    std::vector<SDL_FPoint> vertsB =
+        (B.shape == SHAPE_ELLIPSE)
+            ? approximateEllipse(*B.position, B.ellipseRadii, B.rotation, ellipseToPolyRes)
+            : B.vertices;
+
+    // Dispatch using A/B shapes and the local verts
+    if (A.shape == SHAPE_POLYGON && B.shape == SHAPE_POLYGON) {
+        return satPolygonPolygon(vertsA, vertsB);
     }
-    if (a.shape == ShapeType::SHAPE_POLYGON && b.shape == ShapeType::SHAPE_CIRCLE) {
-        return satPolygonCircle(a.vertices, *b.position, b.radius);
+    if (A.shape == SHAPE_POLYGON && B.shape == SHAPE_CIRCLE) {
+        return satPolygonCircle(vertsA, *B.position, B.radius);
     }
-    if (a.shape == ShapeType::SHAPE_CIRCLE && b.shape == ShapeType::SHAPE_CIRCLE) {
-        return satCircleCircle(*a.position, a.radius, *b.position, b.radius);
+    if (A.shape == SHAPE_CIRCLE && B.shape == SHAPE_CIRCLE) {
+        return satCircleCircle(*A.position, A.radius, *B.position, B.radius);
     }
-    if (a.shape == ShapeType::SHAPE_POLYGON && b.shape == ShapeType::SHAPE_ELLIPSE) {
-        // Approximate ellipse with polygon
-        std::vector<SDL_FPoint> ellipsePoly = approximateEllipse(*b.position, b.ellipseRadii, b.rotation,
-            ellipseApproximationResolution);
-        return satPolygonPolygon(a.vertices, ellipsePoly);
-    }
-    if (a.shape == ShapeType::SHAPE_ELLIPSE && b.shape == ShapeType::SHAPE_ELLIPSE) {
-        std::vector<SDL_FPoint> ellipsePolyA = approximateEllipse(*a.position, a.ellipseRadii, a.rotation,
-            ellipseApproximationResolution);
-        std::vector<SDL_FPoint> ellipsePolyB = approximateEllipse(*b.position, b.ellipseRadii, b.rotation,
-            ellipseApproximationResolution);
-        return satPolygonPolygon(ellipsePolyA, ellipsePolyB);
-    }
-    if (a.shape == ShapeType::SHAPE_CIRCLE && b.shape == ShapeType::SHAPE_ELLIPSE) {
-        auto ellipsePoly = approximateEllipse(*b.position, b.ellipseRadii, b.rotation, 16);
-        return satPolygonCircle(ellipsePoly, *a.position, a.radius);
-    }
-    return {false, {0,0}, 0}; // fallback
+    return {false, {0,0}, 0};
 }
+
 
 /**
  * @param center

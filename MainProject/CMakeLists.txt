@@ -27,8 +27,9 @@ add_executable(main
   src/Engine.cpp
   src/Game.cpp
   src/Config.cpp
-  # headers are optional to list; they don't build objects:
+  src/Timeline.cpp
   src/Config.h
+  src/Timeline.h
   src/structs.h
   src/Engine.h
   src/IGame.h
@@ -41,7 +42,7 @@ target_link_libraries(main PRIVATE SDL3::SDL3 SDL3_image::SDL3_image)
 
 # Strong debug experience (only when building Debug)
 target_compile_options(main PRIVATE
-  $<$<CONFIG:Debug>:-Og -g3 -fno-omit-frame-pointer -fno-inline>
+        $<$<CONFIG:Debug>:-O0 -g3 -fno-omit-frame-pointer -fno-inline>
 )
 
 # (Optional) helpful defines per config
