@@ -1,10 +1,17 @@
 #include "entity.h"
 
-#include "structs.h"
 #include <cmath>
 #include <iostream>
 #include <ostream>
 
+#include "structs.h"
+
+/**
+ * @brief Default constructor that initializes entity with default values
+ *
+ * Creates a new entity at origin (0,0) with default scaling (1,1),
+ * no velocity or acceleration, and physics disabled.
+ */
 Entity::Entity() {
     texture = nullptr;
     currentFrame = 0;
@@ -20,8 +27,16 @@ Entity::Entity() {
     physicsApplied = false;
 
     hitbox = SDL_FRect{position->x, position->y, 0.0f, 0.0f};
+
+
 }
 
+/**
+ * @brief Destructor that cleans up dynamically allocated memory
+ * 
+ * Frees memory allocated for position, scaling, velocity, and acceleration.
+ * Note: Texture memory is managed separately by the EntityManager.
+ */
 Entity::~Entity() {
     delete position;
     delete scaling;
@@ -30,8 +45,8 @@ Entity::~Entity() {
 }
 
 /**
- * @brief this is called after everything else is initialized for a given
- * entity. used to do final setup.
+ * @brief this is called after everything else is initialized for a given entity.
+ * used to do final setup.
  */
 void Entity::initializeVariables() {
     // initialize variables
@@ -61,21 +76,20 @@ void Entity::initializeVariables() {
         break;
     }
 
-    case NULL_SHAPE: {
-        std::cout << "Entity::initializeVariables: NULL_SHAPE Detected, "
-                     "something went horribly wrong."
-                  << std::endl;
-        break;
-    }
-    default: {
-        // Approximate inertia: treat polygon like a disk with bounding radius
-        float maxRadiusSq = 0.0f;
-        // if empty, add the four corners of the hitbox
-        if (vertices.empty()) {
-            SDL_FPoint topRight = {hitbox.w, 0};
-            SDL_FPoint bottomRight = {hitbox.w, hitbox.h};
-            SDL_FPoint bottomLeft = {0, hitbox.h};
-            SDL_FPoint topLeft = {0, 0};
+        case NULL_SHAPE: {
+            std::cout << "Entity::initializeVariables: NULL_SHAPE Detected, something went horribly wrong."
+                      << std::endl;
+            break;
+        }
+        default: {
+            // Approximate inertia: treat polygon like a disk with bounding radius
+            float maxRadiusSq = 0.0f;
+            // if empty, add the four corners of the hitbox
+            if (vertices.empty()) {
+                SDL_FPoint topRight = {hitbox.w, 0};
+                SDL_FPoint bottomRight = {hitbox.w, hitbox.h};
+                SDL_FPoint bottomLeft = {0, hitbox.h};
+                SDL_FPoint topLeft = {0, 0};
 
             vertices.push_back(topRight);
             vertices.push_back(bottomRight);
