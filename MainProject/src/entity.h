@@ -80,6 +80,13 @@ public:
     float inverseMass;
     float inverseInertia;
 
+    // friction logic
+    float angularVelocity = 0.0f;   // radians/sec
+    float restitution    = 0.1f;    // 0..1 (bounciness)
+    float staticFriction = 0.6f;    // μ_s
+    float dynamicFriction= 0.4f;    // μ_k
+
+
     /** @brief store's an entity's unrotated height,width. by default, it will be assumed to be a texture's
      * height and width.
      */

@@ -27,33 +27,32 @@ int TheGame::init() {
 
     std::vector<Entity*> platforms = {};
 
+    Texture *texture = entityManager.getTexture(brickTextureID);
 
     //static platforms
     for(int i = 0; i < 5; i++) {
         OrderedPair platformScaling = {5.0f, 5.0f};
-        EntityID platformID = entityManager.createEntity(
-            {0.0, 0.0}, platformScaling, brickTextureID);
-        Entity *platform = entityManager.getEntity(platformID);
         OrderedPair platformPosition = {
-            i * platform->hitbox.x,
-            windowManager.getWindowHeight()/2 - (platform->hitbox.h) + 20.0f
+            i * texture->dstRect.w * platformScaling.x  ,
+            windowManager.getWindowHeight()/2 - (texture->dstRect.h * platformScaling.y) + 20.0f
         };
+        EntityID platformID = entityManager.createEntity(
+            {platformPosition.x, platformPosition.y}, platformScaling, brickTextureID);
+        Entity *platform = entityManager.getEntity(platformID);
+
         if (platform) {
             platform->physicsApplied = false;
             platform->framesInTexture = 1;
-            platform->position->x = platformPosition.x;
-            platform->position->y = platformPosition.y;
             platforms.push_back(platform);
         }
     }
 
     //moving platform
-    OrderedPair movingPlatformScaling = {3.0f, 3.0f};
     movingPlatformID = entityManager.createEntity(
-        {600.0f, 300.0f}, movingPlatformScaling, brickTextureID);
+        {600.0f, 300.0f}, {3.0f, 3.0f}, brickTextureID);
     movingPlatform = entityManager.getEntity(movingPlatformID);
     if (movingPlatform) {
-        movingPlatform->physicsApplied = false;
+        movingPlatform-> physicsApplied = false;
         movingPlatform->framesInTexture = 1;
         movingPlatform->velocity->direction.x = 100.0f; // Move right at 100 px/s
         platforms.push_back(movingPlatform);
@@ -93,53 +92,89 @@ void TheGame::update(float dtSeconds) {
     inputHandler inputManager;
 
     std::vector<EntityID> activeEntities = entityManager.getActiveEntities();
+
+    Entity *baseEntity;
+    Entity *checkingEntity;
+
+    for (EntityID baseID: activeEntities)
+    {
+        baseEntity = entityManager.getEntity(baseID);
+        if (!baseEntity || !baseEntity->physicsApplied) continue;
+        Physics::applyGravity(*baseEntity, deltaTime);
+        baseEntity->position->x += baseEntity->velocity->direction.x * deltaTime;
+        baseEntity->position->y += baseEntity->velocity->direction.y * deltaTime;
+        baseEntity->rotation += baseEntity->angularVelocity * deltaTime;
+        Physics::updateWorldVertices(*baseEntity);
+    }
+
+    std::vector<Pair> contacts;
     for (EntityID baseID : activeEntities) {
         for (EntityID checkingID : activeEntities) {
             if (baseID == checkingID)
                 continue;
 
-            Entity *baseEntity = entityManager.getEntity(baseID);
-            Entity *checkingEntity = entityManager.getEntity(checkingID);
+            baseEntity = entityManager.getEntity(baseID);
+            checkingEntity = entityManager.getEntity(checkingID);
 
             if (!baseEntity || !checkingEntity)
                 continue;
             if (!baseEntity->physicsApplied)
                 continue;
 
-            if (Physics::isAABBIntersecting(baseEntity->hitbox,
-                                            checkingEntity->hitbox)) {
-                CollisionManifold manifold = Physics::getAABBManifold(
-                    baseEntity->hitbox, checkingEntity->hitbox);
-
-                    
-                baseEntity->position->x += manifold.overlapX * manifold.normalX;
-                baseEntity->position->y += manifold.overlapY * manifold.normalY;
-
-
-                // unsticking logic
-                if(manifold.normalY == -1) {
-                    baseEntity->position->y -= 0.1f; 
-                } else if (manifold.normalY == 1) {
-                    baseEntity->position->y += 0.1f; 
-                } else if (manifold.normalX == -1) {
-                    baseEntity->position->x -= 0.1f; 
-                } else if (manifold.normalX == 1) {
-                    baseEntity->position->x += 0.1f; 
-                }
-
-                if (!checkingEntity->physicsApplied) {
-                    baseEntity->velocity->direction.y = 0.0f;
-                }
-
-                baseEntity->hitbox.x = baseEntity->position->x;
-                baseEntity->hitbox.y = baseEntity->position->y;
-                if(checkingID == movingPlatformID && baseID == catID) {
-                    std::cout << "Moving Platform collision detected" << "\n";
-                }
+            CollisionInfo collisionInfo = Physics::checkCollision(*baseEntity, *checkingEntity);
+            if (collisionInfo.colliding) {
+                contacts.push_back({baseEntity, checkingEntity, collisionInfo});
             }
+
+            // //check for detection here
+            // if (Physics::isAABBIntersecting(baseEntity->hitbox,
+            //                                 checkingEntity->hitbox)) {
+            //     CollisionManifold manifold = Physics::getAABBManifold(
+            //         baseEntity->hitbox, checkingEntity->hitbox);
+            //
+            //
+            //     baseEntity->position->x += manifold.overlapX * manifold.normalX;
+            //     baseEntity->position->y += manifold.overlapY * manifold.normalY;
+            //
+            //
+            //     // unsticking logic
+            //     if(manifold.normalY == -1) {
+            //         baseEntity->position->y -= 0.1f;
+            //     } else if (manifold.normalY == 1) {
+            //         baseEntity->position->y += 0.1f;
+            //     } else if (manifold.normalX == -1) {
+            //         baseEntity->position->x -= 0.1f;
+            //     } else if (manifold.normalX == 1) {
+            //         baseEntity->position->x += 0.1f;
+            //     }
+            //
+            //     if (!checkingEntity->physicsApplied) {
+            //         baseEntity->velocity->direction.y = 0.0f;
+            //     }
+            //
+            //     baseEntity->hitbox.x = baseEntity->position->x;
+            //     baseEntity->hitbox.y = baseEntity->position->y;
+            //     if(checkingID == movingPlatformID && baseID == catID) {
+            //         std::cout << "Moving Platform collision detected" << "\n";
+            //     }
+            // }
 
 
         }
+    }
+
+    //collision handling - the resolution here dictates how smooth collisions are handled
+    int collisionResolution = 10;
+    for (int i = 0; i < collisionResolution; i++)
+    {
+        for (Pair c : contacts)
+        {
+            Physics::resolveCollision(*c.A, *c.B, c.M);
+        }
+    }
+    for (Pair c : contacts)
+    {
+        Physics::positionalCorrection(*c.A, *c.B, c.M);
     }
 
     movingPlatform = entityManager.getEntity(movingPlatformID);
@@ -190,6 +225,8 @@ void TheGame::update(float dtSeconds) {
             lastSpawnTime = now;
         }
     }
+
+    lastTime = currentTime;
 }
 
 void TheGame::fixedUpdate(float dtSeconds) {

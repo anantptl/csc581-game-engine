@@ -61,6 +61,10 @@ class Physics {
 
     static CollisionInfo checkCollision(const Entity &a, const Entity &b);
 
+    static void resolveCollision(Entity& A, Entity& B, const CollisionInfo& M);
+    static void updateWorldVertices(Entity& e);
+
+    static void stepPhysics(std::vector<Entity*>& ents, float dt);
 
     /**
      * @brief Calculates collision manifold between two bounding boxes
@@ -79,6 +83,8 @@ class Physics {
      */
     static CollisionManifold getAABBManifold(const SDL_FRect &a,
                                              const SDL_FRect &b);
+
+    static void positionalCorrection(Entity& A, Entity& B, const CollisionInfo& M);
 
   private:
     /** @brief Global gravity strength value */

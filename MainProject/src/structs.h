@@ -1,6 +1,7 @@
 #pragma once
 #include <SDL3/SDL.h>
 
+class Entity;
 /**
  * @brief  this is used to define what shape an entity is. By default, an entity is a polygon and setup as a rectangle
  * with the dimensions of its texture.
@@ -11,6 +12,7 @@ enum ShapeType {
     SHAPE_ELLIPSE,
     NULL_SHAPE
 };
+
 
 /**
  * @brief General purpose struct for ordered pairs for readability and
@@ -69,13 +71,36 @@ struct Color {
     Uint8 a;
 };
 
+// used by functions to represent a world position contact point
+struct ContactPoint {
+    SDL_FPoint position;  // world-space contact point
+};
+
 struct CollisionInfo {
     bool colliding;
-    SDL_FPoint normal;   // direction of minimum penetration
-    float penetration;   // depth of overlap
+    SDL_FPoint normal;     // from A -> B (unit)
+    float penetration;     // least penetration
+    int contactCount = 0;  // 0..2
+    ContactPoint contacts[2];
+};
+
+struct Pair
+{
+    Entity* A;
+    Entity* B;
+    CollisionInfo M;
 };
 
 struct Projection {
     float min;
     float max;
 };
+
+struct Edge {
+    SDL_FPoint v1, v2; // endpoints in world space
+    SDL_FPoint normal; // outward-facing unit normal
+};
+
+
+
+
