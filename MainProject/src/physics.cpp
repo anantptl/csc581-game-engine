@@ -3,8 +3,11 @@
 #include <cmath>
 
 static inline SDL_FPoint add(SDL_FPoint a, SDL_FPoint b){ return {a.x+b.x, a.y+b.y}; }
+static inline OrderedPair addOrdered(OrderedPair a, OrderedPair b){ return {a.x+b.x, a.y+b.y}; }
 static inline SDL_FPoint sub(SDL_FPoint a, SDL_FPoint b){ return {a.x-b.x, a.y-b.y}; }
+static inline OrderedPair subOrdered(OrderedPair a, OrderedPair b){ return {a.x-b.x, a.y-b.y}; }
 static inline SDL_FPoint mul(SDL_FPoint a, float s){ return {a.x*s, a.y*s}; }
+static inline OrderedPair mulOrdered(SDL_FPoint a, float b){return {a.x*b, a.y*b}; }
 static inline float      dot(SDL_FPoint a, SDL_FPoint b){ return a.x*b.x + a.y*b.y; }
 static inline float      len(SDL_FPoint a){ return std::sqrt(dot(a,a)); }
 static inline SDL_FPoint norm(SDL_FPoint a){ float L=len(a); return (L>1e-8f)? SDL_FPoint{a.x/L,a.y/L} : SDL_FPoint{0,0}; }
@@ -383,115 +386,98 @@ CollisionInfo Physics::satPolygonCircle(const std::vector<SDL_FPoint>& poly,
     return M;
 }
 
-// Mix material properties
-static inline float mixRestitution(float a, float b){ return 0.0f; }     // common choice
-static inline float mixFriction(float a, float b){ return std::sqrt(a*b); }       // geometric mean
+
+// A simple function to mix material properties like restitution (bounciness)
+static inline float mixRestitution(float a, float b){ return std::max(a, b); }
+static inline float mixFriction(float a, float b){ return std::sqrt(a*b); }
 
 void Physics::resolveCollision(Entity& A, Entity& B, const CollisionInfo& M) {
-    if (!M.colliding || M.contactCount == 0) return;
+    if (!M.colliding || M.contactCount == 0 || (A.inverseMass + B.inverseMass <= 0.0f)) {
+        return;
+    }
 
-    const float restitutionThreshold = 1.0f; // don't bounce at very low impact speeds
+    const float invMA = A.inverseMass;
+    const float invMB = B.inverseMass;
+    const float invIA = A.inverseInertia;
+    const float invIB = B.inverseInertia;
+    const float restitutionThreshold = 1.0f;
 
-    float invMA = A.inverseMass, invMB = B.inverseMass;
-    float invIA = A.inverseInertia, invIB = B.inverseInertia;
-
-    // For each contact point
-    for (int i=0; i<M.contactCount; ++i) {
+    // Loop through all contact points (usually 1 or 2)
+    for (int i = 0; i < M.contactCount; ++i) {
         SDL_FPoint p = M.contacts[i].position;
 
-        // r vectors from centers to contact
-        SDL_FPoint rA = { p.x - A.position->x, p.y - A.position->y };
-        SDL_FPoint rB = { p.x - B.position->x, p.y - B.position->y };
+        // Vectors from centers of mass to the contact point
+        SDL_FPoint rA = sub(p, {A.position->x, A.position->y});
+        SDL_FPoint rB = sub(p, {B.position->x, B.position->y});
 
-        // Velocities at contact: v + ω×r
-        SDL_FPoint vA = add(SDL_FPoint{A.velocity->direction.x, A.velocity->direction.y},
-                            cross(A.angularVelocity, rA));
-        SDL_FPoint vB = add(SDL_FPoint{B.velocity->direction.x, B.velocity->direction.y},
-                            cross(B.angularVelocity, rB));
-
+        // Relative velocity at the contact point
+        SDL_FPoint vA = add({A.velocity->direction.x, A.velocity->direction.y}, cross(A.angularVelocity, rA));
+        SDL_FPoint vB = add({B.velocity->direction.x, B.velocity->direction.y}, cross(B.angularVelocity, rB));
         SDL_FPoint rv = sub(vB, vA);
-        float velAlongN2 = dot(rv, M.normal);
-        if (velAlongN2 < 0.0f) {
-            float rnA = cross(rA, M.normal);
-            float rnB = cross(rB, M.normal);
-            float invMassN = invMA + invMB + rnA*rnA*invIA + rnB*rnB*invIB;
-            float j_fix = (-velAlongN2) / std::max(1e-8f, invMassN);
-            SDL_FPoint fixImpulse = mul(M.normal, j_fix);
+        float velAlongN = dot(rv, M.normal);
 
-            if (invMA > 0.0f) {
-                A.velocity->direction.x -= fixImpulse.x * invMA;
-                A.velocity->direction.y -= fixImpulse.y * invMA;
-                A.angularVelocity       -= invIA * cross(rA, fixImpulse);
-            }
-            if (invMB > 0.0f) {
-                B.velocity->direction.x += fixImpulse.x * invMB;
-                B.velocity->direction.y += fixImpulse.y * invMB;
-                B.angularVelocity       += invIB * cross(rB, fixImpulse);
-            }
+        // --- Do not resolve if velocities are separating ---
+        if (velAlongN > 0.0f) {
+            continue;
         }
-        float e = 0.0f; //mixRestitution(A.restitution, B.restitution);
-        if (std::fabs(velAlongN2) < restitutionThreshold) e = 0.0f;
 
-        // Effective mass along normal
+        // --- 1. Calculate and apply Normal Impulse (for bounce) ---
+        float e = mixRestitution(A.restitution, B.restitution);
+        if (std::fabs(velAlongN) < restitutionThreshold) {
+            e = 0.0f; // Don't bounce for very small impacts
+        }
+
+        // Effective mass in the direction of the normal
         float rnA = cross(rA, M.normal);
         float rnB = cross(rB, M.normal);
-        float invMassN = invMA + invMB + rnA*rnA*invIA + rnB*rnB*invIB;
+        float invMassN = invMA + invMB + (rnA * rnA * invIA) + (rnB * rnB * invIB);
 
-        float jn = (invMassN > 0.0f) ? (-(1.0f + e) * velAlongN2) / invMassN : 0.0f;
-        if (jn < 0.0f) jn = 0.0f;
+        // Calculate impulse magnitude
+        float jn = (-(1.0f + e) * velAlongN) / invMassN;
+        jn /= (float)M.contactCount; // Distribute impulse over all contacts
         SDL_FPoint impulseN = mul(M.normal, jn);
 
-        // Apply normal impulse
-        if (invMA > 0.0f) {
-            A.velocity->direction.x -= impulseN.x * invMA;
-            A.velocity->direction.y -= impulseN.y * invMA;
-            A.angularVelocity       -= invIA * cross(rA, impulseN);
-        }
-        if (invMB > 0.0f) {
-            B.velocity->direction.x += impulseN.x * invMB;
-            B.velocity->direction.y += impulseN.y * invMB;
-            B.angularVelocity       += invIB * cross(rB, impulseN);
-        }
+        // Apply normal impulse to linear and angular velocities
+        A.velocity->direction = subOrdered(A.velocity->direction, mulOrdered(impulseN, invMA));
+        A.angularVelocity -= invIA * cross(rA, impulseN);
+        B.velocity->direction = addOrdered(B.velocity->direction, mulOrdered(impulseN, invMB));
+        B.angularVelocity += invIB * cross(rB, impulseN);
 
-        // Recompute rv after normal impulse (for friction)
-        vA = add(SDL_FPoint{A.velocity->direction.x, A.velocity->direction.y},
-                 cross(A.angularVelocity, rA));
-        vB = add(SDL_FPoint{B.velocity->direction.x, B.velocity->direction.y},
-                 cross(B.angularVelocity, rB));
+        // --- 2. Calculate and apply Friction Impulse (tangential) ---
+
+        // Re-calculate relative velocity after normal impulse
+        vA = add({A.velocity->direction.x, A.velocity->direction.y}, cross(A.angularVelocity, rA));
+        vB = add({B.velocity->direction.x, B.velocity->direction.y}, cross(B.angularVelocity, rB));
         rv = sub(vB, vA);
 
-        // Tangent direction
-        SDL_FPoint t = sub(rv, mul(M.normal, dot(rv, M.normal)));
-        t = norm(t);
+        // Tangent vector
+        SDL_FPoint t = norm(sub(rv, mul(M.normal, dot(rv, M.normal))));
+        if (len(t) < 1e-6f) continue; // No friction if no tangential motion
 
+        // Effective mass in the direction of the tangent
         float rtA = cross(rA, t);
         float rtB = cross(rB, t);
-        float invMassT = invMA + invMB + rtA*rtA*invIA + rtB*rtB*invIB;
+        float invMassT = invMA + invMB + (rtA * rtA * invIA) + (rtB * rtB * invIB);
 
-        float jt = (invMassT > 0.0f) ? (-dot(rv, t)) / invMassT : 0.0f;
+        // Calculate tangential impulse magnitude
+        float jt = -dot(rv, t) / invMassT;
+        jt /= (float)M.contactCount; // Distribute impulse
 
-        float muS = mixFriction(A.staticFriction,  B.staticFriction);
-        float muD = mixFriction(A.dynamicFriction, B.dynamicFriction);
-
+        // Clamp friction impulse by Coulomb's law (μ * jn)
+        float muS = mixFriction(A.staticFriction, B.staticFriction);
         SDL_FPoint impulseT;
-        if (std::fabs(jt) <= muS * jn) {
-            // Static friction: no slip
-            impulseT = mul(t, jt);
+        if (std::fabs(jt) <= jn * muS) {
+            impulseT = mul(t, jt); // Static friction
         } else {
-            // Kinetic friction: slip with μ_k
-            impulseT = mul(t, -muD * jn * (jt > 0 ? 1.0f : -1.0f));
+            float muD = mixFriction(A.dynamicFriction, B.dynamicFriction);
+            impulseT = mul(t, -jn * muD); // Dynamic (kinetic) friction
         }
 
-        if (invMA > 0.0f) {
-            A.velocity->direction.x -= impulseT.x * invMA;
-            A.velocity->direction.y -= impulseT.y * invMA;
-            A.angularVelocity       -= invIA * cross(rA, impulseT);
-        }
-        if (invMB > 0.0f) {
-            B.velocity->direction.x += impulseT.x * invMB;
-            B.velocity->direction.y += impulseT.y * invMB;
-            B.angularVelocity       += invIB * cross(rB, impulseT);
-        }
+        // Apply friction impulse
+        A.velocity->direction = subOrdered(A.velocity->direction, mulOrdered(impulseT, invMA));
+        A.angularVelocity -= invIA * cross(rA, impulseT);
+        B.velocity->direction = addOrdered(B.velocity->direction, mulOrdered(impulseT, invMB));
+        B.angularVelocity += invIB * cross(rB, impulseT);
     }
 }
 
@@ -576,23 +562,24 @@ void Physics::clipIntoNormal(Entity& A, Entity& B, const CollisionInfo& M) {
 
 void Physics::positionalCorrection(Entity& A, Entity& B, const CollisionInfo& M) {
     if (!M.colliding) return;
-    const float slop = 0.0f;     // penetration allowance (pixels)
-    const float percent = 0.5f;   // 20% correction
+    const float slop = 0.01f;    // Small allowance to prevent jitter
+    const float percent = 0.8f;  // CORRECT 80% of penetration per frame
 
     float invMA = A.inverseMass, invMB = B.inverseMass;
     float invSum = invMA + invMB;
     if (invSum <= 0.0f) return;
 
-    float correctionMag = std::max(M.penetration - slop, 0.0f) * percent;
+    // `std::max` ensures we don't try to "correct" a non-penetration
+    float correctionMag = std::max(M.penetration - slop, 0.0f) * (percent / invSum);
     SDL_FPoint corr = mul(M.normal, correctionMag);
 
     if (A.physicsApplied && invMA > 0.0f) {
-        A.position->x -= corr.x * (invMA / invSum);
-        A.position->y -= corr.y * (invMA / invSum);
+        A.position->x -= corr.x * invMA;
+        A.position->y -= corr.y * invMA;
     }
     if (B.physicsApplied && invMB > 0.0f) {
-        B.position->x += corr.x * (invMB / invSum);
-        B.position->y += corr.y * (invMB / invSum);
+        B.position->x += corr.x * invMB;
+        B.position->y += corr.y * invMB;
     }
 }
 
