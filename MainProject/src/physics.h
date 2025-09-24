@@ -96,7 +96,6 @@ class Physics {
 
     static bool overlap(const Projection &a, const Projection &b);
 
-    static CollisionInfo satCollision(const std::vector<SDL_FPoint> &polyA, const std::vector<SDL_FPoint> &polyB);
 
     static CollisionInfo satPolygonPolygon(const std::vector<SDL_FPoint> &polyA, const std::vector<SDL_FPoint> &polyB);
 

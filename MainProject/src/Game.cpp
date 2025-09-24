@@ -127,7 +127,7 @@ void TheGame::update(float dtSeconds) {
                 contacts.push_back({baseEntity, checkingEntity, collisionInfo});
             }
 
-            // //check for detection here
+            // LEGACY COLLISION MANAGEMENT
             // if (Physics::isAABBIntersecting(baseEntity->hitbox,
             //                                 checkingEntity->hitbox)) {
             //     CollisionManifold manifold = Physics::getAABBManifold(
@@ -173,9 +173,7 @@ void TheGame::update(float dtSeconds) {
             Physics::resolveCollision(*c.A, *c.B, c.M);
         }
     }
-    for (Pair c : contacts) {
-        Physics::clipIntoNormal(*c.A, *c.B, c.M);
-    }
+
     for (Pair c : contacts)
     {
         Physics::positionalCorrection(*c.A, *c.B, c.M);
