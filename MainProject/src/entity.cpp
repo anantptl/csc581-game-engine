@@ -86,10 +86,10 @@ void Entity::initializeVariables() {
             float maxRadiusSq = 0.0f;
             // if empty, add the four corners of the hitbox
             if (vertices.empty()) {
-                SDL_FPoint topRight = {hitbox.w, 0};
-                SDL_FPoint bottomRight = {hitbox.w, hitbox.h};
-                SDL_FPoint bottomLeft = {0, hitbox.h};
-                SDL_FPoint topLeft = {0, 0};
+                SDL_FPoint topRight = {hitbox.w/2, -hitbox.h/2};
+                SDL_FPoint bottomRight = {hitbox.w/2, hitbox.h/2};
+                SDL_FPoint bottomLeft = {-hitbox.w/2, hitbox.h/2};
+                SDL_FPoint topLeft = {-hitbox.w/2, -hitbox.h/2};
 
             vertices.push_back(topRight);
             vertices.push_back(bottomRight);

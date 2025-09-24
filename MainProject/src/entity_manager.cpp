@@ -333,19 +333,24 @@ void EntityManager::updateEntities(float deltaTime) {
 void EntityManager::renderEntities(SDL_Renderer *renderer) {
     std::vector<EntityID> activeIds = entityPool_.getActiveEntities();
 
+    float halfX;
+    float halfY;
+    SDL_FRect srcRect;
     for (EntityID id : activeIds) {
         Entity *entity = entityPool_.getEntity(id);
         if (!entity || !entity->texture)
             continue;
 
-        SDL_FRect srcRect = entity->texture->srcRect;
+        srcRect = entity->texture->srcRect;
         if (entity->framesInTexture > 1) {
             float frameWidth = srcRect.w / entity->framesInTexture;
             srcRect.x = entity->currentFrame * frameWidth;
             srcRect.w = frameWidth;
         }
 
-        SDL_FRect dstRect = {entity->position->x, entity->position->y,
+        halfX = srcRect.w * entity->scaling->x / 2;
+        halfY = srcRect.h * entity->scaling->y / 2;
+        SDL_FRect dstRect = {entity->position->x - halfX, entity->position->y - halfY,
                              srcRect.w * entity->scaling->x,
                              srcRect.h * entity->scaling->y};
 

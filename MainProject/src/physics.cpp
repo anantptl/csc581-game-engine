@@ -84,33 +84,42 @@ bool Physics::isAABBIntersecting(const SDL_FRect &a, const SDL_FRect &b) {
 CollisionInfo Physics::checkCollision(const Entity& a, const Entity& b) {
     int ellipseToPolyRes = 32;
 
-    // Order without copying Entities
-    const Entity& A = (a.shape > b.shape) ? b : a;
-    const Entity& B = (a.shape > b.shape) ? a : b;
+    const bool swapped = (a.shape > b.shape);      // ← track if we swapped
+    const Entity& A = swapped ? b : a;
+    const Entity& B = swapped ? a : b;
 
-    // Prepare local, non-owning data we need
     std::vector<SDL_FPoint> vertsA =
         (A.shape == SHAPE_ELLIPSE)
-            ? approximateEllipse(*A.position, A.ellipseRadii, A.rotation, ellipseToPolyRes)
-            : A.vertices;
+          ? approximateEllipse(*A.position, A.ellipseRadii, A.rotation, ellipseToPolyRes)
+          : A.vertices;
 
     std::vector<SDL_FPoint> vertsB =
         (B.shape == SHAPE_ELLIPSE)
-            ? approximateEllipse(*B.position, B.ellipseRadii, B.rotation, ellipseToPolyRes)
-            : B.vertices;
+          ? approximateEllipse(*B.position, B.ellipseRadii, B.rotation, ellipseToPolyRes)
+          : B.vertices;
 
-    // Dispatch using A/B shapes and the local verts
+    CollisionInfo info{false, {0,0}, 0};
+
     if (A.shape == SHAPE_POLYGON && B.shape == SHAPE_POLYGON) {
-        return satPolygonPolygon(vertsA, vertsB);
+        info = satPolygonPolygon(vertsA, vertsB);  // normal is A->B here
+    } else if (A.shape == SHAPE_POLYGON && B.shape == SHAPE_CIRCLE) {
+        info = satPolygonCircle(vertsA, *B.position, B.radius); // poly(A)->circle(B)
+    } else if (A.shape == SHAPE_CIRCLE && B.shape == SHAPE_CIRCLE) {
+        info = satCircleCircle(*A.position, A.radius, *B.position, B.radius); // A->B
+    } else {
+        return {false, {0,0}, 0};
     }
-    if (A.shape == SHAPE_POLYGON && B.shape == SHAPE_CIRCLE) {
-        return satPolygonCircle(vertsA, *B.position, B.radius);
+
+    // If we swapped a and b at the top, the SAT normal is B(original)->A(original).
+    // Flip it so that the returned normal is ALWAYS from original 'a' to original 'b'.
+    if (info.colliding && swapped) {
+        info.normal.x = -info.normal.x;
+        info.normal.y = -info.normal.y;
+        // contact points are world positions; no change needed
     }
-    if (A.shape == SHAPE_CIRCLE && B.shape == SHAPE_CIRCLE) {
-        return satCircleCircle(*A.position, A.radius, *B.position, B.radius);
-    }
-    return {false, {0,0}, 0};
+    return info;
 }
+
 
 
 /**
@@ -375,7 +384,7 @@ CollisionInfo Physics::satPolygonCircle(const std::vector<SDL_FPoint>& poly,
 }
 
 // Mix material properties
-static inline float mixRestitution(float a, float b){ return std::max(a,b); }     // common choice
+static inline float mixRestitution(float a, float b){ return 0.0f; }     // common choice
 static inline float mixFriction(float a, float b){ return std::sqrt(a*b); }       // geometric mean
 
 void Physics::resolveCollision(Entity& A, Entity& B, const CollisionInfo& M) {
@@ -401,18 +410,34 @@ void Physics::resolveCollision(Entity& A, Entity& B, const CollisionInfo& M) {
                             cross(B.angularVelocity, rB));
 
         SDL_FPoint rv = sub(vB, vA);
-        float velAlongN = dot(rv, M.normal);
-        if (velAlongN > 0.0f) continue; // already separating
+        float velAlongN2 = dot(rv, M.normal);
+        if (velAlongN2 < 0.0f) {
+            float rnA = cross(rA, M.normal);
+            float rnB = cross(rB, M.normal);
+            float invMassN = invMA + invMB + rnA*rnA*invIA + rnB*rnB*invIB;
+            float j_fix = (-velAlongN2) / std::max(1e-8f, invMassN);
+            SDL_FPoint fixImpulse = mul(M.normal, j_fix);
 
-        float e = mixRestitution(A.restitution, B.restitution);
-        if (std::fabs(velAlongN) < restitutionThreshold) e = 0.0f;
+            if (invMA > 0.0f) {
+                A.velocity->direction.x -= fixImpulse.x * invMA;
+                A.velocity->direction.y -= fixImpulse.y * invMA;
+                A.angularVelocity       -= invIA * cross(rA, fixImpulse);
+            }
+            if (invMB > 0.0f) {
+                B.velocity->direction.x += fixImpulse.x * invMB;
+                B.velocity->direction.y += fixImpulse.y * invMB;
+                B.angularVelocity       += invIB * cross(rB, fixImpulse);
+            }
+        }
+        float e = 0.0f; //mixRestitution(A.restitution, B.restitution);
+        if (std::fabs(velAlongN2) < restitutionThreshold) e = 0.0f;
 
         // Effective mass along normal
         float rnA = cross(rA, M.normal);
         float rnB = cross(rB, M.normal);
         float invMassN = invMA + invMB + rnA*rnA*invIA + rnB*rnB*invIB;
 
-        float jn = (invMassN > 0.0f) ? (-(1.0f + e) * velAlongN) / invMassN : 0.0f;
+        float jn = (invMassN > 0.0f) ? (-(1.0f + e) * velAlongN2) / invMassN : 0.0f;
         if (jn < 0.0f) jn = 0.0f;
         SDL_FPoint impulseN = mul(M.normal, jn);
 
@@ -492,49 +517,67 @@ void Physics::updateWorldVertices(Entity& e) {
                              sn*local.x + cs*local.y };
         e.vertices[i]    = { e.position->x + rot.x, e.position->y + rot.y };
     }
-    // Keep your original winding (CW) — rotation preserves it.
 }
 
 
-void Physics::stepPhysics(std::vector<Entity*>& ents, float dt) {
-    // A) Integrate forces (gravity) & free motion
-    for (auto* e : ents) {
-        if (!e->physicsApplied) continue;
-        Physics::applyGravity(*e, dt); // your function
-        e->position->x += e->velocity->direction.x * dt;
-        e->position->y += e->velocity->direction.y * dt;
-        e->rotation    += e->angularVelocity * dt;
+// void Physics::stepPhysics(std::vector<Entity*>& ents, float dt) {
+//     // A) Integrate forces (gravity) & free motion
+//     for (auto* e : ents) {
+//         if (!e->physicsApplied) continue;
+//         Physics::applyGravity(*e, dt); // your function
+//         e->position->x += e->velocity->direction.x * dt;
+//         e->position->y += e->velocity->direction.y * dt;
+//         e->rotation    += e->angularVelocity * dt;
+//
+//         // IMPORTANT: rotate/translate your polygon vertices for this frame.
+//         // If you already do this elsewhere, keep doing that. If not, I can give you a helper that
+//         // rebuilds e->vertices from e->verticesStable using e->position & e->rotation.
+//     }
+//
+//     // B) Narrowphase collisions
+//     std::vector<Pair> contacts; contacts.reserve(64);
+//
+//     for (size_t i=0;i<ents.size();++i){
+//         for (size_t j=i+1;j<ents.size();++j){
+//             CollisionInfo info = Physics::checkCollision(*ents[i], *ents[j]);
+//             if (info.colliding) contacts.push_back({ents[i], ents[j], info});
+//         }
+//     }
+//
+//     // C) Iterative impulse solve (do a few iterations for stacking stability)
+//     const int iterations = 10;
+//     for (int it=0; it<iterations; ++it) {
+//         for (auto& c : contacts) Physics::resolveCollision(*c.A, *c.B, c.M);
+//     }
+//
+//     // D) Positional correction
+//     for (auto& c : contacts) Physics::positionalCorrection(*c.A, *c.B, c.M);
+// }
 
-        // IMPORTANT: rotate/translate your polygon vertices for this frame.
-        // If you already do this elsewhere, keep doing that. If not, I can give you a helper that
-        // rebuilds e->vertices from e->verticesStable using e->position & e->rotation.
+void Physics::clipIntoNormal(Entity& A, Entity& B, const CollisionInfo& M) {
+    if (!M.colliding || M.contactCount == 0) return;
+    const SDL_FPoint n = M.normal;
+
+    // For A: into B if vA·n > 0 (since n is A->B)
+    float va_n = A.velocity->direction.x*n.x + A.velocity->direction.y*n.y;
+    if (A.physicsApplied && va_n > 0.0f) {
+        A.velocity->direction.x -= va_n * n.x;
+        A.velocity->direction.y -= va_n * n.y;
     }
 
-    // B) Narrowphase collisions
-    std::vector<Pair> contacts; contacts.reserve(64);
-
-    for (size_t i=0;i<ents.size();++i){
-        for (size_t j=i+1;j<ents.size();++j){
-            CollisionInfo info = Physics::checkCollision(*ents[i], *ents[j]);
-            if (info.colliding) contacts.push_back({ents[i], ents[j], info});
-        }
+    // For B: into A if vB·n < 0
+    float vb_n = B.velocity->direction.x*n.x + B.velocity->direction.y*n.y;
+    if (B.physicsApplied && vb_n < 0.0f) {
+        B.velocity->direction.x -= vb_n * n.x;
+        B.velocity->direction.y -= vb_n * n.y;
     }
-
-    // C) Iterative impulse solve (do a few iterations for stacking stability)
-    const int iterations = 10;
-    for (int it=0; it<iterations; ++it) {
-        for (auto& c : contacts) Physics::resolveCollision(*c.A, *c.B, c.M);
-    }
-
-    // D) Positional correction
-    for (auto& c : contacts) Physics::positionalCorrection(*c.A, *c.B, c.M);
 }
 
 
 void Physics::positionalCorrection(Entity& A, Entity& B, const CollisionInfo& M) {
     if (!M.colliding) return;
-    const float slop = 0.01f;     // penetration allowance (pixels)
-    const float percent = 0.2f;   // 20% correction
+    const float slop = 0.0f;     // penetration allowance (pixels)
+    const float percent = 0.5f;   // 20% correction
 
     float invMA = A.inverseMass, invMB = B.inverseMass;
     float invSum = invMA + invMB;
@@ -543,10 +586,14 @@ void Physics::positionalCorrection(Entity& A, Entity& B, const CollisionInfo& M)
     float correctionMag = std::max(M.penetration - slop, 0.0f) * percent;
     SDL_FPoint corr = mul(M.normal, correctionMag);
 
-    if (invMA > 0.0f) { A.position->x -= corr.x * (invMA / invSum);
-        A.position->y -= corr.y * (invMA / invSum); }
-    if (invMB > 0.0f) { B.position->x += corr.x * (invMB / invSum);
-        B.position->y += corr.y * (invMB / invSum); }
+    if (A.physicsApplied && invMA > 0.0f) {
+        A.position->x -= corr.x * (invMA / invSum);
+        A.position->y -= corr.y * (invMA / invSum);
+    }
+    if (B.physicsApplied && invMB > 0.0f) {
+        B.position->x += corr.x * (invMB / invSum);
+        B.position->y += corr.y * (invMB / invSum);
+    }
 }
 
 
@@ -575,43 +622,43 @@ CollisionInfo Physics::satCircleCircle(OrderedPair posA, float rA,
 
 
 
-/**
- * @brief Calculates collision manifold between two bounding boxes
- * @param a First bounding box
- * @param b Second bounding box
- * @return CollisionManifold containing collision information
- *
- * Returns detailed collision information including penetration depths
- * and separation normals for collision resolution.
- */
-CollisionManifold Physics::getAABBManifold(const SDL_FRect &a,
-                                           const SDL_FRect &b) {
-    CollisionManifold m{false, 0.0f, 0.0f, 0, 0};
-
-    SDL_FRect intersection;
-    if (!SDL_GetRectIntersectionFloat(&a, &b, &intersection)) {
-        return m;
-    }
-
-    m.colliding = true;
-    m.overlapX = intersection.w;
-    m.overlapY = intersection.h;
-
-    const float axCenter = a.x + a.w * 0.5f;
-    const float bxCenter = b.x + b.w * 0.5f;
-    const float ayCenter = a.y + a.h * 0.5f;
-    const float byCenter = b.y + b.h * 0.5f;
-
-    const float dx = axCenter - bxCenter;
-    const float dy = ayCenter - byCenter;
-
-    if (intersection.w < intersection.h) {
-        m.normalX = (dx < 0.0f) ? -1 : 1;
-        m.normalY = 0;
-    } else {
-        m.normalX = 0;
-        m.normalY = (dy < 0.0f) ? -1 : 1;
-    }
-
-    return m;
-}
+// /**
+//  * @brief Calculates collision manifold between two bounding boxes
+//  * @param a First bounding box
+//  * @param b Second bounding box
+//  * @return CollisionManifold containing collision information
+//  *
+//  * Returns detailed collision information including penetration depths
+//  * and separation normals for collision resolution.
+//  */
+// CollisionManifold Physics::getAABBManifold(const SDL_FRect &a,
+//                                            const SDL_FRect &b) {
+//     CollisionManifold m{false, 0.0f, 0.0f, 0, 0};
+//
+//     SDL_FRect intersection;
+//     if (!SDL_GetRectIntersectionFloat(&a, &b, &intersection)) {
+//         return m;
+//     }
+//
+//     m.colliding = true;
+//     m.overlapX = intersection.w;
+//     m.overlapY = intersection.h;
+//
+//     const float axCenter = a.x + a.w * 0.5f;
+//     const float bxCenter = b.x + b.w * 0.5f;
+//     const float ayCenter = a.y + a.h * 0.5f;
+//     const float byCenter = b.y + b.h * 0.5f;
+//
+//     const float dx = axCenter - bxCenter;
+//     const float dy = ayCenter - byCenter;
+//
+//     if (intersection.w < intersection.h) {
+//         m.normalX = (dx < 0.0f) ? -1 : 1;
+//         m.normalY = 0;
+//     } else {
+//         m.normalX = 0;
+//         m.normalY = (dy < 0.0f) ? -1 : 1;
+//     }
+//
+//     return m;
+// }

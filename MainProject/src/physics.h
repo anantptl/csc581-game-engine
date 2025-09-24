@@ -64,6 +64,8 @@ class Physics {
     static void resolveCollision(Entity& A, Entity& B, const CollisionInfo& M);
     static void updateWorldVertices(Entity& e);
 
+    static void clipIntoNormal(Entity &A, Entity &B, const CollisionInfo &M);
+
     static void stepPhysics(std::vector<Entity*>& ents, float dt);
 
     /**

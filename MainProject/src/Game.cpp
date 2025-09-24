@@ -99,7 +99,8 @@ void TheGame::update(float dtSeconds) {
     for (EntityID baseID: activeEntities)
     {
         baseEntity = entityManager.getEntity(baseID);
-        if (!baseEntity || !baseEntity->physicsApplied) continue;
+        if (!baseEntity || !baseEntity->physicsApplied)
+            continue;
         Physics::applyGravity(*baseEntity, deltaTime);
         baseEntity->position->x += baseEntity->velocity->direction.x * deltaTime;
         baseEntity->position->y += baseEntity->velocity->direction.y * deltaTime;
@@ -172,6 +173,9 @@ void TheGame::update(float dtSeconds) {
             Physics::resolveCollision(*c.A, *c.B, c.M);
         }
     }
+    for (Pair c : contacts) {
+        Physics::clipIntoNormal(*c.A, *c.B, c.M);
+    }
     for (Pair c : contacts)
     {
         Physics::positionalCorrection(*c.A, *c.B, c.M);
@@ -192,6 +196,7 @@ void TheGame::update(float dtSeconds) {
     } else {
         movingPlatform->position->x += -2.0f; // Move left at 2 px/s
     }
+    Physics::updateWorldVertices(*movingPlatform);
 
     for (EntityID entityID : spawnedEntities) {
         Entity *entity = entityManager.getEntity(entityID);

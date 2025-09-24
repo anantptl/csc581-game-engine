@@ -111,6 +111,10 @@ public:
     /** @brief Flag indicating whether physics simulation is applied to this entity */
     bool physicsApplied;
 
+    /** @brief Flag indicating whether gravity is applied to this entity with gravity related flag */
+    // physics must be applied for this flag to be considered.
+    bool gravityApplied;
+
     /** @brief Grounded state for platformer logic (false = air, true = grounded) */
     bool grounded;
 
