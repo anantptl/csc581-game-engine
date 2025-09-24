@@ -395,7 +395,7 @@ static inline float mixFriction(float a, float b){ return std::sqrt(a*b); }
  * @brief Resolves a collision by applying impulses to change entity velocities.
  * @param A The first entity.
  * @param B The second entity.
- * @param M The CollisionInfo manifold from the detection phase.
+ * @param collisionManifold The CollisionInfo manifold from the detection phase.
  * @role This is the heart of the **Collision Resolution** phase. It uses the principles of
  * conservation of momentum to calculate and apply forces (as instantaneous changes
  * in velocity called impulses) at the points of contact.
@@ -408,8 +408,8 @@ static inline float mixFriction(float a, float b){ return std::sqrt(a*b); }
  * collision normal. It simulates the friction between the surfaces, slowing down
  * relative sliding motion and making interactions feel more natural.
  */
-void Physics::resolveCollision(Entity& A, Entity& B, const CollisionInfo& M) {
-    if (!M.colliding || M.contactCount == 0 || (A.inverseMass + B.inverseMass <= 0.0f)) {
+void Physics::resolveCollision(Entity& A, Entity& B, const CollisionInfo& collisionManifold) {
+    if (!collisionManifold.colliding || collisionManifold.contactCount == 0 || (A.inverseMass + B.inverseMass <= 0.0f)) {
         return;
     }
 
@@ -420,18 +420,18 @@ void Physics::resolveCollision(Entity& A, Entity& B, const CollisionInfo& M) {
     const float restitutionThreshold = 1.0f;
 
     // Loop through all contact points (usually 1 or 2)
-    for (int i = 0; i < M.contactCount; ++i) {
-        SDL_FPoint p = M.contacts[i].position;
+    for (int i = 0; i < collisionManifold.contactCount; ++i) {
+        SDL_FPoint p = collisionManifold.contacts[i].position;
 
         // Vectors from centers of mass to the contact point
-        SDL_FPoint rA = sub(p, {A.position->x, A.position->y});
-        SDL_FPoint rB = sub(p, {B.position->x, B.position->y});
+        SDL_FPoint centerToContactA = sub(p, {A.position->x, A.position->y});
+        SDL_FPoint center = sub(p, {B.position->x, B.position->y});
 
         // Relative velocity at the contact point
-        SDL_FPoint vA = add({A.velocity->direction.x, A.velocity->direction.y}, cross(A.angularVelocity, rA));
-        SDL_FPoint vB = add({B.velocity->direction.x, B.velocity->direction.y}, cross(B.angularVelocity, rB));
+        SDL_FPoint vA = add({A.velocity->direction.x, A.velocity->direction.y}, cross(A.angularVelocity, centerToContactA));
+        SDL_FPoint vB = add({B.velocity->direction.x, B.velocity->direction.y}, cross(B.angularVelocity, center));
         SDL_FPoint rv = sub(vB, vA);
-        float velAlongN = dot(rv, M.normal);
+        float velAlongN = dot(rv, collisionManifold.normal);
 
         // --- Do not resolve if velocities are separating ---
         if (velAlongN > 0.0f) {
@@ -445,40 +445,40 @@ void Physics::resolveCollision(Entity& A, Entity& B, const CollisionInfo& M) {
         }
 
         // Effective mass in the direction of the normal
-        float rnA = cross(rA, M.normal);
-        float rnB = cross(rB, M.normal);
+        float rnA = cross(centerToContactA, collisionManifold.normal);
+        float rnB = cross(center, collisionManifold.normal);
         float invMassN = invMA + invMB + (rnA * rnA * invIA) + (rnB * rnB * invIB);
 
         // Calculate impulse magnitude
         float jn = (-(1.0f + e) * velAlongN) / invMassN;
-        jn /= (float)M.contactCount; // Distribute impulse over all contacts
-        SDL_FPoint impulseN = mul(M.normal, jn);
+        jn /= (float)collisionManifold.contactCount; // Distribute impulse over all contacts
+        SDL_FPoint impulseN = mul(collisionManifold.normal, jn);
 
         // Apply normal impulse to linear and angular velocities
         A.velocity->direction = subOrdered(A.velocity->direction, mulOrdered(impulseN, invMA));
-        A.angularVelocity -= invIA * cross(rA, impulseN);
+        A.angularVelocity -= invIA * cross(centerToContactA, impulseN);
         B.velocity->direction = addOrdered(B.velocity->direction, mulOrdered(impulseN, invMB));
-        B.angularVelocity += invIB * cross(rB, impulseN);
+        B.angularVelocity += invIB * cross(center, impulseN);
 
         // --- 2. Calculate and apply Friction Impulse (tangential) ---
 
         // Re-calculate relative velocity after normal impulse
-        vA = add({A.velocity->direction.x, A.velocity->direction.y}, cross(A.angularVelocity, rA));
-        vB = add({B.velocity->direction.x, B.velocity->direction.y}, cross(B.angularVelocity, rB));
+        vA = add({A.velocity->direction.x, A.velocity->direction.y}, cross(A.angularVelocity, centerToContactA));
+        vB = add({B.velocity->direction.x, B.velocity->direction.y}, cross(B.angularVelocity, center));
         rv = sub(vB, vA);
 
         // Tangent vector
-        SDL_FPoint t = norm(sub(rv, mul(M.normal, dot(rv, M.normal))));
+        SDL_FPoint t = norm(sub(rv, mul(collisionManifold.normal, dot(rv, collisionManifold.normal))));
         if (len(t) < 1e-6f) continue; // No friction if no tangential motion
 
         // Effective mass in the direction of the tangent
-        float rtA = cross(rA, t);
-        float rtB = cross(rB, t);
+        float rtA = cross(centerToContactA, t);
+        float rtB = cross(center, t);
         float invMassT = invMA + invMB + (rtA * rtA * invIA) + (rtB * rtB * invIB);
 
         // Calculate tangential impulse magnitude
         float jt = -dot(rv, t) / invMassT;
-        jt /= (float)M.contactCount; // Distribute impulse
+        jt /= (float)collisionManifold.contactCount; // Distribute impulse
 
         // Clamp friction impulse by Coulomb's law (μ * jn)
         float muS = mixFriction(A.staticFriction, B.staticFriction);
@@ -492,19 +492,17 @@ void Physics::resolveCollision(Entity& A, Entity& B, const CollisionInfo& M) {
 
         // Apply friction impulse
         A.velocity->direction = subOrdered(A.velocity->direction, mulOrdered(impulseT, invMA));
-        A.angularVelocity -= invIA * cross(rA, impulseT);
+        A.angularVelocity -= invIA * cross(centerToContactA, impulseT);
         B.velocity->direction = addOrdered(B.velocity->direction, mulOrdered(impulseT, invMB));
-        B.angularVelocity += invIB * cross(rB, impulseT);
+        B.angularVelocity += invIB * cross(center, impulseT);
     }
 }
 
 /**
  * @brief Updates an entity's world-space vertices based on its position and rotation.
  * @param e The entity to update.
- * @role A crucial utility function. Collision detection algorithms need the exact, up-to-date
- * positions of a polygon's vertices in the world. This function must be called each
- * frame *before* `checkCollision` to ensure the collision shapes are synchronized
- * with their parent entities.
+ * @role This function must be called each frame *before* `checkCollision` to ensure the collision shapes are
+ * synchronized with their parent entities.
  */
 void Physics::updateWorldVertices(Entity& e) {
     if (e.shape != SHAPE_POLYGON) return;

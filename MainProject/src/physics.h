@@ -61,7 +61,7 @@ class Physics {
 
     static CollisionInfo checkCollision(const Entity &a, const Entity &b);
 
-    static void resolveCollision(Entity& A, Entity& B, const CollisionInfo& M);
+    static void resolveCollision(Entity& A, Entity& B, const CollisionInfo& collisionManifold);
     static void updateWorldVertices(Entity& e);
 
     static void clipIntoNormal(Entity &A, Entity &B, const CollisionInfo &M);
