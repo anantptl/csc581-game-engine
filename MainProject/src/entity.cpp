@@ -91,10 +91,11 @@ void Entity::initializeVariables() {
                 SDL_FPoint bottomLeft = {-hitbox.w/2, hitbox.h/2};
                 SDL_FPoint topLeft = {-hitbox.w/2, -hitbox.h/2};
 
-            vertices.push_back(topRight);
-            vertices.push_back(bottomRight);
-            vertices.push_back(bottomLeft);
-            vertices.push_back(topLeft);
+                vertices.push_back(topRight);
+                vertices.push_back(topLeft);
+                vertices.push_back(bottomLeft);
+                vertices.push_back(bottomRight);
+
         }
         for (auto &v : vertices) {
             float d2 = v.x * v.x + v.y * v.y;

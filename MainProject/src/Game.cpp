@@ -122,43 +122,11 @@ void TheGame::update(float dtSeconds) {
             if (!baseEntity->physicsApplied)
                 continue;
 
-            CollisionInfo collisionInfo = Physics::checkCollision(*baseEntity, *checkingEntity);
-            if (collisionInfo.colliding) {
-                contacts.push_back({baseEntity, checkingEntity, collisionInfo});
+            if (baseEntity->physicsApplied || checkingEntity->physicsApplied) {
+                CollisionInfo collisionInfo = Physics::checkCollision(*baseEntity, *checkingEntity);
+                if (collisionInfo.colliding)
+                    contacts.push_back({baseEntity, checkingEntity, collisionInfo});
             }
-
-            // LEGACY COLLISION MANAGEMENT
-            // if (Physics::isAABBIntersecting(baseEntity->hitbox,
-            //                                 checkingEntity->hitbox)) {
-            //     CollisionManifold manifold = Physics::getAABBManifold(
-            //         baseEntity->hitbox, checkingEntity->hitbox);
-            //
-            //
-            //     baseEntity->position->x += manifold.overlapX * manifold.normalX;
-            //     baseEntity->position->y += manifold.overlapY * manifold.normalY;
-            //
-            //
-            //     // unsticking logic
-            //     if(manifold.normalY == -1) {
-            //         baseEntity->position->y -= 0.1f;
-            //     } else if (manifold.normalY == 1) {
-            //         baseEntity->position->y += 0.1f;
-            //     } else if (manifold.normalX == -1) {
-            //         baseEntity->position->x -= 0.1f;
-            //     } else if (manifold.normalX == 1) {
-            //         baseEntity->position->x += 0.1f;
-            //     }
-            //
-            //     if (!checkingEntity->physicsApplied) {
-            //         baseEntity->velocity->direction.y = 0.0f;
-            //     }
-            //
-            //     baseEntity->hitbox.x = baseEntity->position->x;
-            //     baseEntity->hitbox.y = baseEntity->position->y;
-            //     if(checkingID == movingPlatformID && baseID == catID) {
-            //         std::cout << "Moving Platform collision detected" << "\n";
-            //     }
-            // }
 
 
         }
@@ -170,12 +138,16 @@ void TheGame::update(float dtSeconds) {
     {
         for (Pair c : contacts)
         {
+            if (!c.A->physicsApplied && !c.B->physicsApplied)
+                continue;
             Physics::resolveCollision(*c.A, *c.B, c.M);
         }
     }
 
     for (Pair c : contacts)
     {
+        if (!c.A->physicsApplied && !c.B->physicsApplied)
+            continue;
         Physics::positionalCorrection(*c.A, *c.B, c.M);
     }
 
