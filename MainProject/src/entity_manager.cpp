@@ -302,7 +302,10 @@ void EntityManager::updateEntities(float deltaTime) {
         if (!entity)
             continue;
 
-        if (entity->velocity && entity->physicsApplied) {
+        if ((entity->velocity || entity->acceleration) && entity->physicsApplied)
+        {
+            entity->velocity->direction.x += entity->acceleration->direction.x * deltaTime;
+            entity->velocity->direction.y += entity->acceleration->direction.y * deltaTime;
             entity->position->x += entity->velocity->direction.x * deltaTime;
             entity->position->y += entity->velocity->direction.y * deltaTime;
         } else if (entity->velocity) {

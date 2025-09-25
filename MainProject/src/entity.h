@@ -107,6 +107,7 @@ public:
     
     /** @brief Entity's acceleration with direction and magnitude */
     Acceleration *acceleration;
+    Acceleration *angledAcceleration;
 
     /** @brief Flag indicating whether physics simulation is applied to this entity */
     bool physicsApplied;
@@ -120,6 +121,10 @@ public:
 
     /** @brief this is called after all variables, textures, and assets for this entity is loaded in */
     void initializeVariables();
+
+    void setPhysicsApplied(bool physics);
+
+    void setGravityApplied(bool gravity);
 
 private:
 

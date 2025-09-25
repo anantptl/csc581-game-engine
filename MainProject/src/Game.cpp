@@ -41,7 +41,7 @@ int TheGame::init() {
         Entity *platform = entityManager.getEntity(platformID);
 
         if (platform) {
-            platform->physicsApplied = false;
+            platform->setPhysicsApplied(false);
             platform->framesInTexture = 1;
             platforms.push_back(platform);
         }
@@ -52,7 +52,7 @@ int TheGame::init() {
         {600.0f, 300.0f}, {3.0f, 3.0f}, brickTextureID);
     movingPlatform = entityManager.getEntity(movingPlatformID);
     if (movingPlatform) {
-        movingPlatform-> physicsApplied = false;
+        movingPlatform->setPhysicsApplied(false);
         movingPlatform->framesInTexture = 1;
         movingPlatform->velocity->direction.x = 100.0f; // Move right at 100 px/s
         platforms.push_back(movingPlatform);
@@ -67,6 +67,7 @@ int TheGame::init() {
     if (catEntity) {
         catEntity->currentFrame = 0;
         catEntity->physicsApplied = true;
+        catEntity->gravityApplied = true;
         catEntity->velocity->direction = {0.0f, 0.0f};
         spawnedEntities.push_back(catID);
     }
@@ -101,11 +102,7 @@ void TheGame::update(float dtSeconds) {
         baseEntity = entityManager.getEntity(baseID);
         if (!baseEntity || !baseEntity->physicsApplied)
             continue;
-        Physics::applyGravity(*baseEntity, deltaTime);
-        baseEntity->position->x += baseEntity->velocity->direction.x * deltaTime;
-        baseEntity->position->y += baseEntity->velocity->direction.y * deltaTime;
-        baseEntity->rotation += baseEntity->angularVelocity * deltaTime;
-        Physics::updateWorldVertices(*baseEntity);
+        Physics::applyGravity(*baseEntity);
     }
 
     std::vector<Pair> contacts;
@@ -133,23 +130,15 @@ void TheGame::update(float dtSeconds) {
     }
 
     //collision handling - the resolution here dictates how smooth collisions are handled
-    int collisionResolution = 10;
-    for (int i = 0; i < collisionResolution; i++)
-    {
-        for (Pair c : contacts)
-        {
-            if (!c.A->physicsApplied && !c.B->physicsApplied)
-                continue;
-            Physics::resolveCollision(*c.A, *c.B, c.M);
-        }
-    }
 
     for (Pair c : contacts)
     {
         if (!c.A->physicsApplied && !c.B->physicsApplied)
             continue;
+        Physics::resolveCollision(*c.A, *c.B, c.M);
         Physics::positionalCorrection(*c.A, *c.B, c.M);
     }
+
 
     movingPlatform = entityManager.getEntity(movingPlatformID);
 

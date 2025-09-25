@@ -151,7 +151,7 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
             if (!entity || !entity->physicsApplied)
                 continue;
 
-            Physics::applyGravity(*entity, dt);
+            Physics::applyGravity(*entity);
         }
 
         game_->update(dt);

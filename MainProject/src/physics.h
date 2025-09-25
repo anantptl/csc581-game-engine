@@ -29,13 +29,14 @@ class Physics {
 
     /**
      * @brief Applies gravity to an entity over time
-     * @param entity The entity to apply gravity to
-     * @param dtSeconds Time elapsed in seconds (default: 1.0f)
+     * @param e The entity to apply gravity to
      *
      * Adds gravitational acceleration to the entity's velocity.
      * Only affects entities with physicsApplied set to true.
      */
-    static void applyGravity(Entity &entity, float dtSeconds = 1.0f);
+    static void applyGravity(Entity &e);
+
+    static void integrateForces(Entity &e, float dt);
 
     /**
      * @brief Applies gravity with floor collision detection
@@ -61,7 +62,7 @@ class Physics {
 
     static CollisionInfo checkCollision(const Entity &a, const Entity &b);
 
-    static void resolveCollision(Entity& A, Entity& B, const CollisionInfo& collisionManifold);
+    static void resolveCollision(Entity &entityA, Entity &entityB, const CollisionInfo &collision);
     static void updateWorldVertices(Entity& e);
 
     static void clipIntoNormal(Entity &A, Entity &B, const CollisionInfo &M);

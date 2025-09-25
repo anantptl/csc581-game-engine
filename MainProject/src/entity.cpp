@@ -116,3 +116,18 @@ void Entity::initializeVariables() {
     inverseInertia =
         (inertia == 0.0f || !std::isfinite(inertia)) ? 0.0f : 1.0f / inertia;
 }
+
+void Entity::setPhysicsApplied(bool physics) {
+    physicsApplied = physics;
+    if (physicsApplied) {
+        this->mass = std::numeric_limits<float>::infinity();
+        this->inverseMass = 0;
+        this->inverseInertia = 0;
+        this->inertia = std::numeric_limits<float>::infinity();
+    }
+}
+
+
+void Entity::setGravityApplied(bool gravity) {
+
+}
