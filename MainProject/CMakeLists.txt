@@ -15,8 +15,35 @@ set_property(CACHE CMAKE_BUILD_TYPE PROPERTY STRINGS Debug Release RelWithDebInf
 find_package(SDL3 REQUIRED)
 find_package(SDL3_image REQUIRED)
 
-add_executable(main
-  src/main.cpp
+# Find 0MQ dependencies
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(ZMQ REQUIRED libzmq)
+pkg_check_modules(CPPZMQ REQUIRED cppzmq)
+
+# Server executable (headless)
+add_executable(server
+  src/server_main.cpp
+  src/physics.cpp
+  src/entity.cpp
+  src/entity_manager.cpp
+  src/entity_pool.cpp
+  src/destruction_queue.cpp
+  src/network_manager.cpp
+  src/Config.cpp
+  src/Timeline.cpp
+  src/Config.h
+  src/Timeline.h
+  src/structs.h
+  src/IGame.h
+  src/entity_id.h
+  src/entity_pool.h
+  src/destruction_queue.h
+  src/network_manager.h
+)
+
+# Client executable (with SDL)
+add_executable(client
+  src/client_main.cpp
   src/physics.cpp
   src/entity.cpp
   src/entity_manager.cpp
@@ -26,6 +53,7 @@ add_executable(main
   src/window_manager.cpp
   src/Engine.cpp
   src/Game.cpp
+  src/network_manager.cpp
   src/Config.cpp
   src/Timeline.cpp
   src/Config.h
@@ -36,17 +64,31 @@ add_executable(main
   src/entity_id.h
   src/entity_pool.h
   src/destruction_queue.h
+  src/network_manager.h
 )
 
-target_link_libraries(main PRIVATE SDL3::SDL3 SDL3_image::SDL3_image)
+# Link libraries for server (SDL needed for physics/entity code, but no rendering)
+target_include_directories(server PRIVATE ${ZMQ_INCLUDE_DIRS} ${CPPZMQ_INCLUDE_DIRS})
+target_link_directories(server PRIVATE ${ZMQ_LIBRARY_DIRS})
+target_link_libraries(server PRIVATE SDL3::SDL3 SDL3_image::SDL3_image ${ZMQ_LIBRARIES})
 
-# Strong debug experience (only when building Debug)
-target_compile_options(main PRIVATE
+# Link libraries for client (SDL + 0MQ)
+target_include_directories(client PRIVATE ${ZMQ_INCLUDE_DIRS} ${CPPZMQ_INCLUDE_DIRS})
+target_link_directories(client PRIVATE ${ZMQ_LIBRARY_DIRS})
+target_link_libraries(client PRIVATE SDL3::SDL3 SDL3_image::SDL3_image ${ZMQ_LIBRARIES})
+
+target_compile_options(server PRIVATE
+        $<$<CONFIG:Debug>:-O0 -g3 -fno-omit-frame-pointer -fno-inline>
+)
+target_compile_options(client PRIVATE
         $<$<CONFIG:Debug>:-O0 -g3 -fno-omit-frame-pointer -fno-inline>
 )
 
-# (Optional) helpful defines per config
-target_compile_definitions(main PRIVATE
+target_compile_definitions(server PRIVATE
+  $<$<CONFIG:Debug>:DEBUG=1>
+  $<$<CONFIG:Release>:NDEBUG=1>
+)
+target_compile_definitions(client PRIVATE
   $<$<CONFIG:Debug>:DEBUG=1>
   $<$<CONFIG:Release>:NDEBUG=1>
 )

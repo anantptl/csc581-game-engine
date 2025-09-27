@@ -3,41 +3,44 @@
 #include "entity.h"
 #include "entity_id.h"
 #include <SDL3/SDL.h>
+#include <chrono>
 #include <cstddef>
 #include <vector>
-#include <chrono>
 
 class TheGame : public IGame {
-public:
-  void firstWord() override;
-  int init() override;
-  void update(float dtSeconds) override;
-  void fixedUpdate(float dtSeconds) override;
-  void render() override;
+  public:
+    void firstWord() override;
+    int init() override;
+    void update(float dtSeconds) override;
+    void fixedUpdate(float dtSeconds) override;
+    void render() override;
 
-private:
-  std::vector<EntityID> spawnedEntities;
-  std::chrono::steady_clock::time_point lastTime;
-  std::chrono::steady_clock::time_point currentTime;
-  float deltaTime;
+    // Getter for catID (needed for networking)
+    EntityID getCatID() const { return catID; }
 
-  std::chrono::milliseconds spawnDebounceDelay{200};
-  std::chrono::milliseconds constantScaleDebounceDelay{200};
+  private:
+    std::vector<EntityID> spawnedEntities;
+    std::chrono::steady_clock::time_point lastTime;
+    std::chrono::steady_clock::time_point currentTime;
+    float deltaTime;
 
-  int brickTextureID;
-  int spriteTextureID;
+    std::chrono::milliseconds spawnDebounceDelay{200};
+    std::chrono::milliseconds constantScaleDebounceDelay{200};
 
-  bool running = true;
+    int brickTextureID;
+    int spriteTextureID;
 
-  std::chrono::steady_clock::time_point lastSpawnTime;
-  Uint32 lastScaleTime;
-  Uint32 lastConstantScaleTime;
+    bool running = true;
 
-  const int leftLimit = 400;
-  const int rightLimit = 1200;
-  bool moveRight = true;
+    std::chrono::steady_clock::time_point lastSpawnTime;
+    Uint32 lastScaleTime;
+    Uint32 lastConstantScaleTime;
 
-  Entity *movingPlatform;
-  EntityID movingPlatformID;
-  EntityID catID;
+    const int leftLimit = 400;
+    const int rightLimit = 1200;
+    bool moveRight = true;
+
+    Entity *movingPlatform;
+    EntityID movingPlatformID;
+    EntityID catID;
 };

@@ -1,0 +1,170 @@
+#include "Engine.h"
+#include "Game.h"
+#include "network_manager.h"
+#include <SDL3/SDL.h>
+#include <cstdlib>
+#include <iostream>
+#include <memory>
+
+class NetworkedGame : public TheGame {
+  public:
+    NetworkedGame() : clientId_(-1), lastStateUpdate_(0), myEntityId_() {}
+
+    ~NetworkedGame() {
+        if (clientId_ != -1) {
+            networkManager_.disconnectClient();
+        }
+    }
+
+    void firstWord() override {
+        TheGame::firstWord();
+
+        if (!networkManager_.initializeClient("localhost", 5555, 5556)) {
+            std::cerr << "Failed to connect to server on ports 5555/5556"
+                      << std::endl;
+            std::cerr << "Trying alternative ports..." << std::endl;
+
+            if (!networkManager_.initializeClient("localhost", 5557, 5558)) {
+                std::cerr << "Failed to initialize network manager on "
+                             "alternative ports"
+                          << std::endl;
+                return;
+            }
+        }
+
+        clientId_ = networkManager_.registerClient();
+        if (clientId_ == -1) {
+            std::cerr << "Failed to register with server" << std::endl;
+            return;
+        }
+
+        networkManager_.runClient();
+
+        std::cout << "Connected to server as client ID: " << clientId_
+                  << std::endl;
+    }
+
+    int init() override {
+        int result = TheGame::init();
+        if (result != 0)
+            return result;
+
+        spriteTextureID_ =
+            entityManager.loadTexture(windowManager.getRenderer(),
+                                      "../media/darkworld_enemy_nyx_awake.png");
+
+        return 0;
+    }
+
+    void update(float dtSeconds) override {
+        TheGame::update(dtSeconds);
+
+        inputHandler inputManager;
+        if (inputManager.keyPressed(SPAWN) && myEntityId_.isValid()) {
+            Entity *myEntity = entityManager.getEntity(myEntityId_);
+            if (myEntity) {
+                OrderedPair spawnPos = {myEntity->position->x,
+                                        myEntity->position->y - 100.0f};
+                networkManager_.createEntityOnServer(spawnPos, {1.0f, 1.0f},
+                                                     spriteTextureID_, 8);
+            }
+        }
+
+        if (clientId_ != -1 && myEntityId_.isValid()) {
+            Entity *catEntity = entityManager.getEntity(myEntityId_);
+            if (catEntity) {
+                networkManager_.sendMovement(catEntity->position->x,
+                                             catEntity->position->y,
+                                             catEntity->velocity->direction.x,
+                                             catEntity->velocity->direction.y);
+            }
+        }
+
+        ServerState serverState;
+        if (networkManager_.receiveStateUpdate(serverState)) {
+            applyServerState(serverState);
+        }
+    }
+
+    void render() override { TheGame::render(); }
+
+  private:
+    NetworkManager networkManager_;
+    int clientId_;
+    uint64_t lastStateUpdate_;
+    EntityID myEntityId_;
+    int spriteTextureID_;
+
+    void applyServerState(const ServerState &state) {
+        if (state.timestamp <= lastStateUpdate_) {
+            return;
+        }
+        lastStateUpdate_ = state.timestamp;
+
+        for (const EntityData &entityData : state.entities) {
+            Entity *localEntity = entityManager.getEntity(entityData.id);
+
+            if (!localEntity) {
+                localEntity = createLocalEntity(entityData);
+                if (!localEntity) {
+                    std::cerr << "Failed to create local entity for ID: "
+                              << entityData.id.index << std::endl;
+                    continue;
+                }
+            }
+
+            if (entityData.clientId == clientId_) {
+                if (!myEntityId_.isValid()) {
+                    myEntityId_ = entityData.id;
+                    std::cout
+                        << "Assigned my entity ID: " << entityData.id.index
+                        << std::endl;
+                }
+                localEntity->velocity->direction.x = entityData.velocity.x;
+                localEntity->velocity->direction.y = entityData.velocity.y;
+            } else {
+                localEntity->position->x = entityData.position.x;
+                localEntity->position->y = entityData.position.y;
+                localEntity->velocity->direction.x = entityData.velocity.x;
+                localEntity->velocity->direction.y = entityData.velocity.y;
+            }
+        }
+    }
+
+    Entity *createLocalEntity(const EntityData &entityData) {
+        EntityID localId = entityManager.createEntity(
+            entityData.position, {1.0f, 1.0f}, spriteTextureID_, 8);
+
+        Entity *entity = entityManager.getEntity(localId);
+        if (entity) {
+            entity->setPhysicsApplied(true);
+            entity->setGravityApplied(true);
+            entity->currentFrame = 0;
+
+            entity->position->x = entityData.position.x;
+            entity->position->y = entityData.position.y;
+            entity->velocity->direction.x = entityData.velocity.x;
+            entity->velocity->direction.y = entityData.velocity.y;
+
+            std::cout << "Created local entity for server entity ID: "
+                      << entityData.id.index << std::endl;
+        }
+
+        return entity;
+    }
+};
+
+int main(int argc, char *argv[]) {
+    std::cout << "Starting Game Client..." << std::endl;
+
+#if defined(__linux__)
+    setenv("SDL_VIDEODRIVER", "x11", 1);
+#endif
+
+    auto game = std::make_unique<NetworkedGame>();
+    Engine engine(std::move(game));
+
+    engine.run(/*targetFps=*/120.0, /*maxRunSeconds=*/300.0);
+
+    return 0;
+}

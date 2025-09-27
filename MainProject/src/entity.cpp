@@ -6,12 +6,6 @@
 
 #include "structs.h"
 
-/**
- * @brief Default constructor that initializes entity with default values
- *
- * Creates a new entity at origin (0,0) with default scaling (1,1),
- * no velocity or acceleration, and physics disabled.
- */
 Entity::Entity() {
     texture = nullptr;
     currentFrame = 0;
@@ -27,16 +21,8 @@ Entity::Entity() {
     physicsApplied = false;
 
     hitbox = SDL_FRect{position->x, position->y, 0.0f, 0.0f};
-
-
 }
 
-/**
- * @brief Destructor that cleans up dynamically allocated memory
- * 
- * Frees memory allocated for position, scaling, velocity, and acceleration.
- * Note: Texture memory is managed separately by the EntityManager.
- */
 Entity::~Entity() {
     delete position;
     delete scaling;
@@ -44,12 +30,7 @@ Entity::~Entity() {
     delete acceleration;
 }
 
-/**
- * @brief this is called after everything else is initialized for a given entity.
- * used to do final setup.
- */
 void Entity::initializeVariables() {
-    // initialize variables
     if (mass <= 0.0f) {
         inverseMass = 0.0f;
         inertia = std::numeric_limits<float>::infinity();
@@ -57,10 +38,8 @@ void Entity::initializeVariables() {
         return;
     }
 
-    // set inverse of mass
     inverseMass = 1.0f / mass;
 
-    // based on shape type, calculate inertia of the objects
     switch (shape) {
 
     case SHAPE_CIRCLE: {
@@ -76,26 +55,24 @@ void Entity::initializeVariables() {
         break;
     }
 
-        case NULL_SHAPE: {
-            std::cout << "Entity::initializeVariables: NULL_SHAPE Detected, something went horribly wrong."
-                      << std::endl;
-            break;
-        }
-        default: {
-            // Approximate inertia: treat polygon like a disk with bounding radius
-            float maxRadiusSq = 0.0f;
-            // if empty, add the four corners of the hitbox
-            if (vertices.empty()) {
-                SDL_FPoint topRight = {hitbox.w/2, -hitbox.h/2};
-                SDL_FPoint bottomRight = {hitbox.w/2, hitbox.h/2};
-                SDL_FPoint bottomLeft = {-hitbox.w/2, hitbox.h/2};
-                SDL_FPoint topLeft = {-hitbox.w/2, -hitbox.h/2};
+    case NULL_SHAPE: {
+        std::cout << "Entity::initializeVariables: NULL_SHAPE Detected, "
+                     "something went horribly wrong."
+                  << std::endl;
+        break;
+    }
+    default: {
+        float maxRadiusSq = 0.0f;
+        if (vertices.empty()) {
+            SDL_FPoint topRight = {hitbox.w / 2, -hitbox.h / 2};
+            SDL_FPoint bottomRight = {hitbox.w / 2, hitbox.h / 2};
+            SDL_FPoint bottomLeft = {-hitbox.w / 2, hitbox.h / 2};
+            SDL_FPoint topLeft = {-hitbox.w / 2, -hitbox.h / 2};
 
-                vertices.push_back(topRight);
-                vertices.push_back(topLeft);
-                vertices.push_back(bottomLeft);
-                vertices.push_back(bottomRight);
-
+            vertices.push_back(topRight);
+            vertices.push_back(topLeft);
+            vertices.push_back(bottomLeft);
+            vertices.push_back(bottomRight);
         }
         for (auto &v : vertices) {
             float d2 = v.x * v.x + v.y * v.y;
@@ -107,8 +84,7 @@ void Entity::initializeVariables() {
 
         shape = SHAPE_POLYGON;
 
-        inertia = 0.5f * mass * maxRadiusSq; // rough
-        // (swap with polygon integral formula later if needed)
+        inertia = 0.5f * mass * maxRadiusSq;
         break;
     }
     }
@@ -127,7 +103,4 @@ void Entity::setPhysicsApplied(bool physics) {
     }
 }
 
-
-void Entity::setGravityApplied(bool gravity) {
-
-}
+void Entity::setGravityApplied(bool gravity) {}
