@@ -58,6 +58,8 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
 
     entityManager.init(entityCap, textureCap);
 
+    jobSystem.initialize(5);
+
     if (game_->init() != 0) {
         std::cerr << "Game initialization failed." << std::endl;
         return 1;

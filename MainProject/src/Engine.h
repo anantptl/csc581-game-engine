@@ -8,6 +8,8 @@
 #include "window_manager.h"
 #include <memory>
 
+#include "JobSystem.h"
+
 class Engine {
   public:
     SDL_Event e;
@@ -35,4 +37,5 @@ class Engine {
 
 inline EntityManager &entityManager = EntityManager::getInstance();
 inline WindowManager &windowManager = WindowManager::getInstance();
+inline JobSystem &jobSystem = JobSystem::getInstance();
 inline Config &config = Config::getInstance();

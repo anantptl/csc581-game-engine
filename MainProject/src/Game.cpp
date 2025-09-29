@@ -1,7 +1,5 @@
 #include "Game.h"
 #include "Engine.h"
-#include "entity_manager.h"
-#include "physics.h"
 #include <ctime>
 #include <iostream>
 #include <chrono>
@@ -97,13 +95,18 @@ void TheGame::update(float dtSeconds) {
     Entity *baseEntity;
     Entity *checkingEntity;
 
-    for (EntityID baseID: activeEntities)
-    {
-        baseEntity = entityManager.getEntity(baseID);
-        if (!baseEntity || !baseEntity->physicsApplied)
-            continue;
-        Physics::applyGravity(*baseEntity);
+    std::vector<Job> gravityJobs;
+    for (EntityID baseID : activeEntities) {
+        gravityJobs.push_back([&, baseID]() {
+            Entity* baseEntity = entityManager.getEntity(baseID);
+            if (baseEntity && baseEntity->physicsApplied) {
+                Physics::applyGravity(*baseEntity);
+            }
+        });
     }
+    jobSystem.runJobs(gravityJobs);
+
+
 
     std::vector<Pair> contacts;
     for (EntityID baseID : activeEntities) {

@@ -41,7 +41,7 @@ static inline SDL_FPoint cross(SDL_FPoint v, float s) {
     return {s * v.y, -s * v.x};
 }
 
-int Physics::gravityWeight = 1;
+int Physics::gravityWeight = 4;
 
 void Physics::applyGravity(Entity &e) {
     if (!e.physicsApplied || e.inverseMass <= 0.0f || !e.gravityApplied)

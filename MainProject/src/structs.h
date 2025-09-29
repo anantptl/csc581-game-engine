@@ -1,5 +1,8 @@
 #pragma once
 #include <SDL3/SDL.h>
+#include <atomic>
+#include <mutex>
+#include <string>
 
 class Entity;
 /**
@@ -101,6 +104,11 @@ struct Edge {
     SDL_FPoint normal; // outward-facing unit normal
 };
 
+struct SharedData {
+    std::atomic<size_t> nextJobIndex{0};
 
+    std::string networkMessage;
+    std::mutex networkMutex;
+};
 
 

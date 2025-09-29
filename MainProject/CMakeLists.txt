@@ -65,6 +65,8 @@ add_executable(client
   src/entity_pool.h
   src/destruction_queue.h
   src/network_manager.h
+        src/JobSystem.cpp
+        src/JobSystem.h
 )
 
 # Link libraries for server (SDL needed for physics/entity code, but no rendering)

@@ -153,6 +153,7 @@ void EntityManager::destroyEntity(EntityID id) {
 }
 
 Entity *EntityManager::getEntity(EntityID id) const {
+    std::lock_guard<std::mutex> lock(accessMutex);
     return entityPool_.getEntity(id);
 }
 

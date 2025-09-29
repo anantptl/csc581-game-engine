@@ -198,6 +198,8 @@ class EntityManager {
     /** @brief Private destructor to enforce singleton pattern */
     ~EntityManager();
 
+    mutable std::mutex accessMutex;
+
     /** @brief Entity pool for efficient memory management */
     EntityPool entityPool_;
 

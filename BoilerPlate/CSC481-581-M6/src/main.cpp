@@ -18,12 +18,13 @@ int main() {
     const int numIncrements = 1000000;
     auto incrementTask = [&sharedData, numIncrements]() {
         for (int i = 0; i < numIncrements; ++i) {
+            std::lock_guard<std::mutex> lock (sharedData.networkMutex);
             sharedData.counter++;
         }
     };
 
     std::vector<std::thread> threads;
-    const int numThreads = 3;
+    const int numThreads = 16;
 
     for (int i = 0; i < numThreads; ++i) {
         threads.emplace_back(incrementTask);
