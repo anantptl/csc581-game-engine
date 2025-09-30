@@ -109,39 +109,47 @@ void TheGame::update(float dtSeconds) {
 
 
     std::vector<Pair> contacts;
+    std::mutex contactMutex;
+
+    contacts.clear();
+
+    std::vector<Job> detectJobs;
     for (EntityID baseID : activeEntities) {
         for (EntityID checkingID : activeEntities) {
-            if (baseID == checkingID)
-                continue;
+            if (baseID == checkingID) continue;
 
-            baseEntity = entityManager.getEntity(baseID);
-            checkingEntity = entityManager.getEntity(checkingID);
+            detectJobs.push_back([&, baseID, checkingID]() {
+                Entity* A = entityManager.getEntity(baseID);
+                Entity* B = entityManager.getEntity(checkingID);
 
-            if (!baseEntity || !checkingEntity)
-                continue;
-            if (!baseEntity->physicsApplied)
-                continue;
+                if (!A || !B) return;
+                if (!A->physicsApplied && !B->physicsApplied) return;
 
-            if (baseEntity->physicsApplied || checkingEntity->physicsApplied) {
-                CollisionInfo collisionInfo = Physics::checkCollision(*baseEntity, *checkingEntity);
-                if (collisionInfo.colliding)
-                    contacts.push_back({baseEntity, checkingEntity, collisionInfo});
-            }
-
-
+                CollisionInfo info = Physics::checkCollision(*A, *B);
+                if (info.colliding) {
+                    std::lock_guard<std::mutex> lock(contactMutex);
+                    contacts.push_back({A, B, info});
+                }
+            });
         }
     }
+    jobSystem.runJobs(detectJobs);
+
 
     //collision handling - the resolution here dictates how smooth collisions are handled
 
-    for (Pair c : contacts)
+    std::vector<Job> collisionJobs;
+    for (auto& c : contacts)
     {
-        if (!c.A->physicsApplied && !c.B->physicsApplied)
-            continue;
-        Physics::resolveCollision(*c.A, *c.B, c.M);
-        Physics::positionalCorrection(*c.A, *c.B, c.M);
+        collisionJobs.push_back([&c]()
+        {
+            if (!c.A->physicsApplied && !c.B->physicsApplied)
+                return;
+            Physics::resolveCollision(*c.A, *c.B, c.M);
+            Physics::positionalCorrection(*c.A, *c.B, c.M);
+        });
     }
-
+    jobSystem.runJobs(collisionJobs);
 
     movingPlatform = entityManager.getEntity(movingPlatformID);
 

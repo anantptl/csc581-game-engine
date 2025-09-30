@@ -271,7 +271,7 @@ void EntityManager::renderEntities(SDL_Renderer *renderer) {
     float halfY;
     SDL_FRect srcRect;
     for (EntityID id : activeIds) {
-        Entity *entity = entityPool_.getEntity(id);
+        Entity *entity = this->getEntity(id);
         if (!entity || !entity->texture)
             continue;
 
