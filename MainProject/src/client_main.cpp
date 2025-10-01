@@ -12,9 +12,13 @@ class NetworkedGame : public TheGame {
     NetworkedGame() : clientId_(-1), lastStateUpdate_(0), myEntityId_() {}
 
     ~NetworkedGame() {
+        DEBUG_LOG("NetworkedGame", "Destructor called");
         if (clientId_ != -1) {
             networkManager_.disconnectClient();
         }
+        // Ensure network manager cleanup happens first
+        networkManager_.stopClient();
+        DEBUG_LOG("NetworkedGame", "Destructor completed");
     }
 
     void firstWord() override {
@@ -175,6 +179,12 @@ int main(int argc, char *argv[]) {
 
         INFO_LOG("ClientMain", "Client engine finished with result: " +
                                    std::to_string(result));
+
+        // Explicit cleanup before exit
+        DEBUG_LOG("ClientMain", "Starting cleanup sequence");
+        DebugSystem::printMemoryStats();
+        DebugSystem::shutdown();
+
         return result;
     } catch (const std::exception &e) {
         CRITICAL_LOG("ClientMain",

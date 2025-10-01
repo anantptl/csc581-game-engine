@@ -18,8 +18,10 @@ EntityManager::~EntityManager() {
         if (texture && texture->texture) {
             SDL_DestroyTexture(texture->texture);
         }
-        TRACK_DEALLOCATION("Texture", texture);
-        delete texture;
+        if (texture) {
+            TRACK_DEALLOCATION("Texture", texture);
+            delete texture;
+        }
     }
     textures.clear();
     DEBUG_LOG("EntityManager", "Destructor completed");
@@ -240,6 +242,7 @@ int EntityManager::loadTexture(SDL_Renderer *renderer, const char *filePath) {
     textureStruct->srcRect = {0, 0, width, height};
     textureStruct->dstRect = {0, 0, width, height};
 
+    TRACK_ALLOCATION("Texture", sizeof(Texture), textureStruct);
     textures.push_back(textureStruct);
     return static_cast<int>(textures.size() - 1);
 }

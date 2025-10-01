@@ -16,13 +16,64 @@ NetworkManager::NetworkManager()
 
 NetworkManager::~NetworkManager() {
     DEBUG_LOG("NetworkManager", "Destructor called");
-    stopServer();
-    stopClient();
 
-    TRACK_DEALLOCATION("zmq::socket_t", reqSocket_);
-    TRACK_DEALLOCATION("zmq::socket_t", repSocket_);
-    TRACK_DEALLOCATION("zmq::socket_t", pubSocket_);
-    TRACK_DEALLOCATION("zmq::socket_t", subSocket_);
+    // Stop threads first - only stop the appropriate one
+    if (isServer_) {
+        stopServer();
+    } else {
+        stopClient();
+    }
+
+    // Close any remaining sockets gracefully before deletion to prevent race
+    // conditions Note: stopServer/stopClient should have already closed their
+    // respective sockets
+    if (reqSocket_) {
+        try {
+            reqSocket_->close();
+        } catch (...) {
+            // Ignore exceptions during cleanup
+        }
+    }
+
+    if (repSocket_) {
+        try {
+            repSocket_->close();
+        } catch (...) {
+            // Ignore exceptions during cleanup
+        }
+    }
+
+    if (pubSocket_) {
+        try {
+            pubSocket_->close();
+        } catch (...) {
+            // Ignore exceptions during cleanup
+        }
+    }
+
+    if (subSocket_) {
+        try {
+            subSocket_->close();
+        } catch (...) {
+            // Ignore exceptions during cleanup
+        }
+    }
+
+    // Small delay to ensure all ZMQ operations complete
+    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+
+    if (reqSocket_) {
+        TRACK_DEALLOCATION("zmq::socket_t", reqSocket_);
+    }
+    if (repSocket_) {
+        TRACK_DEALLOCATION("zmq::socket_t", repSocket_);
+    }
+    if (pubSocket_) {
+        TRACK_DEALLOCATION("zmq::socket_t", pubSocket_);
+    }
+    if (subSocket_) {
+        TRACK_DEALLOCATION("zmq::socket_t", subSocket_);
+    }
 
     delete reqSocket_;
     delete repSocket_;
@@ -42,12 +93,12 @@ bool NetworkManager::initializeServer(int reqPort, int pubPort) {
         pubPort_ = pubPort;
         isServer_ = true;
 
-        TRACK_ALLOCATION("zmq::socket_t", sizeof(zmq::socket_t), nullptr);
         repSocket_ = new zmq::socket_t(context_, zmq::socket_type::rep);
+        TRACK_ALLOCATION("zmq::socket_t", sizeof(zmq::socket_t), repSocket_);
         repSocket_->bind("tcp://*:" + std::to_string(reqPort_));
 
-        TRACK_ALLOCATION("zmq::socket_t", sizeof(zmq::socket_t), nullptr);
         pubSocket_ = new zmq::socket_t(context_, zmq::socket_type::pub);
+        TRACK_ALLOCATION("zmq::socket_t", sizeof(zmq::socket_t), pubSocket_);
         pubSocket_->bind("tcp://*:" + std::to_string(pubPort_));
 
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
@@ -78,13 +129,13 @@ bool NetworkManager::initializeClient(const std::string &serverAddress,
         subPort_ = subPort;
         isServer_ = false;
 
-        TRACK_ALLOCATION("zmq::socket_t", sizeof(zmq::socket_t), nullptr);
         reqSocket_ = new zmq::socket_t(context_, zmq::socket_type::req);
+        TRACK_ALLOCATION("zmq::socket_t", sizeof(zmq::socket_t), reqSocket_);
         reqSocket_->connect("tcp://" + serverAddress_ + ":" +
                             std::to_string(reqPort_));
 
-        TRACK_ALLOCATION("zmq::socket_t", sizeof(zmq::socket_t), nullptr);
         subSocket_ = new zmq::socket_t(context_, zmq::socket_type::sub);
+        TRACK_ALLOCATION("zmq::socket_t", sizeof(zmq::socket_t), subSocket_);
         subSocket_->connect("tcp://" + serverAddress_ + ":" +
                             std::to_string(subPort_));
         subSocket_->set(zmq::sockopt::subscribe, "STATE");
@@ -135,6 +186,23 @@ void NetworkManager::stopServer() {
             TRACK_THREAD_END("ServerLoop");
         }
         isConnected_ = false;
+
+        // Close server sockets
+        if (repSocket_) {
+            try {
+                repSocket_->close();
+            } catch (...) {
+                // Ignore exceptions during cleanup
+            }
+        }
+        if (pubSocket_) {
+            try {
+                pubSocket_->close();
+            } catch (...) {
+                // Ignore exceptions during cleanup
+            }
+        }
+
         INFO_LOG("NetworkManager", "Server stopped");
     }
 }
@@ -148,6 +216,23 @@ void NetworkManager::stopClient() {
             TRACK_THREAD_END("ClientLoop");
         }
         isConnected_ = false;
+
+        // Close client sockets
+        if (reqSocket_) {
+            try {
+                reqSocket_->close();
+            } catch (...) {
+                // Ignore exceptions during cleanup
+            }
+        }
+        if (subSocket_) {
+            try {
+                subSocket_->close();
+            } catch (...) {
+                // Ignore exceptions during cleanup
+            }
+        }
+
         INFO_LOG("NetworkManager", "Client stopped");
     }
 }
@@ -242,7 +327,7 @@ void NetworkManager::disconnectClient() {
 }
 
 bool NetworkManager::receiveStateUpdate(ServerState &state) {
-    if (isServer_ || !subSocket_) {
+    if (isServer_ || !subSocket_ || !running_) {
         return false;
     }
 
@@ -258,8 +343,11 @@ bool NetworkManager::receiveStateUpdate(ServerState &state) {
         }
         return false;
     } catch (const std::exception &e) {
-        std::cerr << "Failed to receive state update: " << e.what()
-                  << std::endl;
+        // Only log if we're still running to avoid spam during shutdown
+        if (running_) {
+            std::cerr << "Failed to receive state update: " << e.what()
+                      << std::endl;
+        }
         return false;
     }
 }
@@ -590,6 +678,11 @@ void NetworkManager::serverLoop() {
             }
         }
 
+        // Check running_ after network operations
+        if (!running_) {
+            break;
+        }
+
         static auto lastBroadcast = std::chrono::steady_clock::now();
         auto now = std::chrono::steady_clock::now();
         if (std::chrono::duration_cast<std::chrono::milliseconds>(now -
@@ -632,6 +725,8 @@ void NetworkManager::serverLoop() {
 
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
     }
+
+    INFO_LOG("NetworkManager", "Server loop ended");
 }
 
 void NetworkManager::clientLoop() {
@@ -646,8 +741,15 @@ void NetworkManager::clientLoop() {
         if (receiveStateUpdate(state)) {
         }
 
+        // Check running_ again after operations to ensure clean exit
+        if (!running_) {
+            break;
+        }
+
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
     }
+
+    INFO_LOG("NetworkManager", "Client loop ended");
 }
 
 std::string NetworkManager::serializeMovement(const ClientMovement &movement) {
@@ -688,7 +790,7 @@ bool NetworkManager::deserializeMovement(const std::string &data,
 }
 
 void NetworkManager::processMovementQueue() {
-    if (isServer_ || !reqSocket_) {
+    if (isServer_ || !reqSocket_ || !running_) {
         return;
     }
 
@@ -728,7 +830,10 @@ void NetworkManager::processMovementQueue() {
             return;
         }
     } catch (const std::exception &e) {
-        std::cerr << "Failed to send movement: " << e.what() << std::endl;
+        // Only log if we're still running to avoid spam during shutdown
+        if (running_) {
+            std::cerr << "Failed to send movement: " << e.what() << std::endl;
+        }
     }
 }
 

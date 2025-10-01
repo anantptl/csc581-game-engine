@@ -12,6 +12,12 @@ class GameServer {
   public:
     GameServer() : running_(false) {}
 
+    ~GameServer() {
+        DEBUG_LOG("GameServer", "Destructor called");
+        stop();
+        DEBUG_LOG("GameServer", "Destructor completed");
+    }
+
     bool initialize() {
         int reqPort = 5555;
         int pubPort = 5556;
@@ -222,6 +228,12 @@ int main() {
         server.run();
         server.stop();
         INFO_LOG("ServerMain", "Server stopped.");
+
+        // Explicit cleanup before exit
+        DEBUG_LOG("ServerMain", "Starting cleanup sequence");
+        DebugSystem::printMemoryStats();
+        DebugSystem::shutdown();
+
         return 0;
     } catch (const std::exception &e) {
         CRITICAL_LOG("ServerMain", "Server error: " + std::string(e.what()));

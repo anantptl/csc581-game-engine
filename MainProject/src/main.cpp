@@ -24,6 +24,12 @@ int main() {
 
         INFO_LOG("Main",
                  "Engine finished with result: " + std::to_string(result));
+
+        // Explicit cleanup before exit
+        DEBUG_LOG("Main", "Starting cleanup sequence");
+        DebugSystem::printMemoryStats();
+        DebugSystem::shutdown();
+
         return result;
     } catch (const std::exception &e) {
         CRITICAL_LOG("Main", "Exception in main: " + std::string(e.what()));
