@@ -2,7 +2,6 @@
 #include <atomic>
 #include <cassert>
 #include <chrono>
-#include <execinfo.h>
 #include <fstream>
 #include <iostream>
 #include <map>
@@ -10,8 +9,13 @@
 #include <mutex>
 #include <signal.h>
 #include <string>
-#include <unistd.h>
 #include <vector>
+
+// Linux-specific includes for stack trace functionality
+#ifdef __linux__
+#include <execinfo.h>
+#include <unistd.h>
+#endif
 
 /**
  * @class DebugSystem

@@ -355,7 +355,8 @@ void DebugSystem::setupCrashHandler() {
 void DebugSystem::handleCrash(int signal) {
     critical("Crash", "CRASH DETECTED - Signal: " + std::to_string(signal));
 
-    // Print stack trace
+#ifdef __linux__
+    // Print stack trace (Linux only)
     void *array[10];
     size_t size = backtrace(array, 10);
     char **strings = backtrace_symbols(array, size);
@@ -366,11 +367,19 @@ void DebugSystem::handleCrash(int signal) {
     }
 
     free(strings);
+#else
+    // Windows/other platforms - no stack trace available
+    critical("Crash", "Stack trace not available on this platform");
+#endif
 
     // Print final stats
     getInstance().printMemoryStatsInternal();
     getInstance().printPerformanceStatsInternal();
 
     // Force exit
+#ifdef __linux__
     _exit(1);
+#else
+    std::exit(1);
+#endif
 }
