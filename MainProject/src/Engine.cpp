@@ -1,4 +1,5 @@
 #include "Engine.h"
+#include "debug_system.h"
 #include "entity_id.h"
 #include <algorithm>
 #include <chrono>
@@ -8,29 +9,42 @@
 /**
  * @brief Constructor for the game, also makes the engine own everything
  */
-Engine::Engine(std::unique_ptr<IGame> game) : game_(std::move(game)) {}
+Engine::Engine(std::unique_ptr<IGame> game) : game_(std::move(game)) {
+    DEBUG_LOG("Engine", "Constructor called");
+}
 
 int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
                 int textureCap) {
     using clock = std::chrono::high_resolution_clock;
     using secondsd = std::chrono::duration<double>;
 
+    DEBUG_LOG("Engine", "Starting engine run with targetFps=" +
+                            std::to_string(targetFps) +
+                            ", maxRunSeconds=" + std::to_string(maxRunSeconds) +
+                            ", entityCap=" + std::to_string(entityCap) +
+                            ", textureCap=" + std::to_string(textureCap));
+
     /**
      * @brief Code return system needs to be discussed
      */
     int code = 0;
 
+    START_TIMER("Engine::firstWord");
     game_->firstWord();
+    END_TIMER("Engine::firstWord");
 
     if (!SDL_Init(SDL_INIT_VIDEO)) {
-        std::cerr << "SDL Init failed: " << SDL_GetError() << std::endl;
+        ERROR_LOG("Engine", "SDL Init failed: " + std::string(SDL_GetError()));
         return 1;
     }
+    INFO_LOG("Engine", "SDL initialized successfully");
 
     if (!windowManager.createWindow("Gravity Demo with Sprite")) {
+        ERROR_LOG("Engine", "Failed to create window");
         SDL_Quit();
         return 1;
     }
+    INFO_LOG("Engine", "Window created successfully");
 
     std::cout << "=== Gravity Demo Controls ===" << std::endl;
     std::cout << "WASD - Move spawned entities" << std::endl;
@@ -56,15 +70,21 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
      */
     const double targetDt = capFrames ? (1.0 / targetFps) : 0.0;
 
+    START_TIMER("Engine::entityManagerInit");
     entityManager.init(entityCap, textureCap);
+    END_TIMER("Engine::entityManagerInit");
 
+    START_TIMER("Engine::jobSystemInit");
     jobSystem.initialize(5);
+    END_TIMER("Engine::jobSystemInit");
 
+    START_TIMER("Engine::gameInit");
     if (game_->init() != 0) {
-        std::cerr << "Game initialization failed." << std::endl;
+        ERROR_LOG("Engine", "Game initialization failed");
         return 1;
     }
-
+    END_TIMER("Engine::gameInit");
+    INFO_LOG("Engine", "Game initialized successfully");
 
     /**
      * @brief Set start time and vars
@@ -226,10 +246,10 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
             }
         }
 
-        SDL_SetRenderDrawColor(windowManager.getRenderer(), config.getBackgroundColor().r,
-                               config.getBackgroundColor().g,
-                               config.getBackgroundColor().b,
-                               config.getBackgroundColor().a);
+        SDL_SetRenderDrawColor(
+            windowManager.getRenderer(), config.getBackgroundColor().r,
+            config.getBackgroundColor().g, config.getBackgroundColor().b,
+            config.getBackgroundColor().a);
         SDL_RenderClear(windowManager.getRenderer());
 
         entityManager.renderEntities(windowManager.getRenderer());

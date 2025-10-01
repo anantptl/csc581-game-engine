@@ -1,4 +1,5 @@
 #include "network_manager.h"
+#include "debug_system.h"
 #include "entity_manager.h"
 #include <chrono>
 #include <cstring>
@@ -9,109 +10,145 @@
 NetworkManager::NetworkManager()
     : reqSocket_(nullptr), repSocket_(nullptr), pubSocket_(nullptr),
       subSocket_(nullptr), clientId_(-1), isServer_(false), isConnected_(false),
-      running_(false) {}
+      running_(false) {
+    DEBUG_LOG("NetworkManager", "Constructor called");
+}
 
 NetworkManager::~NetworkManager() {
+    DEBUG_LOG("NetworkManager", "Destructor called");
     stopServer();
     stopClient();
+
+    TRACK_DEALLOCATION("zmq::socket_t", reqSocket_);
+    TRACK_DEALLOCATION("zmq::socket_t", repSocket_);
+    TRACK_DEALLOCATION("zmq::socket_t", pubSocket_);
+    TRACK_DEALLOCATION("zmq::socket_t", subSocket_);
 
     delete reqSocket_;
     delete repSocket_;
     delete pubSocket_;
     delete subSocket_;
+
+    DEBUG_LOG("NetworkManager", "Destructor completed");
 }
 
 bool NetworkManager::initializeServer(int reqPort, int pubPort) {
+    DEBUG_LOG("NetworkManager", "Initializing server on ports " +
+                                    std::to_string(reqPort) + " (REP) and " +
+                                    std::to_string(pubPort) + " (PUB)");
+
     try {
         reqPort_ = reqPort;
         pubPort_ = pubPort;
         isServer_ = true;
 
+        TRACK_ALLOCATION("zmq::socket_t", sizeof(zmq::socket_t), nullptr);
         repSocket_ = new zmq::socket_t(context_, zmq::socket_type::rep);
         repSocket_->bind("tcp://*:" + std::to_string(reqPort_));
 
+        TRACK_ALLOCATION("zmq::socket_t", sizeof(zmq::socket_t), nullptr);
         pubSocket_ = new zmq::socket_t(context_, zmq::socket_type::pub);
         pubSocket_->bind("tcp://*:" + std::to_string(pubPort_));
 
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
 
         isConnected_ = true;
-        std::cout << "Server initialized on ports " << reqPort_ << " (REP) and "
-                  << pubPort_ << " (PUB)" << std::endl;
+        INFO_LOG("NetworkManager", "Server initialized successfully on ports " +
+                                       std::to_string(reqPort_) +
+                                       " (REP) and " +
+                                       std::to_string(pubPort_) + " (PUB)");
         return true;
     } catch (const std::exception &e) {
-        std::cerr << "Failed to initialize server: " << e.what() << std::endl;
+        ERROR_LOG("NetworkManager",
+                  "Failed to initialize server: " + std::string(e.what()));
         return false;
     }
 }
 
 bool NetworkManager::initializeClient(const std::string &serverAddress,
                                       int reqPort, int subPort) {
+    DEBUG_LOG("NetworkManager", "Initializing client connecting to " +
+                                    serverAddress + ":" +
+                                    std::to_string(reqPort) + " (REQ) and " +
+                                    std::to_string(subPort) + " (SUB)");
+
     try {
         serverAddress_ = serverAddress;
         reqPort_ = reqPort;
         subPort_ = subPort;
         isServer_ = false;
 
+        TRACK_ALLOCATION("zmq::socket_t", sizeof(zmq::socket_t), nullptr);
         reqSocket_ = new zmq::socket_t(context_, zmq::socket_type::req);
         reqSocket_->connect("tcp://" + serverAddress_ + ":" +
                             std::to_string(reqPort_));
 
+        TRACK_ALLOCATION("zmq::socket_t", sizeof(zmq::socket_t), nullptr);
         subSocket_ = new zmq::socket_t(context_, zmq::socket_type::sub);
         subSocket_->connect("tcp://" + serverAddress_ + ":" +
                             std::to_string(subPort_));
         subSocket_->set(zmq::sockopt::subscribe, "STATE");
 
         isConnected_ = true;
-        std::cout << "Client initialized, connecting to " << serverAddress_
-                  << ":" << reqPort_ << " (REQ) and " << subPort_ << " (SUB)"
-                  << std::endl;
+        INFO_LOG("NetworkManager",
+                 "Client initialized successfully, connecting to " +
+                     serverAddress_ + ":" + std::to_string(reqPort_) +
+                     " (REQ) and " + std::to_string(subPort_) + " (SUB)");
         return true;
     } catch (const std::exception &e) {
-        std::cerr << "Failed to initialize client: " << e.what() << std::endl;
+        ERROR_LOG("NetworkManager",
+                  "Failed to initialize client: " + std::string(e.what()));
         return false;
     }
 }
 
 void NetworkManager::runServer() {
     if (!isServer_ || !isConnected_) {
-        std::cerr << "Server not properly initialized" << std::endl;
+        ERROR_LOG("NetworkManager", "Server not properly initialized");
         return;
     }
 
+    DEBUG_LOG("NetworkManager", "Starting server thread");
     running_ = true;
+    TRACK_THREAD_START("ServerLoop");
     serverThread_ = std::thread(&NetworkManager::serverLoop, this);
 }
 
 void NetworkManager::runClient() {
     if (isServer_ || !isConnected_) {
-        std::cerr << "Client not properly initialized" << std::endl;
+        ERROR_LOG("NetworkManager", "Client not properly initialized");
         return;
     }
 
+    DEBUG_LOG("NetworkManager", "Starting client thread");
     running_ = true;
+    TRACK_THREAD_START("ClientLoop");
     clientThread_ = std::thread(&NetworkManager::clientLoop, this);
 }
 
 void NetworkManager::stopServer() {
     if (isServer_ && running_) {
+        DEBUG_LOG("NetworkManager", "Stopping server");
         running_ = false;
         if (serverThread_.joinable()) {
             serverThread_.join();
+            TRACK_THREAD_END("ServerLoop");
         }
         isConnected_ = false;
-        std::cout << "Server stopped" << std::endl;
+        INFO_LOG("NetworkManager", "Server stopped");
     }
 }
 
 void NetworkManager::stopClient() {
     if (!isServer_ && running_) {
+        DEBUG_LOG("NetworkManager", "Stopping client");
         running_ = false;
         if (clientThread_.joinable()) {
             clientThread_.join();
+            TRACK_THREAD_END("ClientLoop");
         }
         isConnected_ = false;
-        std::cout << "Client stopped" << std::endl;
+        INFO_LOG("NetworkManager", "Client stopped");
     }
 }
 
@@ -526,7 +563,7 @@ void NetworkManager::destroyEntityOnServer(EntityID id) {
 }
 
 void NetworkManager::serverLoop() {
-    std::cout << "Server loop started" << std::endl;
+    INFO_LOG("NetworkManager", "Server loop started");
 
     while (running_) {
         ClientMovement movement;
@@ -598,7 +635,7 @@ void NetworkManager::serverLoop() {
 }
 
 void NetworkManager::clientLoop() {
-    std::cout << "Client loop started" << std::endl;
+    INFO_LOG("NetworkManager", "Client loop started");
 
     while (running_) {
         // Process movement queue

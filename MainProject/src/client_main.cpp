@@ -1,5 +1,6 @@
 #include "Engine.h"
 #include "Game.h"
+#include "debug_system.h"
 #include "network_manager.h"
 #include <SDL3/SDL.h>
 #include <cstdlib>
@@ -155,16 +156,32 @@ class NetworkedGame : public TheGame {
 };
 
 int main(int argc, char *argv[]) {
-    std::cout << "Starting Game Client..." << std::endl;
+    // Initialize debug system first
+    DebugSystem::initialize();
+    INFO_LOG("ClientMain", "Starting networked game client");
 
 #if defined(__linux__)
     setenv("SDL_VIDEODRIVER", "x11", 1);
 #endif
 
-    auto game = std::make_unique<NetworkedGame>();
-    Engine engine(std::move(game));
+    try {
+        auto game = std::make_unique<NetworkedGame>();
+        Engine engine(std::move(game));
 
-    engine.run(/*targetFps=*/120.0, /*maxRunSeconds=*/300.0);
+        INFO_LOG(
+            "ClientMain",
+            "Running client engine with targetFps=120.0, maxRunSeconds=300.0");
+        int result = engine.run(/*targetFps=*/120.0, /*maxRunSeconds=*/300.0);
 
-    return 0;
+        INFO_LOG("ClientMain", "Client engine finished with result: " +
+                                   std::to_string(result));
+        return result;
+    } catch (const std::exception &e) {
+        CRITICAL_LOG("ClientMain",
+                     "Exception in client main: " + std::string(e.what()));
+        return 1;
+    } catch (...) {
+        CRITICAL_LOG("ClientMain", "Unknown exception in client main");
+        return 1;
+    }
 }

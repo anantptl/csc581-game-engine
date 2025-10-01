@@ -1,42 +1,69 @@
 #include "entity_manager.h"
+#include "debug_system.h"
 #include "entity.h"
 #include "structs.h"
 #include <SDL3_image/SDL_image.h>
 #include <iostream>
 #include <sstream>
 
-EntityManager::EntityManager() : frameCounter(0), entityPool_(10000) {}
+EntityManager::EntityManager() : frameCounter(0), entityPool_(10000) {
+    DEBUG_LOG("EntityManager", "Constructor called");
+}
 
 EntityManager::~EntityManager() {
+    DEBUG_LOG("EntityManager", "Destructor called");
     destructionQueue_.clear();
 
     for (Texture *texture : textures) {
         if (texture && texture->texture) {
             SDL_DestroyTexture(texture->texture);
         }
+        TRACK_DEALLOCATION("Texture", texture);
         delete texture;
     }
     textures.clear();
+    DEBUG_LOG("EntityManager", "Destructor completed");
 }
 
 void EntityManager::init(int entityCap, int textureCap) {
-    entityPool_ = EntityPool(entityCap);
+    DEBUG_LOG(
+        "EntityManager",
+        "Initializing with entity capacity: " + std::to_string(entityCap) +
+            ", texture capacity: " + std::to_string(textureCap));
 
+    entityPool_ = EntityPool(entityCap);
     textures.reserve(textureCap);
 
-    std::cout << "EntityManager initialized with " << entityCap
-              << " entity capacity and " << textureCap << " texture capacity"
-              << std::endl;
+    INFO_LOG("EntityManager",
+             "EntityManager initialized with " + std::to_string(entityCap) +
+                 " entity capacity and " + std::to_string(textureCap) +
+                 " texture capacity");
 }
 
 EntityID EntityManager::createEntity(OrderedPair position, OrderedPair scaling,
                                      int textureID, int framesInTexture) {
+    DEBUG_LOG("EntityManager",
+              "Creating entity at position (" + std::to_string(position.x) +
+                  ", " + std::to_string(position.y) +
+                  ") with textureID: " + std::to_string(textureID));
+
     EntityID id =
         createEntityHelper(position, scaling, textureID, framesInTexture);
+    if (!id.isValid()) {
+        ERROR_LOG("EntityManager",
+                  "Failed to create entity - invalid ID returned");
+        return INVALID_ENTITY_ID;
+    }
+
     Entity *entity = entityPool_.getEntity(id);
+    VALIDATE_POINTER_RETURN(entity, "EntityManager", INVALID_ENTITY_ID);
+
     entity->initializeVariables();
-    std::cout << "EntityManager: Created entity with ID (index: " << id.index
-              << ", generation: " << id.generation << ")" << std::endl;
+    TRACK_ENTITY_CREATION("Entity", entity);
+
+    INFO_LOG("EntityManager",
+             "Created entity with ID (index: " + std::to_string(id.index) +
+                 ", generation: " + std::to_string(id.generation) + ")");
     return id;
 }
 
@@ -125,36 +152,53 @@ EntityID EntityManager::createScaledEntity(OrderedPair basePosition,
 }
 
 bool EntityManager::destroyEntityImmediate(EntityID id) {
-    if (!id.isValid()) {
-        std::cerr << "EntityManager: Cannot destroy invalid EntityID"
-                  << std::endl;
-        return false;
-    }
+    VALIDATE_ENTITY_ID_RETURN(id, "EntityManager", false);
+
+    DEBUG_LOG("EntityManager",
+              "Destroying entity immediately with ID (index: " +
+                  std::to_string(id.index) +
+                  ", generation: " + std::to_string(id.generation) + ")");
 
     bool success = entityPool_.destroyEntity(id);
     if (success) {
-        std::cout << "EntityManager: Destroyed entity with ID (index: "
-                  << id.index << ", generation: " << id.generation << ")"
-                  << std::endl;
+        INFO_LOG(
+            "EntityManager",
+            "Destroyed entity with ID (index: " + std::to_string(id.index) +
+                ", generation: " + std::to_string(id.generation) + ")");
+    } else {
+        ERROR_LOG("EntityManager",
+                  "Failed to destroy entity with ID (index: " +
+                      std::to_string(id.index) +
+                      ", generation: " + std::to_string(id.generation) + ")");
     }
 
     return success;
 }
 
 void EntityManager::destroyEntity(EntityID id) {
-    if (!id.isValid()) {
-        std::cerr
-            << "EntityManager: Cannot schedule destruction of invalid EntityID"
-            << std::endl;
-        return;
-    }
+    VALIDATE_ENTITY_ID(id, "EntityManager");
 
+    DEBUG_LOG("EntityManager", "Scheduling entity destruction for ID (index: " +
+                                   std::to_string(id.index) + ", generation: " +
+                                   std::to_string(id.generation) + ")");
     destructionQueue_.scheduleDestruction(id);
 }
 
 Entity *EntityManager::getEntity(EntityID id) const {
+    TRACK_MUTEX_LOCK("EntityManager::accessMutex");
     std::lock_guard<std::mutex> lock(accessMutex);
-    return entityPool_.getEntity(id);
+    TRACK_MUTEX_UNLOCK("EntityManager::accessMutex");
+
+    Entity *entity = entityPool_.getEntity(id);
+    if (entity) {
+        TRACK_ENTITY_ACCESS("getEntity", entity);
+    } else {
+        DEBUG_LOG("EntityManager",
+                  "getEntity returned nullptr for ID (index: " +
+                      std::to_string(id.index) +
+                      ", generation: " + std::to_string(id.generation) + ")");
+    }
+    return entity;
 }
 
 bool EntityManager::isValidEntity(EntityID id) const {

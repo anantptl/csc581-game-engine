@@ -31,6 +31,7 @@ add_executable(server
   src/network_manager.cpp
   src/Config.cpp
   src/Timeline.cpp
+  src/debug_system.cpp
   src/Config.h
   src/Timeline.h
   src/structs.h
@@ -39,6 +40,8 @@ add_executable(server
   src/entity_pool.h
   src/destruction_queue.h
   src/network_manager.h
+  src/debug_system.h
+  debug_config.h
 )
 
 # Client executable (with SDL)
@@ -56,6 +59,7 @@ add_executable(client
   src/network_manager.cpp
   src/Config.cpp
   src/Timeline.cpp
+  src/debug_system.cpp
   src/Config.h
   src/Timeline.h
   src/structs.h
@@ -65,8 +69,39 @@ add_executable(client
   src/entity_pool.h
   src/destruction_queue.h
   src/network_manager.h
-        src/JobSystem.cpp
-        src/JobSystem.h
+  src/debug_system.h
+  src/JobSystem.cpp
+  src/JobSystem.h
+  debug_config.h
+)
+
+# Single player executable (with SDL, no networking)
+add_executable(main
+  src/main.cpp
+  src/physics.cpp
+  src/entity.cpp
+  src/entity_manager.cpp
+  src/entity_pool.cpp
+  src/destruction_queue.cpp
+  src/input.cpp
+  src/window_manager.cpp
+  src/Engine.cpp
+  src/Game.cpp
+  src/Config.cpp
+  src/Timeline.cpp
+  src/debug_system.cpp
+  src/Config.h
+  src/Timeline.h
+  src/structs.h
+  src/Engine.h
+  src/IGame.h
+  src/entity_id.h
+  src/entity_pool.h
+  src/destruction_queue.h
+  src/debug_system.h
+  src/JobSystem.cpp
+  src/JobSystem.h
+  debug_config.h
 )
 
 # Link libraries for server (SDL needed for physics/entity code, but no rendering)
@@ -79,10 +114,16 @@ target_include_directories(client PRIVATE ${ZMQ_INCLUDE_DIRS} ${CPPZMQ_INCLUDE_D
 target_link_directories(client PRIVATE ${ZMQ_LIBRARY_DIRS})
 target_link_libraries(client PRIVATE SDL3::SDL3 SDL3_image::SDL3_image ${ZMQ_LIBRARIES})
 
+# Link libraries for single player (SDL only, no networking)
+target_link_libraries(main PRIVATE SDL3::SDL3 SDL3_image::SDL3_image)
+
 target_compile_options(server PRIVATE
         $<$<CONFIG:Debug>:-O0 -g3 -fno-omit-frame-pointer -fno-inline>
 )
 target_compile_options(client PRIVATE
+        $<$<CONFIG:Debug>:-O0 -g3 -fno-omit-frame-pointer -fno-inline>
+)
+target_compile_options(main PRIVATE
         $<$<CONFIG:Debug>:-O0 -g3 -fno-omit-frame-pointer -fno-inline>
 )
 
@@ -91,6 +132,10 @@ target_compile_definitions(server PRIVATE
   $<$<CONFIG:Release>:NDEBUG=1>
 )
 target_compile_definitions(client PRIVATE
+  $<$<CONFIG:Debug>:DEBUG=1>
+  $<$<CONFIG:Release>:NDEBUG=1>
+)
+target_compile_definitions(main PRIVATE
   $<$<CONFIG:Debug>:DEBUG=1>
   $<$<CONFIG:Release>:NDEBUG=1>
 )

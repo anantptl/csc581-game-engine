@@ -1,19 +1,35 @@
 #include "Engine.h"
 #include "Game.h"
+#include "debug_system.h"
 #include <SDL3/SDL.h>
 #include <cstdlib>
 #include <memory>
 
 int main() {
+    // Initialize debug system first
+    DebugSystem::initialize();
+    INFO_LOG("Main", "Starting single-player game");
 
 #if defined(__linux__)
     setenv("SDL_VIDEODRIVER", "x11", 1);
 #endif
 
-    auto game = std::make_unique<TheGame>();
-    Engine engine(std::move(game));
+    try {
+        auto game = std::make_unique<TheGame>();
+        Engine engine(std::move(game));
 
-    engine.run(/*targetFps=*/120.0, /*maxRunSeconds=*/300.0);
+        INFO_LOG("Main",
+                 "Running engine with targetFps=120.0, maxRunSeconds=300.0");
+        int result = engine.run(/*targetFps=*/120.0, /*maxRunSeconds=*/300.0);
 
-    return 0;
+        INFO_LOG("Main",
+                 "Engine finished with result: " + std::to_string(result));
+        return result;
+    } catch (const std::exception &e) {
+        CRITICAL_LOG("Main", "Exception in main: " + std::string(e.what()));
+        return 1;
+    } catch (...) {
+        CRITICAL_LOG("Main", "Unknown exception in main");
+        return 1;
+    }
 }

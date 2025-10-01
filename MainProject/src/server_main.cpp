@@ -1,3 +1,4 @@
+#include "debug_system.h"
 #include "entity.h"
 #include "entity_manager.h"
 #include "network_manager.h"
@@ -206,24 +207,27 @@ class GameServer {
 };
 
 int main() {
-    std::cout << "Starting Game Server..." << std::endl;
-
-    GameServer server;
-    if (!server.initialize()) {
-        std::cerr << "Failed to initialize server" << std::endl;
-        return 1;
-    }
-
-    std::cout << "Server running. Press Ctrl+C to stop." << std::endl;
+    // Initialize debug system first
+    DebugSystem::initialize();
+    INFO_LOG("ServerMain", "Starting game server");
 
     try {
+        GameServer server;
+        if (!server.initialize()) {
+            ERROR_LOG("ServerMain", "Failed to initialize server");
+            return 1;
+        }
+
+        INFO_LOG("ServerMain", "Server running. Press Ctrl+C to stop.");
         server.run();
+        server.stop();
+        INFO_LOG("ServerMain", "Server stopped.");
+        return 0;
     } catch (const std::exception &e) {
-        std::cerr << "Server error: " << e.what() << std::endl;
+        CRITICAL_LOG("ServerMain", "Server error: " + std::string(e.what()));
+        return 1;
+    } catch (...) {
+        CRITICAL_LOG("ServerMain", "Unknown exception in server main");
+        return 1;
     }
-
-    server.stop();
-    std::cout << "Server stopped." << std::endl;
-
-    return 0;
 }
