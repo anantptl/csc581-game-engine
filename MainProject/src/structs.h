@@ -51,6 +51,7 @@ struct Acceleration {
  * @brief For texture management
  */
 struct Texture {
+    int framesInTexture;
     SDL_Texture *texture = nullptr;
     SDL_FRect srcRect;
     SDL_FRect dstRect;

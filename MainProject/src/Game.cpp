@@ -14,9 +14,9 @@ void TheGame::firstWord() {
 
 int TheGame::init() {
     brickTextureID = entityManager.loadTexture(windowManager.getRenderer(),
-                                               "../media/brick.png");
+                                               "../media/brick.png", 1);
     spriteTextureID = entityManager.loadTexture(
-        windowManager.getRenderer(), "../media/darkworld_enemy_nyx_awake.png");
+        windowManager.getRenderer(), "../media/darkworld_enemy_nyx_awake.png", 8);
 
     if (brickTextureID == -1 || spriteTextureID == -1) {
         std::cerr << "Failed to load textures." << std::endl;
@@ -40,7 +40,6 @@ int TheGame::init() {
 
         if (platform) {
             platform->setPhysicsApplied(false);
-            platform->framesInTexture = 1;
             platforms.push_back(platform);
         }
     }
@@ -51,7 +50,6 @@ int TheGame::init() {
     movingPlatform = entityManager.getEntity(movingPlatformID);
     if (movingPlatform) {
         movingPlatform->setPhysicsApplied(false);
-        movingPlatform->framesInTexture = 1;
         movingPlatform->velocity->direction.x = 100.0f; // Move right at 100 px/s
         platforms.push_back(movingPlatform);
     }

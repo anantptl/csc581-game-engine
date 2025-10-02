@@ -54,9 +54,10 @@ class EntityManager {
      * @brief Loads a texture from file and returns its ID
      * @param renderer SDL renderer to use for texture creation
      * @param filePath Path to the texture file
+     * @param framesInTexture
      * @return Texture ID on success, -1 on failure
      */
-    int loadTexture(SDL_Renderer *renderer, const char *filePath);
+    int loadTexture(SDL_Renderer* renderer, const char* filePath, int framesInTexture);
 
     /**
      * @brief Retrieves a texture by its ID

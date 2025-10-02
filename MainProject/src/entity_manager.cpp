@@ -132,10 +132,10 @@ EntityID EntityManager::createEntityHelper(OrderedPair position,
     entity->position->y = position.y;
     entity->scaling->x = scaling.x;
     entity->scaling->y = scaling.y;
-    entity->framesInTexture = framesInTexture;
 
     if (textureID >= 0 && textureID < textures.size()) {
         setEntityTexture(entity, textureID);
+        entity->textureID = textureID;
     } else if (textureID >= 0) {
         std::cerr << "EntityManager: Invalid textureID " << textureID
                   << " (texture count: " << textures.size() << ")" << std::endl;
@@ -226,7 +226,7 @@ std::string EntityManager::getPoolStats() const {
     return stats.str();
 }
 
-int EntityManager::loadTexture(SDL_Renderer *renderer, const char *filePath) {
+int EntityManager::loadTexture(SDL_Renderer *renderer, const char *filePath, int framesInTexture) {
     SDL_Texture *texture = IMG_LoadTexture(renderer, filePath);
     if (!texture) {
         std::cerr << "Failed to load texture " << filePath << ": "
@@ -241,6 +241,7 @@ int EntityManager::loadTexture(SDL_Renderer *renderer, const char *filePath) {
     textureStruct->texture = texture;
     textureStruct->srcRect = {0, 0, width, height};
     textureStruct->dstRect = {0, 0, width, height};
+    textureStruct->framesInTexture = framesInTexture;
 
     TRACK_ALLOCATION("Texture", sizeof(Texture), textureStruct);
     textures.push_back(textureStruct);
@@ -258,9 +259,8 @@ void EntityManager::setEntityTexture(Entity *entity, int textureID) {
     Texture *texture = getTexture(textureID);
     if (texture && entity) {
         entity->texture = texture;
-
         entity->hitbox.w =
-            texture->srcRect.w / entity->framesInTexture * entity->scaling->x;
+            texture->srcRect.w / entity->texture->framesInTexture * entity->scaling->x;
         entity->hitbox.h = texture->srcRect.h * entity->scaling->y;
         entity->hitbox.x = entity->position->x;
         entity->hitbox.y = entity->position->y;
@@ -302,10 +302,10 @@ void EntityManager::updateEntities(float deltaTime) {
         entity->hitbox.x = entity->position->x;
         entity->hitbox.y = entity->position->y;
 
-        if (entity->texture && entity->framesInTexture > 1) {
+        if (entity->texture && entity->texture->framesInTexture > 1) {
             if (frameCounter % ANIMATION_DELAY == 0) {
                 entity->currentFrame =
-                    (entity->currentFrame + 1) % entity->framesInTexture;
+                    (entity->currentFrame + 1) % entity->texture->framesInTexture;
             }
         }
     }
@@ -323,8 +323,8 @@ void EntityManager::renderEntities(SDL_Renderer *renderer) {
             continue;
 
         srcRect = entity->texture->srcRect;
-        if (entity->framesInTexture > 1) {
-            float frameWidth = srcRect.w / entity->framesInTexture;
+        if (entity->texture->framesInTexture > 1) {
+            float frameWidth = srcRect.w / entity->texture->framesInTexture;
             srcRect.x = entity->currentFrame * frameWidth;
             srcRect.w = frameWidth;
         }

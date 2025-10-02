@@ -37,7 +37,8 @@ struct ClientMovement {
  * @brief Structure for entity data to be sent over network
  */
 struct EntityData {
-    EntityID id;
+    EntityID entityid;
+    TextureID textureid;
     OrderedPair position;
     OrderedPair velocity;
     bool isActive;

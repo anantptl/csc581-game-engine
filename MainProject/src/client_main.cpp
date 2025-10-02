@@ -56,7 +56,7 @@ class NetworkedGame : public TheGame {
 
         spriteTextureID_ =
             entityManager.loadTexture(windowManager.getRenderer(),
-                                      "../media/darkworld_enemy_nyx_awake.png");
+                                      "../media/darkworld_enemy_nyx_awake.png", 8);
 
         return 0;
     }
@@ -107,22 +107,22 @@ class NetworkedGame : public TheGame {
         lastStateUpdate_ = state.timestamp;
 
         for (const EntityData &entityData : state.entities) {
-            Entity *localEntity = entityManager.getEntity(entityData.id);
+            Entity *localEntity = entityManager.getEntity(entityData.entityid);
 
             if (!localEntity) {
                 localEntity = createLocalEntity(entityData);
                 if (!localEntity) {
                     std::cerr << "Failed to create local entity for ID: "
-                              << entityData.id.index << std::endl;
+                              << entityData.entityid.index << std::endl;
                     continue;
                 }
             }
 
             if (entityData.clientId == clientId_) {
                 if (!myEntityId_.isValid()) {
-                    myEntityId_ = entityData.id;
+                    myEntityId_ = entityData.entityid;
                     std::cout
-                        << "Assigned my entity ID: " << entityData.id.index
+                        << "Assigned my entity ID: " << entityData.entityid.index
                         << std::endl;
                 }
                 localEntity->velocity->direction.x = entityData.velocity.x;
@@ -152,7 +152,7 @@ class NetworkedGame : public TheGame {
             entity->velocity->direction.y = entityData.velocity.y;
 
             std::cout << "Created local entity for server entity ID: "
-                      << entityData.id.index << std::endl;
+                      << entityData.entityid.index << std::endl;
         }
 
         return entity;

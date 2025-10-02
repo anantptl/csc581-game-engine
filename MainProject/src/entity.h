@@ -37,12 +37,12 @@ public:
 
     /** @brief Pointer to the texture used for rendering this entity */
     Texture* texture;
+
+    /** @brief stores index of texture in the texture list - this should be syncronized between server and all clients */
+    int textureID;
     
     /** @brief Current frame index for sprite sheet animation (0-based) */
     int currentFrame;
-    
-    /** @brief Total number of frames in the sprite sheet texture */
-    int framesInTexture;
 
     /** @brief Collision detection rectangle used by SDL rendering and physics */
     SDL_FRect hitbox;

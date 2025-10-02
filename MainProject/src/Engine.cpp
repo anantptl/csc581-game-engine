@@ -215,7 +215,7 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
                      * @brief Frames in texture
                      */
                     std::cout << "Entity Frames in Texture: "
-                              << entity->framesInTexture << "\n";
+                              << entity->texture->framesInTexture << "\n";
                 }
             }
             /**
