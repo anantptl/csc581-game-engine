@@ -7,6 +7,9 @@
 #include <chrono>
 #include <iostream>
 #include <thread>
+#include "Config.h"
+#include "JobSystem.h"
+#include "window_manager.h"
 
 class GameServer {
   public:
@@ -19,21 +22,21 @@ class GameServer {
     }
 
     bool initialize() {
-        int reqPort = 5555;
+        int pullPort = 5555;
         int pubPort = 5556;
 
-        if (!networkManager_.initializeServer(reqPort, pubPort)) {
+        if (!networkManager_.initializeServer(pullPort, pubPort)) {
             std::cerr << "Failed to initialize network manager on ports "
-                      << reqPort << "/" << pubPort << std::endl;
+                      << pullPort << "/" << pubPort << std::endl;
             std::cerr << "Trying alternative ports..." << std::endl;
 
-            reqPort = 5557;
+            pullPort = 5557;
             pubPort = 5558;
 
-            if (!networkManager_.initializeServer(reqPort, pubPort)) {
+            if (!networkManager_.initializeServer(pullPort, pubPort)) {
                 std::cerr << "Failed to initialize network manager on "
                              "alternative ports "
-                          << reqPort << "/" << pubPort << std::endl;
+                          << pullPort << "/" << pubPort << std::endl;
                 std::cerr << "Please check if another server is running or try "
                              "different ports"
                           << std::endl;
@@ -54,8 +57,6 @@ class GameServer {
     }
 
     void run() {
-        networkManager_.runServer();
-
         auto lastUpdate = std::chrono::steady_clock::now();
 
         while (running_) {
@@ -63,9 +64,11 @@ class GameServer {
             float dt = std::chrono::duration<float>(now - lastUpdate).count();
             dt = std::min(dt, 0.25f);
 
+            networkManager_.serverPollIncoming(/*maxMessages=*/256);
+
             updateGame(dt);
 
-            broadcastGameState();
+            networkManager_.broadcastStateUpdate();
 
             lastUpdate = now;
             std::this_thread::sleep_for(std::chrono::milliseconds(16));
@@ -74,7 +77,6 @@ class GameServer {
 
     void stop() {
         running_ = false;
-        networkManager_.stopServer();
     }
 
   private:
@@ -82,7 +84,7 @@ class GameServer {
     std::atomic<bool> running_;
 
     EntityID movingPlatformID_;
-    Entity *movingPlatform_;
+    Entity *movingPlatform_ = nullptr;
     bool moveRight_ = true;
     const int leftLimit_ = 400;
     const int rightLimit_ = 1200;
@@ -100,7 +102,7 @@ class GameServer {
             Entity *platform = entityManager.getEntity(platformID);
             if (platform) {
                 platform->setPhysicsApplied(false);
-                platform->framesInTexture = 1;
+                platform->textureID=1;
 
                 EntityData entityData = {
                     EntityID(platformID.index, platformID.generation),
@@ -120,7 +122,7 @@ class GameServer {
         movingPlatform_ = entityManager.getEntity(movingPlatformID_);
         if (movingPlatform_) {
             movingPlatform_->setPhysicsApplied(false);
-            movingPlatform_->framesInTexture = 1;
+            movingPlatform_->textureID = 1;
             movingPlatform_->velocity->direction.x = 100.0f;
 
             EntityData entityData = {
@@ -208,7 +210,7 @@ class GameServer {
                 std::chrono::system_clock::now().time_since_epoch())
                 .count();
 
-        networkManager_.broadcastStateUpdate(state);
+        networkManager_.broadcastStateUpdate();
     }
 };
 
@@ -243,3 +245,8 @@ int main() {
         return 1;
     }
 }
+
+inline EntityManager &entityManager = EntityManager::getInstance();
+inline WindowManager &windowManager = WindowManager::getInstance();
+inline JobSystem &jobSystem = JobSystem::getInstance();
+inline Config &config = Config::getInstance();

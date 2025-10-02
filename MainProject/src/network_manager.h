@@ -10,6 +10,8 @@
 #include <vector>
 #include <zmq.hpp>
 
+#include "network_protocol.h"
+
 /**
  * @enum MessageType
  * @brief Message types for client-server communication
@@ -38,11 +40,11 @@ struct ClientMovement {
  */
 struct EntityData {
     EntityID entityid;
-    TextureID textureid;
     OrderedPair position;
     OrderedPair velocity;
     bool isActive;
     int clientId; /**< -1 for server-controlled entities */
+    int textureid;
 };
 
 /**
@@ -79,6 +81,8 @@ class NetworkManager {
      */
     bool initializeServer(int reqPort = 5555, int pubPort = 5556);
 
+    void serverPollIncoming(uint32_t maxMessages);
+
     /**
      * @brief Starts the server main loop
      */
@@ -97,14 +101,14 @@ class NetworkManager {
     /**
      * @brief Initializes the client connection to server
      * @param serverAddress Server address to connect to (default: "localhost")
-     * @param reqPort Request port for client-server communication (default:
+     * @param pushPort Request port for client-server communication (default:
      * 5555)
      * @param subPort Subscribe port for receiving server broadcasts (default:
      * 5556)
      * @return True if initialization successful, false otherwise
      */
     bool initializeClient(const std::string &serverAddress = "localhost",
-                          int reqPort = 5555, int subPort = 5556);
+                          int pushPort = 5555, int subPort = 5556, int clientId = -1);
 
     /**
      * @brief Starts the client main loop
@@ -155,9 +159,8 @@ class NetworkManager {
      */
     /**
      * @brief Broadcasts state update to all connected clients
-     * @param state ServerState containing current game state
      */
-    void broadcastStateUpdate(const ServerState &state);
+    void broadcastStateUpdate();
 
     /**
      * @brief Receives movement data from a client
@@ -241,13 +244,22 @@ class NetworkManager {
     void destroyEntityOnServer(EntityID id);
     /** @} */
 
+    // Send owned-entity snapshots this frame/tick
+    void queueMoveBatch(const std::vector<NetEntitySnapshot>& batch);
+
+    // Request spawn of an entity owned by this client (server will list and rebroadcast it)
+    void queueCreate(const NetCreate& create);
+
+    // Request destruction of an entity
+    void queueDestroy(const NetDestroy& destroy);
+
   private:
     /** @brief ZeroMQ context for network communication */
     zmq::context_t context_;
-    /** @brief Request socket for client-server communication */
-    zmq::socket_t *reqSocket_;
-    /** @brief Reply socket for server responses */
-    zmq::socket_t *repSocket_;
+
+    zmq::socket_t *pullSocket_;
+
+    zmq::socket_t *pushSocket_;
     /** @brief Publish socket for server broadcasts */
     zmq::socket_t *pubSocket_;
     /** @brief Subscribe socket for receiving broadcasts */
@@ -255,8 +267,10 @@ class NetworkManager {
 
     /** @brief Server address for client connections */
     std::string serverAddress_;
+
+    int pullPort_;
     /** @brief Request port number */
-    int reqPort_;
+    int pushPort_;
     /** @brief Publish port number */
     int pubPort_;
     /** @brief Subscribe port number */
@@ -276,20 +290,24 @@ class NetworkManager {
     /** @brief Map of client ID to their entity ID */
     std::map<int, EntityID> clientToEntityMap_;
 
-    /** @brief Mutex for thread-safe access to server data structures */
-    mutable std::mutex serverDataMutex_;
+    // ----- Client thread & outbound queue -----
+    struct OutMsg {
+        MsgHeader header;              // wire header
+        std::vector<uint8_t> blob;     // payload bytes (array of POD items)
+    };
 
-    /** @brief Mutex for thread-safe access to client data structures */
-    mutable std::mutex clientDataMutex_;
-
-    /** @brief Queue for pending movement messages */
-    std::queue<ClientMovement> movementQueue_;
-
-    /** @brief Thread for server main loop */
-    std::thread serverThread_;
-    /** @brief Thread for client main loop */
     std::thread clientThread_;
+    std::mutex outqMutex_;
+    std::queue<OutMsg> outQueue_;
 
+    // ----- STATE cache (latest snapshot) -----
+    mutable std::mutex serverDataMutex_;
+    std::mutex stateMutex_;
+    uint64_t lastStateTsMs_ = 0;
+    std::vector<StateEntity> lastState_;   // raw broadcast payload (server->clients)
+
+    // Scratch buffer used by server when building broadcast
+    std::vector<StateEntity> scratchState_;
     /**
      * @name Helper Methods
      * @{
@@ -305,38 +323,14 @@ class NetworkManager {
     void clientLoop();
 
     /**
-     * @brief Serializes ClientMovement data to string
-     * @param movement ClientMovement data to serialize
-     * @return Serialized string representation
-     */
-    std::string serializeMovement(const ClientMovement &movement);
-
-    /**
-     * @brief Serializes ServerState data to string
-     * @param state ServerState data to serialize
-     * @return Serialized string representation
-     */
-    std::string serializeState(const ServerState &state);
-
-    /**
-     * @brief Deserializes string data to ClientMovement
-     * @param data Serialized string data
-     * @param movement Reference to ClientMovement to populate
-     * @return True if deserialization successful, false otherwise
-     */
-    bool deserializeMovement(const std::string &data, ClientMovement &movement);
-
-    /**
-     * @brief Deserializes string data to ServerState
-     * @param data Serialized string data
-     * @param state Reference to ServerState to populate
-     * @return True if deserialization successful, false otherwise
-     */
-    bool deserializeState(const std::string &data, ServerState &state);
-
-    /**
      * @brief Processes the movement queue for client
      */
     void processMovementQueue();
     /** @} */
+
+    void handleMessage(const MsgHeader& hdr, const uint8_t* payload, size_t payloadLen);
+    void handleMoveBatch(int clientId, const uint8_t *payload, int count);
+    void handleCreate(int clientId, const uint8_t *payload, int count);
+    void handleDestroy(int clientId, const uint8_t *payload, int count);
+    void handleDeltaBatch(int, const uint8_t *payload, int);
 };

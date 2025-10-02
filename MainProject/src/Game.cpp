@@ -3,6 +3,7 @@
 #include <ctime>
 #include <iostream>
 #include <chrono>
+#include "JobSystem.h"
 
 void TheGame::firstWord() {
     config.setGravityWeight(500); // pixels per second squared

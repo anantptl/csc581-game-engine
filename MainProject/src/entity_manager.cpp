@@ -43,14 +43,14 @@ void EntityManager::init(int entityCap, int textureCap) {
 }
 
 EntityID EntityManager::createEntity(OrderedPair position, OrderedPair scaling,
-                                     int textureID, int framesInTexture) {
+                                     int textureID, int clientId) {
     DEBUG_LOG("EntityManager",
               "Creating entity at position (" + std::to_string(position.x) +
                   ", " + std::to_string(position.y) +
                   ") with textureID: " + std::to_string(textureID));
 
     EntityID id =
-        createEntityHelper(position, scaling, textureID, framesInTexture);
+        createEntityHelper(position, scaling, textureID);
     if (!id.isValid()) {
         ERROR_LOG("EntityManager",
                   "Failed to create entity - invalid ID returned");
@@ -66,16 +66,17 @@ EntityID EntityManager::createEntity(OrderedPair position, OrderedPair scaling,
     INFO_LOG("EntityManager",
              "Created entity with ID (index: " + std::to_string(id.index) +
                  ", generation: " + std::to_string(id.generation) + ")");
+    entity->ownerClientId = clientId;
     return id;
 }
 
 EntityID EntityManager::createEntity(ShapeType shapeType, OrderedPair position,
                                      OrderedPair scaling, int textureID,
-                                     int framesInTexture, float mass,
+                                     float mass,
                                      float rotation,
                                      std::vector<SDL_FPoint> points) {
     EntityID id =
-        createEntityHelper(position, scaling, textureID, framesInTexture);
+        createEntityHelper(position, scaling, textureID);
     Entity *entity = entityPool_.getEntity(id);
     entity->initializeVariables();
     std::cout << "EntityManager: Created entity with ID (index: " << id.index
@@ -85,10 +86,10 @@ EntityID EntityManager::createEntity(ShapeType shapeType, OrderedPair position,
 
 EntityID EntityManager::createEntity(ShapeType shapeType, OrderedPair position,
                                      OrderedPair scaling, int textureID,
-                                     int framesInTexture, float mass,
+                                     float mass,
                                      float rotation, float radius) {
     EntityID id =
-        createEntityHelper(position, scaling, textureID, framesInTexture);
+        createEntityHelper(position, scaling, textureID);
     Entity *entity = entityPool_.getEntity(id);
     entity->initializeVariables();
     std::cout << "EntityManager: Created entity with ID (index: " << id.index
@@ -97,12 +98,11 @@ EntityID EntityManager::createEntity(ShapeType shapeType, OrderedPair position,
 }
 
 EntityID EntityManager::createEntity(ShapeType shapeType, OrderedPair position,
-                                     OrderedPair scaling, int textureID,
-                                     int framesInTexture, float mass,
+                                     OrderedPair scaling, int textureID, float mass,
                                      float rotation, float width,
                                      float height) {
     EntityID id =
-        createEntityHelper(position, scaling, textureID, framesInTexture);
+        createEntityHelper(position, scaling, textureID);
     Entity *entity = entityPool_.getEntity(id);
     entity->initializeVariables();
     std::cout << "EntityManager: Created entity with ID (index: " << id.index
@@ -110,8 +110,7 @@ EntityID EntityManager::createEntity(ShapeType shapeType, OrderedPair position,
     return id;
 }
 EntityID EntityManager::createEntityHelper(OrderedPair position,
-                                           OrderedPair scaling, int textureID,
-                                           int framesInTexture) {
+                                           OrderedPair scaling, int textureID) {
     EntityID id = entityPool_.createEntity();
     if (!id.isValid()) {
         std::cerr << "EntityManager: Failed to create entity in pool"
@@ -187,13 +186,13 @@ void EntityManager::destroyEntity(EntityID id) {
 }
 
 Entity *EntityManager::getEntity(EntityID id) const {
-    TRACK_MUTEX_LOCK("EntityManager::accessMutex");
+    //TRACK_MUTEX_LOCK("EntityManager::accessMutex");
     std::lock_guard<std::mutex> lock(accessMutex);
-    TRACK_MUTEX_UNLOCK("EntityManager::accessMutex");
+    //TRACK_MUTEX_UNLOCK("EntityManager::accessMutex");
 
     Entity *entity = entityPool_.getEntity(id);
     if (entity) {
-        TRACK_ENTITY_ACCESS("getEntity", entity);
+        //TRACK_ENTITY_ACCESS("getEntity", entity);
     } else {
         DEBUG_LOG("EntityManager",
                   "getEntity returned nullptr for ID (index: " +

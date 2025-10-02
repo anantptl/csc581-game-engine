@@ -13,9 +13,6 @@ class NetworkedGame : public TheGame {
 
     ~NetworkedGame() {
         DEBUG_LOG("NetworkedGame", "Destructor called");
-        if (clientId_ != -1) {
-            networkManager_.disconnectClient();
-        }
         // Ensure network manager cleanup happens first
         networkManager_.stopClient();
         DEBUG_LOG("NetworkedGame", "Destructor completed");
@@ -37,7 +34,8 @@ class NetworkedGame : public TheGame {
             }
         }
 
-        clientId_ = networkManager_.registerClient();
+        clientId_ = rand(); // or passed from command line / config
+        networkManager_.initializeClient("localhost", 5555, 5556, clientId_);
         if (clientId_ == -1) {
             std::cerr << "Failed to register with server" << std::endl;
             return;
@@ -70,18 +68,33 @@ class NetworkedGame : public TheGame {
             if (myEntity) {
                 OrderedPair spawnPos = {myEntity->position->x,
                                         myEntity->position->y - 100.0f};
-                networkManager_.createEntityOnServer(spawnPos, {1.0f, 1.0f},
-                                                     spriteTextureID_, 8);
+                NetCreate create{};
+                create.clientId = clientId_;
+                create.posX     = spawnPos.x;
+                create.posY     = spawnPos.y;
+                create.scaleX   = 1.0f;
+                create.scaleY   = 1.0f;
+                create.textureId = spriteTextureID_;
+
+                networkManager_.queueCreate(create);
+
             }
         }
 
         if (clientId_ != -1 && myEntityId_.isValid()) {
             Entity *catEntity = entityManager.getEntity(myEntityId_);
             if (catEntity) {
-                networkManager_.sendMovement(catEntity->position->x,
-                                             catEntity->position->y,
-                                             catEntity->velocity->direction.x,
-                                             catEntity->velocity->direction.y);
+                NetEntitySnapshot snap{};
+                snap.clientId = clientId_;
+                snap.id = myEntityId_;
+                snap.posX     = catEntity->position->x;
+                snap.posY     = catEntity->position->y;
+                snap.velX     = catEntity->velocity->direction.x;
+                snap.velY     = catEntity->velocity->direction.y;
+
+                std::vector<NetEntitySnapshot> batch{snap};
+                networkManager_.queueMoveBatch(batch);
+
             }
         }
 

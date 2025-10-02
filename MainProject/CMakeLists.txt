@@ -41,6 +41,9 @@ add_executable(server
   src/destruction_queue.h
   src/network_manager.h
   src/debug_system.h
+  src/JobSystem.cpp
+  src/JobSystem.h
+  src/window_manager.cpp
   debug_config.h
 )
 
@@ -73,6 +76,8 @@ add_executable(client
   src/JobSystem.cpp
   src/JobSystem.h
   debug_config.h
+  src/window_manager.cpp
+  src/network_protocol.h
 )
 
 # Single player executable (with SDL, no networking)

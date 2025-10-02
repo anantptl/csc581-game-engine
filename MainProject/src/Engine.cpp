@@ -203,19 +203,19 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
             for (EntityID entityID : activeEntities) {
                 Entity *entity = entityManager.getEntity(entityID);
                 if (entity) {
-                    std::cout << "Entity Position: (" << entity->position->x
-                              << ", " << entity->position->y << ")\n";
+                    //std::cout << "Entity Position: (" << entity->position->x
+                              //<< ", " << entity->position->y << ")\n";
                     /**
                      * @brief FRects
                      */
-                    std::cout << "Entity Hitbox: (" << entity->hitbox.x << ", "
-                              << entity->hitbox.y << ", " << entity->hitbox.w
-                              << ", " << entity->hitbox.h << ")\n";
+                    //std::cout << "Entity Hitbox: (" << entity->hitbox.x << ", "
+                              //<< entity->hitbox.y << ", " << entity->hitbox.w
+                              //<< ", " << entity->hitbox.h << ")\n";
                     /**
                      * @brief Frames in texture
                      */
-                    std::cout << "Entity Frames in Texture: "
-                              << entity->texture->framesInTexture << "\n";
+                    //std::cout << "Entity Frames in Texture: "
+                              //<< entity->texture->framesInTexture << "\n";
                 }
             }
             /**
@@ -224,9 +224,9 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
             if (activeEntities.size() > 1) {
                 Entity *entity = entityManager.getEntity(activeEntities[1]);
                 if (entity) {
-                    std::cout << "Entity Velocity: ("
-                              << entity->velocity->direction.x << ", "
-                              << entity->velocity->direction.y << ")\n";
+                    //std::cout << "Entity Velocity: ("
+                              //<< entity->velocity->direction.x << ", "
+                              //<< entity->velocity->direction.y << ")\n";
                 }
             }
             frames = 0;

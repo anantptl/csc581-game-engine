@@ -30,6 +30,8 @@ public:
      */
     ~Entity();
 
+    int ownerClientId = -1;
+
     /** enum used to define what shape behaviors will be used to calculate collision
      *
      */
