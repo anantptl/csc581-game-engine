@@ -96,12 +96,15 @@ bool NetworkManager::initializeServer(int pullPort, int pubPort) {
         isServer_ = true;
 
         pullSocket_ = new zmq::socket_t(context_, zmq::socket_type::pull);
+        pullSocket_->set(zmq::sockopt::linger, 0);
         TRACK_ALLOCATION("zmq::socket_t", sizeof(zmq::socket_t), pullSocket_);
         pullSocket_->bind("tcp://*:" + std::to_string(pullPort_));
 
         pubSocket_ = new zmq::socket_t(context_, zmq::socket_type::pub);
+        pubSocket_->set(zmq::sockopt::linger, 0);
         TRACK_ALLOCATION("zmq::socket_t", sizeof(zmq::socket_t), pubSocket_);
         pubSocket_->bind("tcp://*:" + std::to_string(pubPort_));
+
 
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
 
@@ -183,7 +186,7 @@ void NetworkManager::handleCreate(int clientId,
         const NetCreate* c = reinterpret_cast<const NetCreate*>(payload) + i;
 
         EntityID entityId = entityManager.createEntity(
-            {c->posX, c->posX}, {c->scaleX, c->scaleY}, c->textureId,
+            {c->posX, c->posY}, {c->scaleX, c->scaleY}, c->textureId,
             clientId   // NEW: mark ownership
         );
 
@@ -253,7 +256,8 @@ void NetworkManager::broadcastStateUpdate() {
             se.id = {id.index, id.generation};
             se.posX = e->position->x;   se.posY = e->position->y;
             se.velX = e->velocity->direction.x; se.velY = e->velocity->direction.y;
-            se.ownerClientId = /* e->ownerClientId ? */ -1; // fill if you add ownership
+            se.ownerClientId = e->ownerClientId;
+            se.isActive = e->isActive;
             out[k++] = se;
         }
     }
@@ -276,14 +280,18 @@ bool NetworkManager::initializeClient(const std::string &serverAddress,
         clientId_ = clientId;
 
         pushSocket_ = new zmq::socket_t(context_, zmq::socket_type::push);
+        pushSocket_->set(zmq::sockopt::linger, 0);
         TRACK_ALLOCATION("zmq::socket_t", sizeof(zmq::socket_t), pushSocket_);
         pushSocket_->connect("tcp://" + serverAddress_ + ":" + std::to_string(pushPort));
 
         subSocket_ = new zmq::socket_t(context_, zmq::socket_type::sub);
+        subSocket_->set(zmq::sockopt::linger, 0);
         TRACK_ALLOCATION("zmq::socket_t", sizeof(zmq::socket_t), subSocket_);
-        subSocket_->connect("tcp://" + serverAddress_ + ":" +
-                            std::to_string(subPort_));
+        subSocket_->connect("tcp://" + serverAddress_ + ":" + std::to_string(subPort_));
         subSocket_->set(zmq::sockopt::subscribe, "STATE");
+        subSocket_->set(zmq::sockopt::conflate, 1);
+        subSocket_->set(zmq::sockopt::rcvhwm, 1);
+
 
         isConnected_ = true;
         INFO_LOG("NetworkManager",
@@ -327,50 +335,33 @@ void NetworkManager::clientLoop() {
       }
     }
 
-    // poll for STATE (SUB)
-    zmq::message_t topic;
-    if (subSocket_->recv(topic, zmq::recv_flags::dontwait)) {
-      if (std::string_view((char*)topic.data(), topic.size()) == "STATE") {
-        zmq::message_t payload;
-        if (subSocket_->recv(payload, zmq::recv_flags::none)) {
-          // parse & cache (converted to your ServerState form)
-          if (payload.size() >= sizeof(StateHeader)) {
-            const auto* sh = reinterpret_cast<const StateHeader*>(payload.data());
-            const size_t want = sizeof(StateHeader) + sizeof(StateEntity) * sh->entityCount;
-            if (payload.size() >= want) {
-              const auto* arr = reinterpret_cast<const StateEntity*>(
-                static_cast<const uint8_t*>(payload.data()) + sizeof(StateHeader));
-              // Convert to your existing ServerState { vector<EntityData> }
-              ServerState ss; ss.timestamp = sh->timestampMs; ss.entities.reserve(sh->entityCount);
-              for (uint32_t i=0;i<sh->entityCount;++i) {
-                EntityData ed{};
-                ed.entityid.index = arr[i].id.index; ed.entityid.generation = arr[i].id.generation;
-                ed.position = {arr[i].posX, arr[i].posY};
-                ed.velocity = {arr[i].velX, arr[i].velY};
-                ed.isActive = arr[i].isActive != 0;
-                ed.clientId = arr[i].ownerClientId;
-                ed.textureid = -1; // fill if needed
-                ss.entities.push_back(ed);
+      // poll for STATE (SUB)
+      zmq::message_t topic;
+      if (subSocket_->recv(topic, zmq::recv_flags::dontwait)) {
+          if (std::string_view((char*)topic.data(), topic.size()) == "STATE") {
+              zmq::message_t payload;
+              if (subSocket_->recv(payload, zmq::recv_flags::none)) {
+                  if (payload.size() >= sizeof(StateHeader)) {
+                      const auto* sh = reinterpret_cast<const StateHeader*>(payload.data());
+                      const size_t want = sizeof(StateHeader) + sizeof(StateEntity) * sh->entityCount;
+                      if (payload.size() >= want) {
+                          const auto* arr = reinterpret_cast<const StateEntity*>(
+                              static_cast<const uint8_t*>(payload.data()) + sizeof(StateHeader));
+
+                          // 🔒 Cache the raw StateEntity array + timestamp
+                          {
+                              std::scoped_lock lk(stateMutex_);
+                              lastStateTsMs_ = sh->timestampMs;
+                              lastState_.assign(arr, arr + sh->entityCount); // <- the missing piece
+                          }
+                      }
+                  }
               }
-              // store for tryReceive / receiveStateUpdate
-              std::scoped_lock lk(stateMutex_);
-              lastStateTsMs_ = ss.timestamp;
-              lastState_.clear();
-              // Keep a parallel store as EntityData or convert on demand.
-              // Here, to preserve your API, we can cache as StateEntity and convert in receiveStateUpdate().
-              // For simplicity, let's keep a separate cache of EntityData:
-              // (Option A) keep lastState_ as StateEntity vector; (Option B) also cache a ServerState.
-              // We'll implement receiveStateUpdate to construct ServerState from lastState_ if needed.
-              // To keep it simple, let's stash EntityData now:
-              // We'll use an alternate member not shown here, or reconstruct in receiveStateUpdate().
-            }
+          } else {
+              // Drain any stray extra frames quickly
+              zmq::message_t junk; while (subSocket_->recv(junk, zmq::recv_flags::dontwait)) {}
           }
-        }
-      } else {
-        // drain any extra frames
-        zmq::message_t junk; while (subSocket_->recv(junk, zmq::recv_flags::dontwait)) {}
       }
-    }
 
     std::this_thread::sleep_for(std::chrono::milliseconds(1));
   }
@@ -431,41 +422,27 @@ void NetworkManager::queueDestroy(const NetDestroy& d) {
 
 
 bool NetworkManager::receiveStateUpdate(ServerState& out) {
-    // pull one STATE if available (non-blocking), else return false
-    // If you want it purely from the thread cache, expose tryReceiveState(...)
-    std::vector<StateEntity> tmp; uint64_t ts = 0;
-    // simplest: reuse pollStateNonBlocking logic here and convert once.
-    zmq::message_t topic;
-    if (!subSocket_) return false;
-    auto got = subSocket_->recv(topic, zmq::recv_flags::dontwait);
-    if (!got.has_value()) return false;
-    if (std::string_view((char*)topic.data(), topic.size()) != "STATE") return false;
+    std::scoped_lock lk(stateMutex_);
+    if (lastState_.empty()) return false;
 
-    zmq::message_t payload;
-    if (!subSocket_->recv(payload, zmq::recv_flags::none).has_value()) return false;
-    if (payload.size() < sizeof(StateHeader)) return false;
+    out.timestamp = lastStateTsMs_;
+    out.entities.clear();
+    out.entities.reserve(lastState_.size());
 
-    const auto* sh = reinterpret_cast<const StateHeader*>(payload.data());
-    const size_t want = sizeof(StateHeader) + sizeof(StateEntity) * sh->entityCount;
-    if (payload.size() < want) return false;
-
-    const auto* arr = reinterpret_cast<const StateEntity*>(
-      static_cast<const uint8_t*>(payload.data()) + sizeof(StateHeader));
-
-    out.timestamp = sh->timestampMs;
-    out.entities.clear(); out.entities.reserve(sh->entityCount);
-    for (uint32_t i=0;i<sh->entityCount;++i) {
+    for (const StateEntity& se : lastState_) {
         EntityData ed{};
-        ed.entityid.index = arr[i].id.index; ed.entityid.generation = arr[i].id.generation;
-        ed.position = {arr[i].posX, arr[i].posY};
-        ed.velocity = {arr[i].velX, arr[i].velY};
-        ed.isActive = arr[i].isActive != 0;
-        ed.clientId = arr[i].ownerClientId;
-        ed.textureid = -1;
+        ed.entityid.index     = se.id.index;
+        ed.entityid.generation= se.id.generation;
+        ed.position           = { se.posX, se.posY };
+        ed.velocity           = { se.velX, se.velY };
+        ed.isActive           = (se.isActive != 0);
+        ed.clientId           = se.ownerClientId;
+        ed.textureid          = -1; // TODO: fill if you add textureId to StateEntity
         out.entities.push_back(ed);
     }
     return true;
 }
+
 
 
 void NetworkManager::addEntity(const EntityData &entity) {

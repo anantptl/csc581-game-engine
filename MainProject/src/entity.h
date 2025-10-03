@@ -32,6 +32,8 @@ public:
 
     int ownerClientId = -1;
 
+    bool isActive = true;
+
     /** enum used to define what shape behaviors will be used to calculate collision
      *
      */
