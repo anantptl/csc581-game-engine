@@ -59,8 +59,23 @@ class NetworkedGame : public TheGame {
         return 0;
     }
 
+    bool requestedInitialCreate_ = false;
+    OrderedPair initialSpawn_ = { 300.0f, 100.0f }; // pick a sensible start
+
     void update(float dtSeconds) override {
         TheGame::update(dtSeconds);
+
+        if (!requestedInitialCreate_) {
+            requestedInitialCreate_ = true;
+            NetCreate c{};
+            c.clientId  = clientId_;
+            c.posX      = initialSpawn_.x;
+            c.posY      = initialSpawn_.y;
+            c.scaleX    = 1.0f;
+            c.scaleY    = 1.0f;
+            c.textureId = spriteTextureID_;
+            networkManager_.queueCreate(c);
+        }
 
         inputHandler inputManager;
         if (inputManager.keyPressed(SPAWN) && myEntityId_.isValid()) {
@@ -151,7 +166,9 @@ class NetworkedGame : public TheGame {
 
     Entity *createLocalEntity(const EntityData &entityData) {
         EntityID localId = entityManager.createEntity(
-            entityData.position, {1.0f, 1.0f}, spriteTextureID_, 8);
+            entityData.position, {1.0f,1.0f},
+            entityData.textureid >= 0 ? entityData.textureid : spriteTextureID_, 8);
+
 
         Entity *entity = entityManager.getEntity(localId);
         if (entity) {

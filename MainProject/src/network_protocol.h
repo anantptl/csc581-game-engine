@@ -53,6 +53,7 @@ struct StateEntity {
     float velX, velY;
     int32_t ownerClientId;   // -1 = server-owned
     uint8_t isActive;        // 0/1
+    int32_t textureId;
 };
 
 #pragma pack(pop)

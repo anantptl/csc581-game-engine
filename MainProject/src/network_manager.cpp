@@ -258,6 +258,7 @@ void NetworkManager::broadcastStateUpdate() {
             se.velX = e->velocity->direction.x; se.velY = e->velocity->direction.y;
             se.ownerClientId = e->ownerClientId;
             se.isActive = e->isActive;
+            se.textureId = e->textureID;
             out[k++] = se;
         }
     }
@@ -352,7 +353,8 @@ void NetworkManager::clientLoop() {
                           {
                               std::scoped_lock lk(stateMutex_);
                               lastStateTsMs_ = sh->timestampMs;
-                              lastState_.assign(arr, arr + sh->entityCount); // <- the missing piece
+                              lastState_.assign(arr, arr + sh->entityCount); // <- actually writes the cache
+
                           }
                       }
                   }
@@ -420,30 +422,25 @@ void NetworkManager::queueDestroy(const NetDestroy& d) {
     std::scoped_lock lk(outqMutex_); outQueue_.push(std::move(m));
 }
 
-
 bool NetworkManager::receiveStateUpdate(ServerState& out) {
     std::scoped_lock lk(stateMutex_);
     if (lastState_.empty()) return false;
-
     out.timestamp = lastStateTsMs_;
     out.entities.clear();
     out.entities.reserve(lastState_.size());
-
     for (const StateEntity& se : lastState_) {
         EntityData ed{};
-        ed.entityid.index     = se.id.index;
-        ed.entityid.generation= se.id.generation;
-        ed.position           = { se.posX, se.posY };
-        ed.velocity           = { se.velX, se.velY };
-        ed.isActive           = (se.isActive != 0);
-        ed.clientId           = se.ownerClientId;
-        ed.textureid          = -1; // TODO: fill if you add textureId to StateEntity
+        ed.entityid.index      = se.id.index;
+        ed.entityid.generation = se.id.generation;
+        ed.position            = { se.posX, se.posY };
+        ed.velocity            = { se.velX, se.velY };
+        ed.isActive            = (se.isActive != 0);
+        ed.clientId            = se.ownerClientId;
+        ed.textureid           = se.textureId;
         out.entities.push_back(ed);
     }
     return true;
 }
-
-
 
 void NetworkManager::addEntity(const EntityData &entity) {
     if (!isServer_)
