@@ -82,6 +82,8 @@ add_executable(client
   src/network_protocol.h
         src/network_protocol.h
         src/network_protocol.h
+        src/NetworkedGame.cpp
+        src/NetworkedGame.h
 )
 
 # Single player executable (with SDL, no networking)
@@ -148,3 +150,23 @@ target_compile_definitions(main PRIVATE
   $<$<CONFIG:Debug>:DEBUG=1>
   $<$<CONFIG:Release>:NDEBUG=1>
 )
+
+# ThreadSanitizer / AddressSanitizer setup
+option(ENABLE_SANITIZERS "Enable runtime sanitizers (TSan, ASan)" ON)
+
+if(ENABLE_SANITIZERS AND CMAKE_BUILD_TYPE STREQUAL "Debug")
+  message(STATUS "Building with ThreadSanitizer enabled")
+
+  # Define the flags as a CMake list, not one string
+  set(SANITIZER_FLAGS
+          -fsanitize=thread
+          -fno-omit-frame-pointer
+          -fno-optimize-sibling-calls
+  )
+
+  # Apply to all executables
+  foreach(target server client main)
+    target_compile_options(${target} PRIVATE ${SANITIZER_FLAGS})
+    target_link_options(${target} PRIVATE ${SANITIZER_FLAGS})
+  endforeach()
+endif()

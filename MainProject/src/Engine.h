@@ -9,6 +9,7 @@
 #include <memory>
 
 #include "JobSystem.h"
+#include "network_manager.h"
 
 class Engine {
   public:

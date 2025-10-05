@@ -173,8 +173,14 @@ void NetworkManager::handleMoveBatch(int clientId,
         e->velocity->direction = {snap->velX, snap->velY};
 
         // Update serverEntities_ copy too
-        serverEntities_[snap->id].position = *e->position;
-        serverEntities_[snap->id].velocity = e->velocity->direction;
+        auto &slot = serverEntities_[snap->id]; // default-inserts if needed
+        slot.entityid = snap->id;
+        slot.position = *e->position;
+        slot.velocity = e->velocity->direction;
+        slot.isActive = e->isActive;
+        slot.clientId = e->ownerClientId;
+        slot.textureid = e->textureID;
+
     }
 }
 
@@ -197,10 +203,16 @@ void NetworkManager::handleCreate(int clientId,
         }
 
         // Track in serverEntities_ and include ownership
-        EntityData data = {entityId, *entity->position,
-                           entity->velocity->direction, true,
-                           clientId};
+        EntityData data = {
+            entityId,
+            *entity->position,
+            entity->velocity->direction,
+            true,
+            clientId,
+            entity->textureID   // ADD THIS
+        };
         addEntity(data);
+
     }
 }
 
@@ -231,6 +243,7 @@ void NetworkManager::handleDeltaBatch(int /*clientId*/, const uint8_t* /*payload
 ////////////////////////
 
 void NetworkManager::broadcastStateUpdate() {
+
     auto& em = EntityManager::getInstance();
     auto ids = em.getActiveEntities();
 

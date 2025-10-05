@@ -38,6 +38,8 @@ public:
     int getGravityWeight() const { return gravityWeight; }
     Color getBackgroundColor() const { return backgroundColor; }
 
+
+
 private:
     /** @brief Private constructor to enforce singleton pattern */
     Config();

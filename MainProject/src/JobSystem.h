@@ -43,10 +43,13 @@ private:
     std::atomic<size_t> nextJobIndex{0};
     std::atomic<int> jobsRemaining{0};
 
+    std::exception_ptr batchException = nullptr;
+    bool initialized = false;
+
     // Sync
     std::mutex mtx;
     std::condition_variable cvJobs;
     std::condition_variable cvDone;
     bool shuttingDown{false};
-    bool hasJobs{false};
+    std::atomic<bool> hasJobs{false};
 };

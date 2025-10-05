@@ -106,8 +106,12 @@ class GameServer {
 
                 EntityData entityData = {
                     EntityID(platformID.index, platformID.generation),
-                    *platform->position, platform->velocity->direction, true,
-                    -1};
+                    *platform->position,
+                    platform->velocity->direction,
+                    true,
+                    -1,
+                    platform->textureID // ADD THIS
+                };
                 networkManager_.addEntity(entityData);
             }
         }
@@ -128,7 +132,8 @@ class GameServer {
             EntityData entityData = {
                 EntityID(movingPlatformID_.index, movingPlatformID_.generation),
                 *movingPlatform_->position,
-                movingPlatform_->velocity->direction, true, -1};
+                movingPlatform_->velocity->direction,
+                true, -1, movingPlatform_->textureID};
             networkManager_.addEntity(entityData);
         }
     }

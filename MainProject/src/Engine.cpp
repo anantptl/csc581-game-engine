@@ -75,7 +75,7 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
     END_TIMER("Engine::entityManagerInit");
 
     START_TIMER("Engine::jobSystemInit");
-    jobSystem.initialize(5);
+    jobSystem.initialize(std::thread::hardware_concurrency());
     END_TIMER("Engine::jobSystemInit");
 
     START_TIMER("Engine::gameInit");
