@@ -1,0 +1,64 @@
+//
+// Created by eh396 on 10/5/25.
+//
+
+#include "Server_Object_Manager.h"
+
+void Server_Object_Manager::initialize() {
+    entityManager.init(10000, 100);
+}
+
+void Server_Object_Manager::createStaticPlatforms(int textureID) {
+
+    Texture *texture = entityManager.getTexture(textureID);
+
+    for (int i = 0; i < 5; i++) {
+        OrderedPair platformScaling = {5.0f, 5.0f};
+        OrderedPair platformPosition = {
+            i * texture->dstRect.w * platformScaling.x,
+            WindowManager::getWindowHeight()/2 - (texture->dstRect.h * platformScaling.y) + 20.0f
+        };
+
+        EntityID platformID = entityManager.createEntity(
+            platformPosition, platformScaling, -1);
+
+        Entity *platform = entityManager.getEntity(platformID);
+        if (platform) {
+            platform->setPhysicsApplied(false);
+            platform->textureID=1;
+
+            EntityData entityData = {
+                EntityID(platformID.index, platformID.generation),
+                *platform->position,
+                platform->velocity->direction,
+                true,
+                -1,
+                platform->textureID // ADD THIS
+            };
+            networkManager.addEntity(entityData);
+        }
+    }
+}
+
+Entity *Server_Object_Manager::createMovingPlatform(int textureID) {
+
+    EntityID movingPlatformID_ =
+        entityManager.createEntity({600.0f, 300.0f}, {3.0f, 3.0f}, -1);
+
+    Entity* movingPlatform_ = entityManager.getEntity(movingPlatformID_);
+    if (movingPlatform_) {
+        movingPlatform_->setPhysicsApplied(false);
+        movingPlatform_->textureID = 1;
+        movingPlatform_->velocity->direction.x = 100.0f;
+
+        EntityData entityData = {
+            EntityID(movingPlatformID_.index, movingPlatformID_.generation),
+            *movingPlatform_->position,
+            movingPlatform_->velocity->direction,
+            true, -1, movingPlatform_->textureID};
+        networkManager.addEntity(entityData);
+    }
+
+    return movingPlatform_;
+}
+

@@ -47,6 +47,10 @@ add_executable(server
   debug_config.h
         src/network_protocol.h
         src/network_protocol.h
+        src/Server_Files/Server_Object_Manager.cpp
+        src/Server_Files/Server_Object_Manager.h
+        src/Server_Files/GameServer.cpp
+        src/Server_Files/GameServer.h
 )
 
 # Client executable (with SDL)

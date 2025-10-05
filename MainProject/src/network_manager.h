@@ -68,6 +68,15 @@ class NetworkManager {
     NetworkManager();
     ~NetworkManager();
 
+    static NetworkManager &getInstance() {
+        static NetworkManager instance;
+        return instance;
+    }
+
+    NetworkManager(const NetworkManager &) = delete;
+
+    NetworkManager &operator=(const NetworkManager &) = delete;
+
     /**
      * @name Server Methods
      * @{

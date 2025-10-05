@@ -16,6 +16,11 @@ WindowManager &WindowManager::getInstance() {
     return instance;
 }
 
+void WindowManager::ServerInit() {
+    window =
+    renderer = SDL_CreateRenderer()
+}
+
 bool WindowManager::createWindow(const char *title) {
     currentMode = (currentMode + 1) % 2;
 
