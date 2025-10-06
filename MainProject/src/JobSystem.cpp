@@ -15,7 +15,7 @@ void JobSystem::initialize(int threadCount) {
 }
 
 void JobSystem::runJobs(const std::vector<Job>& jobs) {
-    if (!initialized) initialize(std::max(1u, std::thread::hardware_concurrency()));
+    if (!initialized) initialize(1);
     if (jobs.empty()) return;
 
     {

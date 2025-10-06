@@ -102,7 +102,6 @@ int NetworkedGame::init() {
     //the player cat entity
     catID = entityManager.createEntity({50, 50.0f}, {1.0f, 1.0f}, spriteTextureID_, 8);
     myLocalId_ = catID;
-
     Entity *catEntity = entityManager.getEntity(catID);
     if (catEntity) {
         catEntity->currentFrame = 0;
@@ -319,33 +318,37 @@ void NetworkedGame::applyServerState(const ServerState& state) {
     if (state.timestamp <= lastStateUpdate_) return;
     lastStateUpdate_ = state.timestamp;
 
+    // iterate through all entities from server
     for (const EntityData& ed : state.entities) {
         const uint64_t skey = pack(ed.entityid);
 
         EntityID localId;
         Entity*  entity = nullptr;
 
+        //check if it exists on our local map
         auto it = sid2lid_.find(skey);
         if (it != sid2lid_.end()) {
             localId = it->second;
             entity = entityManager.getEntity(localId);
         }
 
+        // if it does not, create a local copy
         if (!entity) {
-            // create a local replica and bind the mapping
-            localId = entityManager.createEntity(ed.position, {1.0f, 1.0f},
-                            ed.textureid >= 0 ? ed.textureid : spriteTextureID_,
-                            /*clientId*/ -1); // replica: server-owned
-            entity = entityManager.getEntity(localId);
-            sid2lid_[skey] = localId;
-            lid2sid_[pack(localId)] = ed.entityid;
 
             // if this is "my" server-owned player, capture both IDs
-            if (ed.clientId == clientId_ && !myLocalId_.isValid()) {
-                myLocalId_  = localId;
-                myServerId_ = ed.entityid;
+            if (ed.clientId == clientId_) {
+                myServerId_.index = ed.entityid.index;
+                myServerId_.generation = ed.entityid.generation;
                 std::cout << "Bound my localId=" << myLocalId_.index
                           << " to serverId=" << myServerId_.index << "\n";
+            } else {
+                // create a local replica and bind the mapping
+                localId = entityManager.createEntity(ed.position, ed.scaling,
+                                ed.textureid >= 0 ? ed.textureid : spriteTextureID_,
+                                /*clientId*/ -1); // replica: server-owned
+                entity = entityManager.getEntity(localId);
+                sid2lid_[skey] = localId;
+                lid2sid_[pack(localId)] = ed.entityid;
             }
         }
 
@@ -368,26 +371,26 @@ void NetworkedGame::applyServerState(const ServerState& state) {
 }
 
 
-Entity* NetworkedGame::createLocalEntity(const EntityData &entityData) const {
-    EntityID localId = entityManager.createEntity(
-        entityData.position, {1.0f,1.0f},
-        entityData.textureid >= 0 ? entityData.textureid : spriteTextureID_, -1);
-
-
-    Entity *entity = entityManager.getEntity(localId);
-    if (entity) {
-        entity->setPhysicsApplied(true);
-        entity->setGravityApplied(true);
-        entity->currentFrame = 0;
-
-        entity->position->x = entityData.position.x;
-        entity->position->y = entityData.position.y;
-        entity->velocity->direction.x = entityData.velocity.x;
-        entity->velocity->direction.y = entityData.velocity.y;
-
-        std::cout << "Created local entity for server entity ID: "
-                  << entityData.entityid.index << std::endl;
-    }
-
-    return entity;
-}
+// Entity* NetworkedGame::createLocalEntity(const EntityData &entityData) const {
+//     EntityID localId = entityManager.createEntity(
+//         entityData.position, entityData.scaling,
+//         entityData.textureid >= 0 ? entityData.textureid : spriteTextureID_, -1);
+//
+//
+//     Entity *entity = entityManager.getEntity(localId);
+//     if (entity) {
+//         entity->setPhysicsApplied(true);
+//         entity->setGravityApplied(true);
+//         entity->currentFrame = 0;
+//         *(entity->scaling) = entityData.scaling;
+//         entity->position->x = entityData.position.x;
+//         entity->position->y = entityData.position.y;
+//         entity->velocity->direction.x = entityData.velocity.x;
+//         entity->velocity->direction.y = entityData.velocity.y;
+//
+//         std::cout << "Created local entity for server entity ID: "
+//                   << entityData.entityid.index << std::endl;
+//     }
+//
+//     return entity;
+// }

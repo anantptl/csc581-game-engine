@@ -254,6 +254,7 @@ void NetworkManager::handleDeltaBatch(int /*clientId*/, const uint8_t* /*payload
 
 ////////////////////////
 
+// updates server state
 void NetworkManager::broadcastStateUpdate() {
 
     auto& em = EntityManager::getInstance();
@@ -284,6 +285,7 @@ void NetworkManager::broadcastStateUpdate() {
             se.ownerClientId = e->ownerClientId;
             se.isActive = e->isActive;
             se.textureId = e->textureID;
+            se.scaling = {e->scaling->x, e->scaling->y};
             out[k++] = se;
         }
     }
@@ -317,7 +319,6 @@ bool NetworkManager::initializeClient(const std::string &serverAddress,
         subSocket_->set(zmq::sockopt::subscribe, "STATE");
         subSocket_->set(zmq::sockopt::conflate, 1);
         subSocket_->set(zmq::sockopt::rcvhwm, 1);
-
 
         isConnected_ = true;
         INFO_LOG("NetworkManager",
@@ -363,10 +364,19 @@ void NetworkManager::clientLoop() {
 
       // poll for STATE (SUB)
       zmq::message_t topic;
+
+      //check for state updates - grab message header
       if (subSocket_->recv(topic, zmq::recv_flags::dontwait)) {
+
+          // look for messages with "STATE"
           if (std::string_view((char*)topic.data(), topic.size()) == "STATE") {
+
+              // grab payload
               zmq::message_t payload;
+              // now, grab actual meat of contents
               if (subSocket_->recv(payload, zmq::recv_flags::none)) {
+
+                  //verify that contents arrived OK
                   if (payload.size() >= sizeof(StateHeader)) {
                       const auto* sh = reinterpret_cast<const StateHeader*>(payload.data());
                       const size_t want = sizeof(StateHeader) + sizeof(StateEntity) * sh->entityCount;
@@ -462,6 +472,7 @@ bool NetworkManager::receiveStateUpdate(ServerState& out) {
         ed.isActive            = (se.isActive != 0);
         ed.clientId            = se.ownerClientId;
         ed.textureid           = se.textureId;
+        ed.scaling             = se.scaling;
         out.entities.push_back(ed);
     }
     return true;

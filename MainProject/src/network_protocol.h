@@ -49,6 +49,7 @@ struct StateHeader {
 
 struct StateEntity {
     EntityID id;
+    OrderedPair scaling;
     float posX, posY;
     float velX, velY;
     int32_t ownerClientId;   // -1 = server-owned
