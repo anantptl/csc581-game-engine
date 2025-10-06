@@ -203,7 +203,7 @@ target_compile_definitions(peer2peer PRIVATE
 
 
 # ThreadSanitizer / AddressSanitizer setup
-option(ENABLE_SANITIZERS "Enable ThreadSanitizer for race detection" ON)
+option(ENABLE_SANITIZERS "Enable ThreadSanitizer for race detection" OFF)
 
 if(ENABLE_SANITIZERS AND CMAKE_BUILD_TYPE STREQUAL "Debug")
   message(STATUS "Building with ThreadSanitizer enabled")
