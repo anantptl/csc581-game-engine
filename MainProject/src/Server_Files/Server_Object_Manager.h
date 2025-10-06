@@ -6,19 +6,45 @@
 #include "../structs.h"
 #include "../window_manager.h"
 
+/**
+ * @class Server_Object_Manager
+ * @brief Provides factory/setup helpers for server-side game objects.
+ */
 class Server_Object_Manager {
   public:
+    /**
+     * @brief Initialize server object systems and required resources.
+     *
+     * Should be called once during server startup before creating objects.
+     */
     static void initialize();
 
+    /**
+     * @brief Create and register all static platforms.
+     *
+     * @param texture Texture identifier to use for created static platforms.
+     */
     static void createStaticPlatforms(int texture);
 
+    /**
+     * @brief Create and register a moving platform entity.
+     *
+     * @param texture Texture identifier to use for the moving platform.
+     * @return Pointer to the created platform entity (owned/managed by the
+     * entity system).
+     */
     static Entity *createMovingPlatform(int texture);
 
   private:
 };
 
+/** @brief Global access to the networking subsystem singleton. */
 inline NetworkManager &networkManager = NetworkManager::getInstance();
+/** @brief Global access to the entity manager singleton. */
 inline EntityManager &entityManager = EntityManager::getInstance();
+/** @brief Global access to the window manager singleton. */
 inline WindowManager &windowManager = WindowManager::getInstance();
+/** @brief Global access to the job system singleton. */
 inline JobSystem &jobSystem = JobSystem::getInstance();
+/** @brief Global access to the immutable configuration singleton. */
 inline Config &config = Config::getInstance();
