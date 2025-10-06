@@ -1,7 +1,3 @@
-/**
- * @file PeerGame.h
- * @brief Declares the `PeerGame` implementation of `IGame` for P2P mode.
- */
 #pragma once
 #include "IGame.h"
 #include "entity_id.h"

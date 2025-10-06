@@ -1,7 +1,3 @@
-/**
- * @file IGame.h
- * @brief Declares the `IGame` interface used by the `Engine`.
- */
 #pragma once
 
 struct IGame {
