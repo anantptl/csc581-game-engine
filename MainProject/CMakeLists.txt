@@ -84,10 +84,8 @@ add_executable(client
   debug_config.h
   src/window_manager.cpp
   src/network_protocol.h
-        src/network_protocol.h
-        src/network_protocol.h
-        src/NetworkedGame.cpp
-        src/NetworkedGame.h
+  src/NetworkedGame.cpp
+  src/NetworkedGame.h
 )
 
 # Single player executable (with SDL, no networking)
@@ -119,6 +117,40 @@ add_executable(main
   debug_config.h
 )
 
+add_executable(peer2peer
+  src/peer2peer_main.cpp
+  src/PeerGame.cpp
+  src/PeerGame.h
+  src/physics.cpp
+  src/entity.cpp
+  src/entity_manager.cpp
+  src/entity_pool.cpp
+  src/destruction_queue.cpp
+  src/input.cpp
+  src/window_manager.cpp
+  src/Engine.cpp
+  src/Game.cpp
+  src/network_manager.cpp
+  src/Config.cpp
+  src/Timeline.cpp
+  src/debug_system.cpp
+  src/Config.h
+  src/Timeline.h
+  src/structs.h
+  src/Engine.h
+  src/IGame.h
+  src/entity_id.h
+  src/entity_pool.h
+  src/destruction_queue.h
+  src/network_manager.h
+  src/debug_system.h
+  src/JobSystem.cpp
+  src/JobSystem.h
+  debug_config.h
+  src/window_manager.cpp
+  src/network_protocol.h
+)
+
 # Link libraries for server (SDL needed for physics/entity code, but no rendering)
 target_include_directories(server PRIVATE ${ZMQ_INCLUDE_DIRS} ${CPPZMQ_INCLUDE_DIRS})
 target_link_directories(server PRIVATE ${ZMQ_LIBRARY_DIRS})
@@ -128,6 +160,12 @@ target_link_libraries(server PRIVATE SDL3::SDL3 SDL3_image::SDL3_image ${ZMQ_LIB
 target_include_directories(client PRIVATE ${ZMQ_INCLUDE_DIRS} ${CPPZMQ_INCLUDE_DIRS})
 target_link_directories(client PRIVATE ${ZMQ_LIBRARY_DIRS})
 target_link_libraries(client PRIVATE SDL3::SDL3 SDL3_image::SDL3_image ${ZMQ_LIBRARIES})
+
+# Link libraries for peer2peer (SDL + 0MQ)
+target_include_directories(peer2peer PRIVATE ${ZMQ_INCLUDE_DIRS} ${CPPZMQ_INCLUDE_DIRS})
+target_link_directories(peer2peer PRIVATE ${ZMQ_LIBRARY_DIRS})
+target_link_libraries(peer2peer PRIVATE SDL3::SDL3 SDL3_image::SDL3_image ${ZMQ_LIBRARIES})
+
 
 # Link libraries for single player (SDL only, no networking)
 target_link_libraries(main PRIVATE SDL3::SDL3 SDL3_image::SDL3_image)
@@ -155,6 +193,15 @@ target_compile_definitions(main PRIVATE
   $<$<CONFIG:Release>:NDEBUG=1>
 )
 
+target_compile_options(peer2peer PRIVATE
+        $<$<CONFIG:Debug>:-O0 -g3 -fno-omit-frame-pointer -fno-inline>
+)
+target_compile_definitions(peer2peer PRIVATE
+        $<$<CONFIG:Debug>:DEBUG=1>
+        $<$<CONFIG:Release>:NDEBUG=1>
+)
+
+
 # ThreadSanitizer / AddressSanitizer setup
 option(ENABLE_SANITIZERS "Enable ThreadSanitizer for race detection" ON)
 
@@ -167,8 +214,9 @@ if(ENABLE_SANITIZERS AND CMAKE_BUILD_TYPE STREQUAL "Debug")
           -fno-optimize-sibling-calls
   )
 
-  foreach(target server client main)
+  foreach(target server client main peer2peer)
     target_compile_options(${target} PRIVATE ${SANITIZER_FLAGS})
     target_link_options(${target} PRIVATE ${SANITIZER_FLAGS})
   endforeach()
+
 endif()

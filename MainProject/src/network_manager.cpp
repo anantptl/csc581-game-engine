@@ -293,6 +293,32 @@ void NetworkManager::broadcastStateUpdate() {
     pubSocket_->send(payload, zmq::send_flags::none);
 }
 
+static bool probeServer(zmq::context_t& ctx,
+                        const std::string& host, int pubPort,
+                        int timeout_ms)
+{
+    try {
+        zmq::socket_t probe(ctx, zmq::socket_type::sub);
+        probe.set(zmq::sockopt::linger, 0);
+        probe.set(zmq::sockopt::rcvtimeo, timeout_ms);
+        probe.set(zmq::sockopt::subscribe, "HELLO");
+        probe.set(zmq::sockopt::subscribe, "STATE");
+        probe.connect("tcp://" + host + ":" + std::to_string(pubPort));
+
+        zmq::message_t topic;
+        if (!probe.recv(topic, zmq::recv_flags::none)) {
+            return false; // no publication within timeout
+        }
+
+        // Drain the payload frame (we don't care what's inside)
+        zmq::message_t payload;
+        probe.recv(payload, zmq::recv_flags::dontwait);
+        return true;
+    } catch (...) {
+        return false;
+    }
+}
+
 
 bool NetworkManager::initializeClient(const std::string &serverAddress,
                                       int pushPort, int subPort, int clientId) {
@@ -300,7 +326,12 @@ bool NetworkManager::initializeClient(const std::string &serverAddress,
                                     serverAddress + ":" +
                                     std::to_string(pushPort) + " (REQ) and " +
                                     std::to_string(subPort) + " (SUB)");
-
+    // pre-check: is anyone publishing?
+    if (!probeServer(context_, serverAddress, subPort, /*timeout_ms=*/400)) {
+        ERROR_LOG("NetworkManager", "No server detected at " + serverAddress + ":" +
+                 std::to_string(subPort) + " within 400ms");
+        return false;
+    }
     try {
         serverAddress_ = serverAddress;
         pushPort_ = pushPort;
