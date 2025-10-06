@@ -1,8 +1,4 @@
-//
-// Created by eh396 on 10/5/25.
-//
 #include "GameServer.h"
-
 
 GameServer::GameServer() : running_(false) {}
 
@@ -13,7 +9,6 @@ GameServer::~GameServer() {
 }
 
 bool GameServer::initialize() {
-
 
     int pullPort = 5555;
     int pubPort = 5556;
@@ -40,15 +35,16 @@ bool GameServer::initialize() {
     windowManager.ServerInit();
 
     brickTextureID_ = entityManager.loadTexture(windowManager.getRenderer(),
-                                       "../media/brick.png", 1);
+                                                "../media/brick.png", 1);
 
-    spriteTextureID_ = entityManager.loadTexture(
-        windowManager.getRenderer(), "../media/darkworld_enemy_nyx_awake.png", 8);
+    spriteTextureID_ =
+        entityManager.loadTexture(windowManager.getRenderer(),
+                                  "../media/darkworld_enemy_nyx_awake.png", 8);
 
     Server_Object_Manager::createStaticPlatforms(brickTextureID_);
 
-    movingPlatform_ = Server_Object_Manager::createMovingPlatform(brickTextureID_);
-
+    movingPlatform_ =
+        Server_Object_Manager::createMovingPlatform(brickTextureID_);
 
     running_ = true;
     std::cout << "Game server initialized successfully" << std::endl;
@@ -70,25 +66,20 @@ void GameServer::run() {
         networkManager.broadcastStateUpdate();
 
         lastUpdate = now;
-        std::this_thread::sleep_for(std::chrono::microseconds(16000 - static_cast<int>(dt * 1000)));
-
+        std::this_thread::sleep_for(
+            std::chrono::microseconds(16000 - static_cast<int>(dt * 1000)));
     }
 }
 
-void GameServer::stop() {
-    running_ = false;
-}
-
+void GameServer::stop() { running_ = false; }
 
 void GameServer::updateGame(float dt) {
 
     if (movingPlatform_) {
-        if (moveRight_ &&
-            movingPlatform_->position->x + 100 >= rightLimit_) {
+        if (moveRight_ && movingPlatform_->position->x + 100 >= rightLimit_) {
             movingPlatform_->position->x -= 2.0f;
             moveRight_ = false;
-        } else if (!moveRight_ &&
-                   movingPlatform_->position->x <= leftLimit_) {
+        } else if (!moveRight_ && movingPlatform_->position->x <= leftLimit_) {
             movingPlatform_->position->x += 2.0f;
             moveRight_ = true;
         }
@@ -101,13 +92,12 @@ void GameServer::updateGame(float dt) {
 
         EntityData entityData = {
             EntityID(movingPlatformID_.index, movingPlatformID_.generation),
-            *movingPlatform_->position,
-            movingPlatform_->velocity->direction, true, -1};
+            *movingPlatform_->position, movingPlatform_->velocity->direction,
+            true, -1};
         networkManager.updateEntity(entityData);
     }
 
-    std::vector<EntityID> activeEntities =
-        entityManager.getActiveEntities();
+    std::vector<EntityID> activeEntities = entityManager.getActiveEntities();
     for (EntityID entityID : activeEntities) {
         Entity *entity = entityManager.getEntity(entityID);
         if (entity && entity->physicsApplied) {
@@ -132,8 +122,7 @@ void GameServer::updateGame(float dt) {
             CollisionInfo collisionInfo =
                 Physics::checkCollision(*baseEntity, *checkingEntity);
             if (collisionInfo.colliding) {
-                contacts.push_back(
-                    {baseEntity, checkingEntity, collisionInfo});
+                contacts.push_back({baseEntity, checkingEntity, collisionInfo});
             }
         }
     }
@@ -147,4 +136,3 @@ void GameServer::updateGame(float dt) {
 
     entityManager.updateEntities(dt);
 }
-

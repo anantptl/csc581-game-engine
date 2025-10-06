@@ -1,3 +1,7 @@
+/**
+ * @file input.h
+ * @brief Declares `inputHandler` and abstract game key mappings.
+ */
 #ifndef GRAVITYGAME_INPUT_H
 #define GRAVITYGAME_INPUT_H
 

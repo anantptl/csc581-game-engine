@@ -1,42 +1,44 @@
 #include "Game.h"
 #include "Engine.h"
+#include "JobSystem.h"
+#include <chrono>
 #include <ctime>
 #include <iostream>
-#include <chrono>
-#include "JobSystem.h"
 
 void TheGame::firstWord() {
     config.setGravityWeight(500); // pixels per second squared
     config.setMaxEntities(10000);
     config.setMaxTextures(100);
     config.setBackgroundColor({0, 0, 255, 255}); // Blue background
-    //config.setWindowSize({1920, 1080}); use this to set a custom resolution
+    // config.setWindowSize({1920, 1080}); use this to set a custom resolution
 }
 
 int TheGame::init() {
     brickTextureID = entityManager.loadTexture(windowManager.getRenderer(),
                                                "../media/brick.png", 1);
-    spriteTextureID = entityManager.loadTexture(
-        windowManager.getRenderer(), "../media/darkworld_enemy_nyx_awake.png", 8);
+    spriteTextureID =
+        entityManager.loadTexture(windowManager.getRenderer(),
+                                  "../media/darkworld_enemy_nyx_awake.png", 8);
 
     if (brickTextureID == -1 || spriteTextureID == -1) {
         std::cerr << "Failed to load textures." << std::endl;
         return 1;
     }
 
-    std::vector<Entity*> platforms = {};
+    std::vector<Entity *> platforms = {};
 
     Texture *texture = entityManager.getTexture(brickTextureID);
 
-    //static platforms
-    for(int i = 0; i < 5; i++) {
+    // static platforms
+    for (int i = 0; i < 5; i++) {
         OrderedPair platformScaling = {5.0f, 5.0f};
         OrderedPair platformPosition = {
-            i * texture->dstRect.w * platformScaling.x  ,
-            windowManager.getWindowHeight()/2 - (texture->dstRect.h * platformScaling.y) + 20.0f
-        };
-        EntityID platformID = entityManager.createEntity(
-            {platformPosition.x, platformPosition.y}, platformScaling, brickTextureID);
+            i * texture->dstRect.w * platformScaling.x,
+            windowManager.getWindowHeight() / 2 -
+                (texture->dstRect.h * platformScaling.y) + 20.0f};
+        EntityID platformID =
+            entityManager.createEntity({platformPosition.x, platformPosition.y},
+                                       platformScaling, brickTextureID);
         Entity *platform = entityManager.getEntity(platformID);
 
         if (platform) {
@@ -45,20 +47,20 @@ int TheGame::init() {
         }
     }
 
-    //moving platform
-    movingPlatformID = entityManager.createEntity(
-        {600.0f, 300.0f}, {3.0f, 3.0f}, brickTextureID);
+    // moving platform
+    movingPlatformID = entityManager.createEntity({600.0f, 300.0f},
+                                                  {3.0f, 3.0f}, brickTextureID);
     movingPlatform = entityManager.getEntity(movingPlatformID);
     if (movingPlatform) {
         movingPlatform->setPhysicsApplied(false);
-        movingPlatform->velocity->direction.x = 100.0f; // Move right at 100 px/s
+        movingPlatform->velocity->direction.x =
+            100.0f; // Move right at 100 px/s
         platforms.push_back(movingPlatform);
     }
 
-
-
-    //the player cat entity
-    catID = entityManager.createEntity({50, 50.0f}, {1.0f, 1.0f}, spriteTextureID, 8);
+    // the player cat entity
+    catID = entityManager.createEntity({50, 50.0f}, {1.0f, 1.0f},
+                                       spriteTextureID, 8);
 
     Entity *catEntity = entityManager.getEntity(catID);
     if (catEntity) {
@@ -80,9 +82,6 @@ int TheGame::init() {
     return 0;
 }
 
-/**
- * @brief Demo vars
- */
 void TheGame::update(float dtSeconds) {
     currentTime = std::chrono::steady_clock::now();
     deltaTime = std::chrono::duration<float>(currentTime - lastTime).count();
@@ -97,15 +96,13 @@ void TheGame::update(float dtSeconds) {
     std::vector<Job> gravityJobs;
     for (EntityID baseID : activeEntities) {
         gravityJobs.push_back([&, baseID]() {
-            Entity* baseEntity = entityManager.getEntity(baseID);
+            Entity *baseEntity = entityManager.getEntity(baseID);
             if (baseEntity && baseEntity->physicsApplied) {
                 Physics::applyGravity(*baseEntity, deltaTime);
             }
         });
     }
     jobSystem.runJobs(gravityJobs);
-
-
 
     std::vector<Pair> contacts;
     std::mutex contactMutex;
@@ -115,14 +112,17 @@ void TheGame::update(float dtSeconds) {
     std::vector<Job> detectJobs;
     for (EntityID baseID : activeEntities) {
         for (EntityID checkingID : activeEntities) {
-            if (baseID == checkingID) continue;
+            if (baseID == checkingID)
+                continue;
 
             detectJobs.push_back([&, baseID, checkingID]() {
-                Entity* A = entityManager.getEntity(baseID);
-                Entity* B = entityManager.getEntity(checkingID);
+                Entity *A = entityManager.getEntity(baseID);
+                Entity *B = entityManager.getEntity(checkingID);
 
-                if (!A || !B) return;
-                if (!A->physicsApplied && !B->physicsApplied) return;
+                if (!A || !B)
+                    return;
+                if (!A->physicsApplied && !B->physicsApplied)
+                    return;
 
                 CollisionInfo info = Physics::checkCollision(*A, *B);
                 if (info.colliding) {
@@ -134,14 +134,12 @@ void TheGame::update(float dtSeconds) {
     }
     jobSystem.runJobs(detectJobs);
 
-
-    //collision handling - the resolution here dictates how smooth collisions are handled
+    // collision handling - the resolution here dictates how smooth collisions
+    // are handled
 
     std::vector<Job> collisionJobs;
-    for (auto& c : contacts)
-    {
-        collisionJobs.push_back([&c]()
-        {
+    for (auto &c : contacts) {
+        collisionJobs.push_back([&c]() {
             if (!c.A->physicsApplied && !c.B->physicsApplied)
                 return;
             Physics::resolveCollision(*c.A, *c.B, c.M);
@@ -152,15 +150,16 @@ void TheGame::update(float dtSeconds) {
 
     movingPlatform = entityManager.getEntity(movingPlatformID);
 
-    if(moveRight && movingPlatform->position->x + movingPlatform->hitbox.w >= rightLimit) {
+    if (moveRight &&
+        movingPlatform->position->x + movingPlatform->hitbox.w >= rightLimit) {
         movingPlatform->position->x += -2.0f; // Move left
         moveRight = false;
-    } else if(!moveRight && movingPlatform->position->x <= leftLimit) {
+    } else if (!moveRight && movingPlatform->position->x <= leftLimit) {
         movingPlatform->position->x += 2.0f; // Move right
         moveRight = true;
     }
 
-    if(moveRight) {
+    if (moveRight) {
         movingPlatform->position->x += 2.0f; // Move right at 2 px/s
     } else {
         movingPlatform->position->x += -2.0f; // Move left at 2 px/s
@@ -172,9 +171,6 @@ void TheGame::update(float dtSeconds) {
         if (!entity)
             continue;
 
-        /**
-         * @brief Use fixed movement speed in logical coordinates
-         */
         float moveSpeed = 200.0f;
 
         if (inputManager.keyPressed(LEFT)) {
@@ -203,10 +199,6 @@ void TheGame::update(float dtSeconds) {
     lastTime = currentTime;
 }
 
-void TheGame::fixedUpdate(float dtSeconds) {
-    /**
-     * @brief Here so all fields are implemented
-     */
-}
+void TheGame::fixedUpdate(float dtSeconds) {}
 
 void TheGame::render() {}

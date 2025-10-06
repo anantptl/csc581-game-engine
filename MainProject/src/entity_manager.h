@@ -57,7 +57,8 @@ class EntityManager {
      * @param framesInTexture
      * @return Texture ID on success, -1 on failure
      */
-    int loadTexture(SDL_Renderer* renderer, const char* filePath, int framesInTexture);
+    int loadTexture(SDL_Renderer *renderer, const char *filePath,
+                    int framesInTexture);
 
     /**
      * @brief Retrieves a texture by its ID
@@ -88,23 +89,22 @@ class EntityManager {
     EntityID createEntity(ShapeType shapeType = SHAPE_POLYGON,
                           OrderedPair position = {0.0f, 0.0f},
                           OrderedPair scaling = {1.0f, 1.0f},
-                          int textureID = -1,
-                          float mass = 1.0f, float rotation = 0.0f,
+                          int textureID = -1, float mass = 1.0f,
+                          float rotation = 0.0f,
                           std::vector<SDL_FPoint> points = {});
 
     EntityID createEntity(ShapeType shapeType = SHAPE_CIRCLE,
                           OrderedPair position = {0.0f, 0.0f},
                           OrderedPair scaling = {1.0f, 1.0f},
-                          int textureID = -1,
-                          float mass = 1.0f, float rotation = 0.0f,
-                          float radius = 0.0f);
+                          int textureID = -1, float mass = 1.0f,
+                          float rotation = 0.0f, float radius = 0.0f);
 
     EntityID createEntity(ShapeType shapeType = SHAPE_ELLIPSE,
                           OrderedPair position = {0.0f, 0.0f},
                           OrderedPair scaling = {1.0f, 1.0f},
-                          int textureID = -1,
-                          float mass = 1.0f, float rotation = 0.0f,
-                          float width = 0, float height = 0);
+                          int textureID = -1, float mass = 1.0f,
+                          float rotation = 0.0f, float width = 0,
+                          float height = 0);
 
     /**
      * @brief

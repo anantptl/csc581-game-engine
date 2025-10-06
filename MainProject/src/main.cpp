@@ -10,7 +10,6 @@ int main() {
     DebugSystem::initialize();
     INFO_LOG("Main", "Starting single-player game");
 
-
     try {
         auto game = std::make_unique<TheGame>();
         Engine engine(std::move(game));

@@ -3,10 +3,10 @@
 
 JobSystem::JobSystem() {}
 
-void JobSystem::runJobs(const std::vector<Job>& batch) {
+void JobSystem::runJobs(const std::vector<Job> &batch) {
     {
         std::lock_guard<std::mutex> lk(m_);
-        for (auto& j : batch) {
+        for (auto &j : batch) {
             q_.push_back(j);
         }
         in_flight_.fetch_add(batch.size(), std::memory_order_relaxed);
@@ -16,9 +16,10 @@ void JobSystem::runJobs(const std::vector<Job>& batch) {
     // wait for this batch to drain
     while (in_flight_.load(std::memory_order_acquire) != 0) {
         std::unique_lock<std::mutex> lk(m_);
-        cv_.wait(lk, [&]{ return q_.empty(); });
+        cv_.wait(lk, [&] { return q_.empty(); });
         // not sufficient alone; workers will also notify when in_flight hits 0:
-        if (in_flight_.load(std::memory_order_acquire) == 0) break;
+        if (in_flight_.load(std::memory_order_acquire) == 0)
+            break;
     }
 }
 
@@ -29,8 +30,9 @@ void JobSystem::initialize(int threads) {
                 std::function<void()> job;
                 {
                     std::unique_lock<std::mutex> lk(m_);
-                    cv_.wait(lk, [&]{ return stopping_ || !q_.empty(); });
-                    if (stopping_ && q_.empty()) return;
+                    cv_.wait(lk, [&] { return stopping_ || !q_.empty(); });
+                    if (stopping_ && q_.empty())
+                        return;
                     job = std::move(q_.front());
                     q_.pop_front();
                 }

@@ -1,11 +1,10 @@
+#include "Server_Files/GameServer.h"
 #include "debug_system.h"
 #include "entity.h"
-#include "Server_Files/GameServer.h"
 #include "physics.h"
 #include <chrono>
 #include <iostream>
 #include <thread>
-
 
 // class GameServer {
 //   public:
@@ -35,14 +34,16 @@
 //                 std::cerr << "Failed to initialize network manager on "
 //                              "alternative ports "
 //                           << pullPort << "/" << pubPort << std::endl;
-//                 std::cerr << "Please check if another server is running or try "
+//                 std::cerr << "Please check if another server is running or
+//                 try "
 //                              "different ports"
 //                           << std::endl;
 //                 return false;
 //             }
 //         }
 //
-//         brickTextureID_ = entityManager.loadTexture(windowManager.getRenderer(),
+//         brickTextureID_ =
+//         entityManager.loadTexture(windowManager.getRenderer(),
 //                                            "../media/brick.png", 1);
 //
 //         Server_Object_Manager::createStaticPlatforms(brickTextureID_);
@@ -59,8 +60,8 @@
 //
 //         while (running_) {
 //             auto now = std::chrono::steady_clock::now();
-//             float dt = std::chrono::duration<float>(now - lastUpdate).count();
-//             dt = std::min(dt, 0.25f);
+//             float dt = std::chrono::duration<float>(now -
+//             lastUpdate).count(); dt = std::min(dt, 0.25f);
 //
 //             networkManager.serverPollIncoming(/*maxMessages=*/256);
 //
@@ -108,8 +109,8 @@
 //             }
 //
 //             EntityData entityData = {
-//                 EntityID(movingPlatformID_.index, movingPlatformID_.generation),
-//                 *movingPlatform_->position,
+//                 EntityID(movingPlatformID_.index,
+//                 movingPlatformID_.generation), *movingPlatform_->position,
 //                 movingPlatform_->velocity->direction, true, -1};
 //             networkManager.updateEntity(entityData);
 //         }
@@ -175,14 +176,14 @@ int main() {
 
     // ENTRY POINT
     try {
-        //START THE SERVER
+        // START THE SERVER
         GameServer server;
         if (!server.initialize()) {
             ERROR_LOG("ServerMain", "Failed to initialize server");
             return 1;
         }
 
-        //EXECUTE SERVER
+        // EXECUTE SERVER
         INFO_LOG("ServerMain", "Server running. Press Ctrl+C to stop.");
         server.run();
         server.stop();
@@ -202,5 +203,3 @@ int main() {
         return 1;
     }
 }
-
-

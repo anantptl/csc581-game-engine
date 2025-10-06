@@ -16,9 +16,8 @@ WindowManager &WindowManager::getInstance() {
     return instance;
 }
 
-void WindowManager::ServerInit()
-{
-    SDL_Surface *dummy = SDL_CreateSurface(1,1, SDL_PIXELFORMAT_ARGB32);
+void WindowManager::ServerInit() {
+    SDL_Surface *dummy = SDL_CreateSurface(1, 1, SDL_PIXELFORMAT_ARGB32);
     // Adjust width, height, and pixel format as needed.
     renderer = SDL_CreateSoftwareRenderer(dummy);
     currentMode = (currentMode + 1) % 2;

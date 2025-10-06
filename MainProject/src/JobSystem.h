@@ -1,17 +1,16 @@
 #pragma once
-#include <functional>
-#include <vector>
-#include <thread>
 #include <atomic>
 #include <condition_variable>
 #include <deque>
+#include <functional>
 #include <mutex>
+#include <thread>
+#include <vector>
 
 using Job = std::function<void()>;
 
 class JobSystem {
-public:
-
+  public:
     static JobSystem &getInstance() {
         static JobSystem instance;
         return instance;
@@ -22,14 +21,13 @@ public:
     JobSystem &operator=(const JobSystem &) = delete;
 
     // Run a batch of jobs and wait for completion
-    void runJobs(const std::vector<Job>& jobs);
+    void runJobs(const std::vector<Job> &jobs);
 
     void initialize(int threadCount);
 
     void cleanup();
 
-private:
-
+  private:
     JobSystem();
 
     ~JobSystem();

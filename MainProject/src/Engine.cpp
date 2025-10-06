@@ -6,9 +6,6 @@
 #include <iostream>
 #include <thread>
 
-/**
- * @brief Constructor for the game, also makes the engine own everything
- */
 Engine::Engine(std::unique_ptr<IGame> game) : game_(std::move(game)) {
     DEBUG_LOG("Engine", "Constructor called");
 }
@@ -24,9 +21,6 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
                             ", entityCap=" + std::to_string(entityCap) +
                             ", textureCap=" + std::to_string(textureCap));
 
-    /**
-     * @brief Code return system needs to be discussed
-     */
     int code = 0;
 
     START_TIMER("Engine::firstWord");
@@ -59,15 +53,8 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
     std::cout << "Up/Down Arrow - Multiply speed x2 / x0.5" << std::endl;
     std::cout << "=============================" << std::endl;
 
-    /**
-     * @brief Frame cap will be set to the provided targetFps
-     */
     const bool capFrames = (targetFps > 0.0);
 
-    /**
-     * @brief If capFrames is set, calculate the targetDt between frames to
-     * attempt to match framerate cap
-     */
     const double targetDt = capFrames ? (1.0 / targetFps) : 0.0;
 
     START_TIMER("Engine::entityManagerInit");
@@ -86,40 +73,19 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
     END_TIMER("Engine::gameInit");
     INFO_LOG("Engine", "Game initialized successfully");
 
-    /**
-     * @brief Set start time and vars
-     */
     auto start = clock::now();
 
-    /**
-     * @brief Time since last frame
-     */
     auto prev = start;
 
-    /**
-     * @brief Accumulator for delta time
-     */
     gameTimeline_.reset();
     double acc = 0.0;
 
-    /**
-     * @brief Frame counter
-     */
     int frames = 0;
 
-    /**
-     * @brief FPS timer attempt
-     */
     double fpsTimer = 0.0;
 
-    /**
-     * @brief Main loop
-     */
     while (running_) {
 
-        /**
-         * @brief Get current time
-         */
         auto now = clock::now();
         auto frameStart = now;
 
@@ -129,14 +95,10 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
         dt = static_cast<float>(std::min(unclampedDt, 0.25));
         acc += dt;
 
-        /**
-         * @brief Run fixed updates as needed
-         */
         while (acc >= kFixedTimeStep) {
             game_->fixedUpdate(static_cast<float>(kFixedTimeStep));
             acc -= kFixedTimeStep;
         }
-
 
         while (SDL_PollEvent(&e)) {
             if (e.type == SDL_EVENT_QUIT) {
@@ -180,15 +142,8 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
 
         game_->render(); // alpha is unused in this version
 
-        /**
-         * @brief Process any pending entity destructions at the end of the
-         * frame
-         */
         entityManager.processDestructions();
 
-        /**
-         * @brief FPS counter logic
-         */
         frames++;
         fpsTimer += dt;
         if (fpsTimer >= 1.0) {
@@ -198,9 +153,6 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
             fpsTimer -= 1.0;
         }
 
-        /**
-         * @brief Frame cap
-         */
         if (capFrames) {
             auto frameEnd = clock::now();
             double frameElapsed = secondsd(frameEnd - frameStart).count();
@@ -223,9 +175,6 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
 
         SDL_RenderPresent(windowManager.getRenderer());
 
-        /**
-         * @brief Quit if times out
-         */
         double sinceStart = secondsd(clock::now() - start).count();
         if (sinceStart >= maxRunSeconds)
             running_ = false;

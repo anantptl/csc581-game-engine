@@ -1,16 +1,14 @@
 #include "Engine.h"
+#include "PeerGame.h"
 #include "debug_system.h"
 #include "network_manager.h"
 #include <memory>
 #include <unordered_map>
-#include "PeerGame.h"
-
 
 int main(int argc, char *argv[]) {
     // Initialize debug system first
-    //DebugSystem::initialize();
-    //INFO_LOG("ClientMain", "Starting networked game client");
-
+    // DebugSystem::initialize();
+    // INFO_LOG("ClientMain", "Starting networked game client");
 
     try {
         auto game = std::make_unique<PeerGame>();

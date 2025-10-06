@@ -18,7 +18,8 @@ class WindowManager {
     static WindowManager &getInstance();
 
     /**
-     * @brief this is to be called by the server only to setup everything that would normally be setup in createwindow()
+     * @brief this is to be called by the server only to setup everything that
+     * would normally be setup in createwindow()
      */
     void ServerInit();
 
@@ -70,7 +71,6 @@ class WindowManager {
     void cleanup();
 
   private:
-
     /** @brief Private constructor to enforce singleton pattern */
     WindowManager();
 

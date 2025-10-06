@@ -118,7 +118,8 @@ class NetworkManager {
      * @return True if initialization successful, false otherwise
      */
     bool initializeClient(const std::string &serverAddress = "localhost",
-                          int pushPort = 5555, int subPort = 5556, int clientId = -1);
+                          int pushPort = 5555, int subPort = 5556,
+                          int clientId = -1);
 
     /**
      * @brief Starts the client main loop
@@ -255,13 +256,14 @@ class NetworkManager {
     /** @} */
 
     // Send owned-entity snapshots this frame/tick
-    void queueMoveBatch(const std::vector<NetEntitySnapshot>& batch);
+    void queueMoveBatch(const std::vector<NetEntitySnapshot> &batch);
 
-    // Request spawn of an entity owned by this client (server will list and rebroadcast it)
-    void queueCreate(const NetCreate& create);
+    // Request spawn of an entity owned by this client (server will list and
+    // rebroadcast it)
+    void queueCreate(const NetCreate &create);
 
     // Request destruction of an entity
-    void queueDestroy(const NetDestroy& destroy);
+    void queueDestroy(const NetDestroy &destroy);
 
   private:
     /** @brief ZeroMQ context for network communication */
@@ -302,8 +304,8 @@ class NetworkManager {
 
     // ----- Client thread & outbound queue -----
     struct OutMsg {
-        MsgHeader header;              // wire header
-        std::vector<uint8_t> blob;     // payload bytes (array of POD items)
+        MsgHeader header;          // wire header
+        std::vector<uint8_t> blob; // payload bytes (array of POD items)
     };
 
     std::thread clientThread_;
@@ -314,7 +316,8 @@ class NetworkManager {
     mutable std::mutex serverDataMutex_;
     std::mutex stateMutex_;
     uint64_t lastStateTsMs_ = 0;
-    std::vector<StateEntity> lastState_;   // raw broadcast payload (server->clients)
+    std::vector<StateEntity>
+        lastState_; // raw broadcast payload (server->clients)
 
     // Scratch buffer used by server when building broadcast
     std::vector<StateEntity> scratchState_;
@@ -338,7 +341,8 @@ class NetworkManager {
     void processMovementQueue();
     /** @} */
 
-    void handleMessage(const MsgHeader& hdr, const uint8_t* payload, size_t payloadLen);
+    void handleMessage(const MsgHeader &hdr, const uint8_t *payload,
+                       size_t payloadLen);
     void handleMoveBatch(int clientId, const uint8_t *payload, int count);
     void handleCreate(int clientId, const uint8_t *payload, int count);
     void handleDestroy(int clientId, const uint8_t *payload, int count);
