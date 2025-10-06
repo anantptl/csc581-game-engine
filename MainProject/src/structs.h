@@ -6,16 +6,10 @@
 
 class Entity;
 /**
- * @brief  this is used to define what shape an entity is. By default, an entity is a polygon and setup as a rectangle
- * with the dimensions of its texture.
+ * @brief  this is used to define what shape an entity is. By default, an entity
+ * is a polygon and setup as a rectangle with the dimensions of its texture.
  */
-enum ShapeType {
-    SHAPE_POLYGON,
-    SHAPE_CIRCLE,
-    SHAPE_ELLIPSE,
-    NULL_SHAPE
-};
-
+enum ShapeType { SHAPE_POLYGON, SHAPE_CIRCLE, SHAPE_ELLIPSE, NULL_SHAPE };
 
 /**
  * @brief General purpose struct for ordered pairs for readability and
@@ -51,12 +45,11 @@ struct Acceleration {
  * @brief For texture management
  */
 struct Texture {
+    int framesInTexture;
     SDL_Texture *texture = nullptr;
     SDL_FRect srcRect;
     SDL_FRect dstRect;
 };
-
-
 
 struct CollisionManifold {
     bool colliding;
@@ -76,21 +69,20 @@ struct Color {
 
 // used by functions to represent a world position contact point
 struct ContactPoint {
-    SDL_FPoint position;  // world-space contact point
+    SDL_FPoint position; // world-space contact point
 };
 
 struct CollisionInfo {
     bool colliding;
-    SDL_FPoint normal;     // from A -> B (unit)
-    float penetration;     // least penetration
-    int contactCount = 0;  // 0..2
+    SDL_FPoint normal;    // from A -> B (unit)
+    float penetration;    // least penetration
+    int contactCount = 0; // 0..2
     ContactPoint contacts[2];
 };
 
-struct Pair
-{
-    Entity* A;
-    Entity* B;
+struct Pair {
+    Entity *A;
+    Entity *B;
     CollisionInfo M;
 };
 
@@ -110,5 +102,3 @@ struct SharedData {
     std::string networkMessage;
     std::mutex networkMutex;
 };
-
-

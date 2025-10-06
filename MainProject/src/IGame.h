@@ -34,8 +34,9 @@ struct IGame {
     virtual void render() {}
 
     /**
-     * @brief Perhaps have an AI loop
+     * @brief called upon destruction
      */
+    virtual void end() {}
 };
 
 inline IGame::~IGame() = default; // anchors the vtable

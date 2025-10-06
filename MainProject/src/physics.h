@@ -30,11 +30,12 @@ class Physics {
     /**
      * @brief Applies gravity to an entity over time
      * @param e The entity to apply gravity to
+     * @param dt
      *
      * Adds gravitational acceleration to the entity's velocity.
      * Only affects entities with physicsApplied set to true.
      */
-    static void applyGravity(Entity &e);
+    static void applyGravity(Entity &e, float dt);
 
     static void integrateForces(Entity &e, float dt);
 
@@ -62,12 +63,13 @@ class Physics {
 
     static CollisionInfo checkCollision(const Entity &a, const Entity &b);
 
-    static void resolveCollision(Entity &entityA, Entity &entityB, const CollisionInfo &collision);
-    static void updateWorldVertices(Entity& e);
+    static void resolveCollision(Entity &entityA, Entity &entityB,
+                                 const CollisionInfo &collision);
+    static void updateWorldVertices(Entity &e);
 
     static void clipIntoNormal(Entity &A, Entity &B, const CollisionInfo &M);
 
-    static void stepPhysics(std::vector<Entity*>& ents, float dt);
+    static void stepPhysics(std::vector<Entity *> &ents, float dt);
 
     /**
      * @brief Calculates collision manifold between two bounding boxes
@@ -87,22 +89,30 @@ class Physics {
     static CollisionManifold getAABBManifold(const SDL_FRect &a,
                                              const SDL_FRect &b);
 
-    static void positionalCorrection(Entity& A, Entity& B, const CollisionInfo& M);
+    static void positionalCorrection(Entity &A, Entity &B,
+                                     const CollisionInfo &M);
 
   private:
     /** @brief Global gravity strength value */
     static int gravityWeight;
 
-    static Projection projectPolygon(const std::vector<SDL_FPoint>& vertices, SDL_FPoint axis);
+    static Projection projectPolygon(const std::vector<SDL_FPoint> &vertices,
+                                     SDL_FPoint axis);
 
     static bool overlap(const Projection &a, const Projection &b);
 
+    static CollisionInfo
+    satPolygonPolygon(const std::vector<SDL_FPoint> &polyA,
+                      const std::vector<SDL_FPoint> &polyB);
 
-    static CollisionInfo satPolygonPolygon(const std::vector<SDL_FPoint> &polyA, const std::vector<SDL_FPoint> &polyB);
+    static CollisionInfo satPolygonCircle(const std::vector<SDL_FPoint> &poly,
+                                          OrderedPair center, float radius);
 
-    static CollisionInfo satPolygonCircle(const std::vector<SDL_FPoint> &poly, OrderedPair center, float radius);
+    static CollisionInfo satCircleCircle(OrderedPair posA, float rA,
+                                         OrderedPair posB, float rB);
 
-    static CollisionInfo satCircleCircle(OrderedPair posA, float rA, OrderedPair posB, float rB);
-
-    static std::vector<SDL_FPoint> approximateEllipse(OrderedPair center, OrderedPair radii, float rotation, int segments);
+    static std::vector<SDL_FPoint> approximateEllipse(OrderedPair center,
+                                                      OrderedPair radii,
+                                                      float rotation,
+                                                      int segments);
 };

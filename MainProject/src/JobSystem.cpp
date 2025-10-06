@@ -3,66 +3,55 @@
 
 JobSystem::JobSystem() {}
 
-void JobSystem::initialize(int threadCount) {
-    numThreads = threadCount;
-    for (int i = 0; i < threadCount; i++) {
-        // spawn worker threads once, keep them alive
-        workers.emplace_back([this, i]() { workerLoop(i); });
-    }
-}
-
-JobSystem::~JobSystem() {
+void JobSystem::runJobs(const std::vector<Job> &batch) {
     {
-        std::unique_lock<std::mutex> lock(mtx);
-        shuttingDown = true;
-        cvJobs.notify_all();
-    }
-    for (auto& t : workers) {
-        if (t.joinable()) t.join();
-    }
-}
-
-void JobSystem::runJobs(const std::vector<Job>& jobs) {
-    if (jobs.empty()) return;
-    {
-        std::unique_lock<std::mutex> lock(mtx);
-        currentJobsBuffer = jobs;          // copy into owned storage
-        currentJobs = &currentJobsBuffer;  // safe pointer
-        nextJobIndex = 0;
-        jobsRemaining = (int)currentJobsBuffer.size();
-        hasJobs = true;
-    }
-
-    cvJobs.notify_all(); // wake all workers
-
-    // Wait for all jobs to complete
-    std::unique_lock<std::mutex> lock(mtx);
-    cvDone.wait(lock, [&]() { return jobsRemaining == 0; });
-    hasJobs = false;
-}
-
-void JobSystem::workerLoop(int threadId) {
-    while (true) {
-        std::unique_lock<std::mutex> lock(mtx);
-        cvJobs.wait(lock, [&]() { return hasJobs || shuttingDown; });
-
-        if (shuttingDown) break;
-
-        // take a local copy of the pointer
-        auto jobs = currentJobs;
-        lock.unlock();
-
-        while (true) {
-            size_t index = nextJobIndex.fetch_add(1);
-            if (index >= jobs->size()) break;
-
-            // Run the job
-            (*jobs)[index]();
-
-            if (jobsRemaining.fetch_sub(1) == 1) {
-                std::lock_guard<std::mutex> lock2(mtx);
-                cvDone.notify_one();
-            }
+        std::lock_guard<std::mutex> lk(m_);
+        for (auto &j : batch) {
+            q_.push_back(j);
         }
+        in_flight_.fetch_add(batch.size(), std::memory_order_relaxed);
+    }
+    cv_.notify_all();
+
+    // wait for this batch to drain
+    while (in_flight_.load(std::memory_order_acquire) != 0) {
+        std::unique_lock<std::mutex> lk(m_);
+        cv_.wait(lk, [&] { return q_.empty(); });
+        // not sufficient alone; workers will also notify when in_flight hits 0:
+        if (in_flight_.load(std::memory_order_acquire) == 0)
+            break;
     }
 }
+
+void JobSystem::initialize(int threads) {
+    for (int i = 0; i < 100; ++i) {
+        workers_.emplace_back([this] {
+            for (;;) {
+                std::function<void()> job;
+                {
+                    std::unique_lock<std::mutex> lk(m_);
+                    cv_.wait(lk, [&] { return stopping_ || !q_.empty(); });
+                    if (stopping_ && q_.empty())
+                        return;
+                    job = std::move(q_.front());
+                    q_.pop_front();
+                }
+                job(); // run outside the lock
+                if (in_flight_.fetch_sub(1, std::memory_order_acq_rel) == 1) {
+                    // last job of the batch finished
+                    std::lock_guard<std::mutex> lk(m_);
+                    cv_.notify_all();
+                }
+            }
+        });
+    }
+}
+
+void JobSystem::cleanup() {
+    {
+        std::unique_lock<std::mutex> lock(m_);
+        cv_.notify_all();
+    }
+}
+
+JobSystem::~JobSystem() = default;

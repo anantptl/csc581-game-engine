@@ -10,10 +10,6 @@ int main() {
     DebugSystem::initialize();
     INFO_LOG("Main", "Starting single-player game");
 
-#if defined(__linux__)
-    setenv("SDL_VIDEODRIVER", "x11", 1);
-#endif
-
     try {
         auto game = std::make_unique<TheGame>();
         Engine engine(std::move(game));

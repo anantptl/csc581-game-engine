@@ -122,22 +122,32 @@ void drawClock(SDL_Renderer* renderer, TTF_Font* font, TTF_Font* numberFont, con
 }
 
 int main(int argc, char* argv[]) {
+    //load sdl stuff
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         SDL_Log("SDL_Init Error: %s", SDL_GetError());
         return 1;
     }
-    
+
+    // attempt to load fonts
     if (TTF_Init() < 0) {
         SDL_Log("TTF_Init Error: %s", SDL_GetError());
         SDL_Quit();
         return 1;
     }
-    
+
+    // create the window
     SDL_Window* window = SDL_CreateWindow("Timeline Clock", WINDOW_WIDTH, WINDOW_HEIGHT, SDL_WINDOW_RESIZABLE);
+
+    // create a renderer to render textures and scenes
     SDL_Renderer* renderer = SDL_CreateRenderer(window, NULL);
+
+    //load the font
     TTF_Font* font = TTF_OpenFont("./../fonts/DejaVuSans.ttf", 18);
+
+    // load numbers
     TTF_Font* numberFont = TTF_OpenFont("./../fonts/DejaVuSans-Bold.ttf", 24);
-    
+
+    //font check
     if (!font) {
         SDL_Log("Failed to load font: %s", SDL_GetError());
         SDL_DestroyRenderer(renderer);
@@ -146,11 +156,13 @@ int main(int argc, char* argv[]) {
         SDL_Quit();
         return 1;
     }
-    
+
+    //apparently, if number font fails, it is possible to revert to base font
     if (!numberFont) {
         numberFont = font;
     }
-    
+
+    // make a timeline object
     Timeline timeline;
     timeline.init();
     

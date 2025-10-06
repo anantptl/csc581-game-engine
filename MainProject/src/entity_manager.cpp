@@ -43,14 +43,13 @@ void EntityManager::init(int entityCap, int textureCap) {
 }
 
 EntityID EntityManager::createEntity(OrderedPair position, OrderedPair scaling,
-                                     int textureID, int framesInTexture) {
+                                     int textureID, int clientId) {
     DEBUG_LOG("EntityManager",
               "Creating entity at position (" + std::to_string(position.x) +
                   ", " + std::to_string(position.y) +
                   ") with textureID: " + std::to_string(textureID));
 
-    EntityID id =
-        createEntityHelper(position, scaling, textureID, framesInTexture);
+    EntityID id = createEntityHelper(position, scaling, textureID);
     if (!id.isValid()) {
         ERROR_LOG("EntityManager",
                   "Failed to create entity - invalid ID returned");
@@ -66,16 +65,15 @@ EntityID EntityManager::createEntity(OrderedPair position, OrderedPair scaling,
     INFO_LOG("EntityManager",
              "Created entity with ID (index: " + std::to_string(id.index) +
                  ", generation: " + std::to_string(id.generation) + ")");
+    entity->ownerClientId = clientId;
     return id;
 }
 
 EntityID EntityManager::createEntity(ShapeType shapeType, OrderedPair position,
                                      OrderedPair scaling, int textureID,
-                                     int framesInTexture, float mass,
-                                     float rotation,
+                                     float mass, float rotation,
                                      std::vector<SDL_FPoint> points) {
-    EntityID id =
-        createEntityHelper(position, scaling, textureID, framesInTexture);
+    EntityID id = createEntityHelper(position, scaling, textureID);
     Entity *entity = entityPool_.getEntity(id);
     entity->initializeVariables();
     std::cout << "EntityManager: Created entity with ID (index: " << id.index
@@ -85,10 +83,8 @@ EntityID EntityManager::createEntity(ShapeType shapeType, OrderedPair position,
 
 EntityID EntityManager::createEntity(ShapeType shapeType, OrderedPair position,
                                      OrderedPair scaling, int textureID,
-                                     int framesInTexture, float mass,
-                                     float rotation, float radius) {
-    EntityID id =
-        createEntityHelper(position, scaling, textureID, framesInTexture);
+                                     float mass, float rotation, float radius) {
+    EntityID id = createEntityHelper(position, scaling, textureID);
     Entity *entity = entityPool_.getEntity(id);
     entity->initializeVariables();
     std::cout << "EntityManager: Created entity with ID (index: " << id.index
@@ -98,11 +94,9 @@ EntityID EntityManager::createEntity(ShapeType shapeType, OrderedPair position,
 
 EntityID EntityManager::createEntity(ShapeType shapeType, OrderedPair position,
                                      OrderedPair scaling, int textureID,
-                                     int framesInTexture, float mass,
-                                     float rotation, float width,
+                                     float mass, float rotation, float width,
                                      float height) {
-    EntityID id =
-        createEntityHelper(position, scaling, textureID, framesInTexture);
+    EntityID id = createEntityHelper(position, scaling, textureID);
     Entity *entity = entityPool_.getEntity(id);
     entity->initializeVariables();
     std::cout << "EntityManager: Created entity with ID (index: " << id.index
@@ -110,8 +104,7 @@ EntityID EntityManager::createEntity(ShapeType shapeType, OrderedPair position,
     return id;
 }
 EntityID EntityManager::createEntityHelper(OrderedPair position,
-                                           OrderedPair scaling, int textureID,
-                                           int framesInTexture) {
+                                           OrderedPair scaling, int textureID) {
     EntityID id = entityPool_.createEntity();
     if (!id.isValid()) {
         std::cerr << "EntityManager: Failed to create entity in pool"
@@ -132,10 +125,10 @@ EntityID EntityManager::createEntityHelper(OrderedPair position,
     entity->position->y = position.y;
     entity->scaling->x = scaling.x;
     entity->scaling->y = scaling.y;
-    entity->framesInTexture = framesInTexture;
 
     if (textureID >= 0 && textureID < textures.size()) {
         setEntityTexture(entity, textureID);
+        entity->textureID = textureID;
     } else if (textureID >= 0) {
         std::cerr << "EntityManager: Invalid textureID " << textureID
                   << " (texture count: " << textures.size() << ")" << std::endl;
@@ -187,13 +180,13 @@ void EntityManager::destroyEntity(EntityID id) {
 }
 
 Entity *EntityManager::getEntity(EntityID id) const {
-    TRACK_MUTEX_LOCK("EntityManager::accessMutex");
+    // TRACK_MUTEX_LOCK("EntityManager::accessMutex");
     std::lock_guard<std::mutex> lock(accessMutex);
-    TRACK_MUTEX_UNLOCK("EntityManager::accessMutex");
+    // TRACK_MUTEX_UNLOCK("EntityManager::accessMutex");
 
     Entity *entity = entityPool_.getEntity(id);
     if (entity) {
-        TRACK_ENTITY_ACCESS("getEntity", entity);
+        // TRACK_ENTITY_ACCESS("getEntity", entity);
     } else {
         DEBUG_LOG("EntityManager",
                   "getEntity returned nullptr for ID (index: " +
@@ -226,7 +219,8 @@ std::string EntityManager::getPoolStats() const {
     return stats.str();
 }
 
-int EntityManager::loadTexture(SDL_Renderer *renderer, const char *filePath) {
+int EntityManager::loadTexture(SDL_Renderer *renderer, const char *filePath,
+                               int framesInTexture) {
     SDL_Texture *texture = IMG_LoadTexture(renderer, filePath);
     if (!texture) {
         std::cerr << "Failed to load texture " << filePath << ": "
@@ -241,6 +235,7 @@ int EntityManager::loadTexture(SDL_Renderer *renderer, const char *filePath) {
     textureStruct->texture = texture;
     textureStruct->srcRect = {0, 0, width, height};
     textureStruct->dstRect = {0, 0, width, height};
+    textureStruct->framesInTexture = framesInTexture;
 
     TRACK_ALLOCATION("Texture", sizeof(Texture), textureStruct);
     textures.push_back(textureStruct);
@@ -258,9 +253,9 @@ void EntityManager::setEntityTexture(Entity *entity, int textureID) {
     Texture *texture = getTexture(textureID);
     if (texture && entity) {
         entity->texture = texture;
-
-        entity->hitbox.w =
-            texture->srcRect.w / entity->framesInTexture * entity->scaling->x;
+        entity->hitbox.w = texture->srcRect.w /
+                           entity->texture->framesInTexture *
+                           entity->scaling->x;
         entity->hitbox.h = texture->srcRect.h * entity->scaling->y;
         entity->hitbox.x = entity->position->x;
         entity->hitbox.y = entity->position->y;
@@ -302,10 +297,10 @@ void EntityManager::updateEntities(float deltaTime) {
         entity->hitbox.x = entity->position->x;
         entity->hitbox.y = entity->position->y;
 
-        if (entity->texture && entity->framesInTexture > 1) {
+        if (entity->texture && entity->texture->framesInTexture > 1) {
             if (frameCounter % ANIMATION_DELAY == 0) {
-                entity->currentFrame =
-                    (entity->currentFrame + 1) % entity->framesInTexture;
+                entity->currentFrame = (entity->currentFrame + 1) %
+                                       entity->texture->framesInTexture;
             }
         }
     }
@@ -323,8 +318,8 @@ void EntityManager::renderEntities(SDL_Renderer *renderer) {
             continue;
 
         srcRect = entity->texture->srcRect;
-        if (entity->framesInTexture > 1) {
-            float frameWidth = srcRect.w / entity->framesInTexture;
+        if (entity->texture->framesInTexture > 1) {
+            float frameWidth = srcRect.w / entity->texture->framesInTexture;
             srcRect.x = entity->currentFrame * frameWidth;
             srcRect.w = frameWidth;
         }
