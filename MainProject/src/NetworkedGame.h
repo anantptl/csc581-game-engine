@@ -5,14 +5,14 @@
 #include <SDL3/SDL.h>
 #include <chrono>
 #include <cstddef>
-#include <vector>
 #include <unordered_map>
 #include <unordered_set>
+#include <vector>
 
 #include "network_manager.h"
 
 class NetworkedGame : public IGame {
-public:
+  public:
     void firstWord() override;
     int init() override;
     void update(float dtSeconds) override;
@@ -27,9 +27,9 @@ public:
     // Getter for catID (needed for networking)
     EntityID getCatID() const { return catID; }
 
-private:
+  private:
     int clientId_ = -1;
-    u_int64_t lastStateUpdate_ = 0;
+    uint64_t lastStateUpdate_ = 0;
     std::unordered_map<uint64_t, EntityID> sid2lid_;
     std::unordered_map<uint64_t, EntityID> lid2sid_;
     std::unordered_set<uint64_t> liveServerKeys;
@@ -49,7 +49,7 @@ private:
     int spriteTextureID_;
 
     bool requestedInitialCreate_ = false;
-    OrderedPair initialSpawn_ = { 300.0f, 100.0f }; // pick a sensible start
+    OrderedPair initialSpawn_ = {300.0f, 100.0f}; // pick a sensible start
 
     bool networkConnected_ = true;
     bool running = true;
