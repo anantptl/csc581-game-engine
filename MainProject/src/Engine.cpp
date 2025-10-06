@@ -137,13 +137,11 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
             acc -= kFixedTimeStep;
         }
 
-        /**
-         * @brief Handle physics
-         */
 
         while (SDL_PollEvent(&e)) {
             if (e.type == SDL_EVENT_QUIT) {
                 running_ = false;
+                game_->end();
             }
         }
 
@@ -173,7 +171,7 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
             if (!entity || !entity->physicsApplied)
                 continue;
 
-            Physics::applyGravity(*entity);
+            Physics::applyGravity(*entity, dt);
         }
 
         game_->update(dt);
@@ -195,40 +193,7 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
         fpsTimer += dt;
         if (fpsTimer >= 1.0) {
             std::cout << "FPS: " << frames << "\n";
-            /**
-             * @brief Output locations of all entities for debug
-             */
-            std::vector<EntityID> activeEntities =
-                entityManager.getActiveEntities();
-            for (EntityID entityID : activeEntities) {
-                Entity *entity = entityManager.getEntity(entityID);
-                if (entity) {
-                    //std::cout << "Entity Position: (" << entity->position->x
-                              //<< ", " << entity->position->y << ")\n";
-                    /**
-                     * @brief FRects
-                     */
-                    //std::cout << "Entity Hitbox: (" << entity->hitbox.x << ", "
-                              //<< entity->hitbox.y << ", " << entity->hitbox.w
-                              //<< ", " << entity->hitbox.h << ")\n";
-                    /**
-                     * @brief Frames in texture
-                     */
-                    //std::cout << "Entity Frames in Texture: "
-                              //<< entity->texture->framesInTexture << "\n";
-                }
-            }
-            /**
-             * @brief Output first non static entities' velocity for debug
-             */
-            if (activeEntities.size() > 1) {
-                Entity *entity = entityManager.getEntity(activeEntities[1]);
-                if (entity) {
-                    //std::cout << "Entity Velocity: ("
-                              //<< entity->velocity->direction.x << ", "
-                              //<< entity->velocity->direction.y << ")\n";
-                }
-            }
+
             frames = 0;
             fpsTimer -= 1.0;
         }
@@ -269,6 +234,6 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
     // Clean up SDL resources
     windowManager.cleanup();
     SDL_Quit();
-
+    jobSystem.cleanup();
     return code;
 }

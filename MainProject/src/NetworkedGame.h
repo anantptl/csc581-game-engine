@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <vector>
 #include <unordered_map>
+#include <unordered_set>
 
 #include "network_manager.h"
 
@@ -17,6 +18,7 @@ public:
     void update(float dtSeconds) override;
     void fixedUpdate(float dtSeconds) override;
     void render() override;
+    void end() override;
 
     void applyServerState(const ServerState &state);
 
@@ -30,6 +32,7 @@ private:
     u_int64_t lastStateUpdate_ = 0;
     std::unordered_map<uint64_t, EntityID> sid2lid_;
     std::unordered_map<uint64_t, EntityID> lid2sid_;
+    std::unordered_set<uint64_t> liveServerKeys;
 
     EntityID myLocalId_, myServerId_;
 

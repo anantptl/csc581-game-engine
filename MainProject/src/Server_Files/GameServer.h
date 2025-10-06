@@ -38,7 +38,6 @@ private:
 
     void updateGame(float dt);
 
-    void broadcastGameState();
 };
 
 

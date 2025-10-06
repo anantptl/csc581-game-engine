@@ -30,11 +30,12 @@ class Physics {
     /**
      * @brief Applies gravity to an entity over time
      * @param e The entity to apply gravity to
+     * @param dt
      *
      * Adds gravitational acceleration to the entity's velocity.
      * Only affects entities with physicsApplied set to true.
      */
-    static void applyGravity(Entity &e);
+    static void applyGravity(Entity &e, float dt);
 
     static void integrateForces(Entity &e, float dt);
 

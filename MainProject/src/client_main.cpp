@@ -10,12 +10,9 @@
 
 int main(int argc, char *argv[]) {
     // Initialize debug system first
-    DebugSystem::initialize();
-    INFO_LOG("ClientMain", "Starting networked game client");
+    //DebugSystem::initialize();
+    //INFO_LOG("ClientMain", "Starting networked game client");
 
-#if defined(__linux__)
-    setenv("SDL_VIDEODRIVER", "x11", 1);
-#endif
 
     try {
         auto game = std::make_unique<NetworkedGame>();

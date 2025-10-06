@@ -156,19 +156,17 @@ target_compile_definitions(main PRIVATE
 )
 
 # ThreadSanitizer / AddressSanitizer setup
-option(ENABLE_SANITIZERS "Enable runtime sanitizers (TSan, ASan)" ON)
+option(ENABLE_SANITIZERS "Enable ThreadSanitizer for race detection" ON)
 
 if(ENABLE_SANITIZERS AND CMAKE_BUILD_TYPE STREQUAL "Debug")
   message(STATUS "Building with ThreadSanitizer enabled")
 
-  # Define the flags as a CMake list, not one string
   set(SANITIZER_FLAGS
           -fsanitize=thread
           -fno-omit-frame-pointer
           -fno-optimize-sibling-calls
   )
 
-  # Apply to all executables
   foreach(target server client main)
     target_compile_options(${target} PRIVATE ${SANITIZER_FLAGS})
     target_link_options(${target} PRIVATE ${SANITIZER_FLAGS})

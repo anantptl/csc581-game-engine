@@ -141,7 +141,7 @@ void NetworkedGame::update(float dtSeconds) {
         gravityJobs.push_back([&, baseID]() {
             Entity* baseEntity = entityManager.getEntity(baseID);
             if (baseEntity && baseEntity->physicsApplied) {
-                Physics::applyGravity(*baseEntity);
+                Physics::applyGravity(*baseEntity, deltaTime);
             }
         });
     }
@@ -303,6 +303,7 @@ void NetworkedGame::update(float dtSeconds) {
     if (networkManager_.receiveStateUpdate(serverState)) {
         applyServerState(serverState);
     }
+    entityManager.processDestructions();
 }
 
 void NetworkedGame::fixedUpdate(float dtSeconds) {
@@ -313,14 +314,23 @@ void NetworkedGame::fixedUpdate(float dtSeconds) {
 
 void NetworkedGame::render() {}
 
+void NetworkedGame::end() {
+    NetDestroy netDestroy;
+    netDestroy.id.generation = myServerId_.generation;
+    netDestroy.id.index = myServerId_.index;
+    networkManager_.queueDestroy(netDestroy);
+}
+
 void NetworkedGame::applyServerState(const ServerState& state) {
     //discard older data that may have arrived late
     if (state.timestamp <= lastStateUpdate_) return;
     lastStateUpdate_ = state.timestamp;
-
+    liveServerKeys.clear();
+    liveServerKeys.reserve(state.entities.size());
     // iterate through all entities from server
     for (const EntityData& ed : state.entities) {
         const uint64_t skey = pack(ed.entityid);
+        liveServerKeys.insert(pack(ed.entityid));
 
         EntityID localId;
         Entity*  entity = nullptr;
@@ -336,11 +346,13 @@ void NetworkedGame::applyServerState(const ServerState& state) {
         if (!entity) {
 
             // if this is "my" server-owned player, capture both IDs
-            if (ed.clientId == clientId_) {
+            if (ed.clientId == clientId_ && myServerId_ != ed.entityid) {
                 myServerId_.index = ed.entityid.index;
                 myServerId_.generation = ed.entityid.generation;
                 std::cout << "Bound my localId=" << myLocalId_.index
                           << " to serverId=" << myServerId_.index << "\n";
+            } else if (myServerId_.index == ed.entityid.index && myServerId_.generation == ed.entityid.generation) {
+
             } else {
                 // create a local replica and bind the mapping
                 localId = entityManager.createEntity(ed.position, ed.scaling,
@@ -366,6 +378,19 @@ void NetworkedGame::applyServerState(const ServerState& state) {
             entity->position->y = ed.position.y;
             entity->velocity->direction.x = ed.velocity.x;
             entity->velocity->direction.y = ed.velocity.y;
+        }
+    }
+    for (auto it = sid2lid_.begin(); it != sid2lid_.end(); ) {
+        uint64_t skey = it->first;
+        if (liveServerKeys.find(skey) == liveServerKeys.end()) {
+            EntityID localId = it->second;
+            if (Entity* entity = entityManager.getEntity(localId)) {
+                entityManager.destroyEntity(localId);
+            }
+            lid2sid_.erase(pack(localId)); // remove reverse mapping
+            it = sid2lid_.erase(it);       // erase returns next iterator
+        } else {
+            ++it;
         }
     }
 }

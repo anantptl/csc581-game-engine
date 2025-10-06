@@ -41,14 +41,14 @@ static inline SDL_FPoint cross(SDL_FPoint v, float s) {
     return {s * v.y, -s * v.x};
 }
 
-int Physics::gravityWeight = 3;
+int Physics::gravityWeight = 200;
 
-void Physics::applyGravity(Entity &e) {
+void Physics::applyGravity(Entity &e, float dt) {
     if (!e.physicsApplied || e.inverseMass <= 0.0f || !e.gravityApplied)
         return;
 
     if (e.velocity->direction.y < 500) {
-        e.velocity->direction.y += static_cast<float>(gravityWeight);
+        e.velocity->direction.y += static_cast<float>(gravityWeight) * dt;
         if (e.velocity->direction.y > 500)
             e.velocity->direction.y = 500;
     }
@@ -407,6 +407,8 @@ void Physics::resolveCollision(Entity &entityA, Entity &entityB,
         return;
     }
 
+    std::scoped_lock lk(entityA.mtx, entityB.mtx);
+
     const float invMassA = entityA.inverseMass;
     const float invMassB = entityB.inverseMass;
     const float invInertiaA = entityA.inverseInertia;
@@ -515,6 +517,7 @@ void Physics::positionalCorrection(Entity &A, Entity &B,
                                    const CollisionInfo &M) {
     if (!M.colliding)
         return;
+    std::scoped_lock lk(A.mtx, B.mtx);
     const float slop = 0.00003f;
     const float percent = 1.0f;
     float invMA = A.inverseMass, invMB = B.inverseMass;

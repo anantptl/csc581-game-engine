@@ -99,7 +99,7 @@ void TheGame::update(float dtSeconds) {
         gravityJobs.push_back([&, baseID]() {
             Entity* baseEntity = entityManager.getEntity(baseID);
             if (baseEntity && baseEntity->physicsApplied) {
-                Physics::applyGravity(*baseEntity);
+                Physics::applyGravity(*baseEntity, deltaTime);
             }
         });
     }

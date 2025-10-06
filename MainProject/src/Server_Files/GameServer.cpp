@@ -66,11 +66,12 @@ void GameServer::run() {
         networkManager.serverPollIncoming(/*maxMessages=*/1024);
 
         updateGame(dt);
-
+        entityManager.processDestructions();
         networkManager.broadcastStateUpdate();
 
         lastUpdate = now;
-        std::this_thread::sleep_for(std::chrono::microseconds(16));
+        std::this_thread::sleep_for(std::chrono::microseconds(16000 - static_cast<int>(dt * 1000)));
+
     }
 }
 
@@ -110,7 +111,7 @@ void GameServer::updateGame(float dt) {
     for (EntityID entityID : activeEntities) {
         Entity *entity = entityManager.getEntity(entityID);
         if (entity && entity->physicsApplied) {
-            Physics::applyGravity(*entity);
+            Physics::applyGravity(*entity, dt);
         }
     }
 
@@ -147,13 +148,3 @@ void GameServer::updateGame(float dt) {
     entityManager.updateEntities(dt);
 }
 
-void GameServer::broadcastGameState() {
-    ServerState state;
-    state.entities = networkManager.getAllEntities();
-    state.timestamp =
-        std::chrono::duration_cast<std::chrono::milliseconds>(
-            std::chrono::system_clock::now().time_since_epoch())
-            .count();
-
-    networkManager.broadcastStateUpdate();
-}

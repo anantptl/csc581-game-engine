@@ -219,6 +219,7 @@ void NetworkManager::handleCreate(int clientId,
             entityId,
             *entity->position,
             entity->velocity->direction,
+            *entity->scaling,
             true,
             clientId,
             entity->textureID   // ADD THIS

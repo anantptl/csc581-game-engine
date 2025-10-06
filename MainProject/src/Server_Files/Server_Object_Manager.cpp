@@ -16,7 +16,7 @@ void Server_Object_Manager::createStaticPlatforms(int textureID) {
         OrderedPair platformScaling = {5.0f, 5.0f};
         OrderedPair platformPosition = {
             i * texture->dstRect.w * platformScaling.x,
-            WindowManager::getWindowHeight()/2 - (texture->dstRect.h * platformScaling.y) + 20.0f
+            WindowManager::getWindowHeight()/2 - (texture->dstRect.h * platformScaling.y) + 300.0f
         };
 
         EntityID platformID = entityManager.createEntity(

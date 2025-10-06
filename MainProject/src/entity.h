@@ -31,6 +31,7 @@ public:
     ~Entity();
 
     int ownerClientId = -1;
+    mutable std::mutex mtx;
 
     bool localOnly = false;
     bool isActive = true;
