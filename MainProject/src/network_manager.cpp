@@ -7,7 +7,6 @@
 #include <mutex>
 #include <sstream>
 
-#include "Engine.h"
 #include "network_protocol.h"
 
 NetworkManager::NetworkManager()
@@ -190,12 +189,12 @@ void NetworkManager::handleCreate(int clientId, const uint8_t *payload,
     for (uint32_t i = 0; i < count; ++i) {
         const NetCreate *c = reinterpret_cast<const NetCreate *>(payload) + i;
 
-        EntityID entityId = entityManager.createEntity(
+        EntityID entityId = EntityManager::getInstance().createEntity(
             {c->posX, c->posY}, {c->scaleX, c->scaleY}, c->textureId,
             clientId // NEW: mark ownership
         );
 
-        Entity *entity = entityManager.getEntity(entityId);
+        Entity *entity = EntityManager::getInstance().getEntity(entityId);
         if (entity) {
             entity->setPhysicsApplied(true);
             entity->setGravityApplied(true);
@@ -219,7 +218,7 @@ void NetworkManager::handleDestroy(int clientId, const uint8_t *payload,
                                    int count) {
     for (uint32_t i = 0; i < count; ++i) {
         const NetDestroy *d = reinterpret_cast<const NetDestroy *>(payload) + i;
-        Entity *e = entityManager.getEntity(d->id);
+        Entity *e = EntityManager::getInstance().getEntity(d->id);
         if (!e)
             continue;
 
@@ -228,7 +227,7 @@ void NetworkManager::handleDestroy(int clientId, const uint8_t *payload,
             continue; // reject destroy request
         }
 
-        entityManager.destroyEntity(d->id);
+        EntityManager::getInstance().destroyEntity(d->id);
         removeEntity(d->id);
     }
 }

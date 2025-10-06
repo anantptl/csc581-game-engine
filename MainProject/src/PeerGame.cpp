@@ -121,7 +121,6 @@ int PeerGame::init() {
     currentTime = std::chrono::steady_clock::now();
     lastTime = currentTime;
 
-    deltaTime = 0.0f;
 
     lastScaleTime = 0;
     lastConstantScaleTime = 0;
@@ -130,8 +129,6 @@ int PeerGame::init() {
 }
 
 void PeerGame::update(float dtSeconds) {
-    currentTime = std::chrono::steady_clock::now();
-    deltaTime = std::chrono::duration<float>(currentTime - lastTime).count();
 
     inputHandler inputManager;
 
@@ -143,7 +140,7 @@ void PeerGame::update(float dtSeconds) {
         gravityJobs.push_back([&, baseID]() {
             Entity *baseEntity = entityManager.getEntity(baseID);
             if (baseEntity && baseEntity->physicsApplied) {
-                Physics::applyGravity(*baseEntity, deltaTime);
+                Physics::applyGravity(*baseEntity, dtSeconds);
             }
         });
     }

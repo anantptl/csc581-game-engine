@@ -28,7 +28,6 @@ add_executable(server
   src/entity_manager.cpp
   src/entity_pool.cpp
   src/destruction_queue.cpp
-  src/network_manager.cpp
   src/Config.cpp
   src/Timeline.cpp
   src/debug_system.cpp
@@ -39,18 +38,17 @@ add_executable(server
   src/entity_id.h
   src/entity_pool.h
   src/destruction_queue.h
-  src/network_manager.h
   src/debug_system.h
   src/JobSystem.cpp
   src/JobSystem.h
   src/window_manager.cpp
   debug_config.h
-        src/network_protocol.h
-        src/network_protocol.h
-        src/Server_Files/Server_Object_Manager.cpp
-        src/Server_Files/Server_Object_Manager.h
-        src/Server_Files/GameServer.cpp
-        src/Server_Files/GameServer.h
+  src/Server_Files/Server_Object_Manager.cpp
+  src/Server_Files/Server_Object_Manager.h
+  src/Server_Files/GameServer.cpp
+  src/Server_Files/GameServer.h
+  src/Server_Files/Server_Networking.cpp
+  src/Server_Files/Server_Networking.h
 )
 
 # Client executable (with SDL)

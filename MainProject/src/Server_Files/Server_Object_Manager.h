@@ -2,7 +2,7 @@
 #include "../Config.h"
 #include "../JobSystem.h"
 #include "../entity_manager.h"
-#include "../network_manager.h"
+#include "Server_Networking.h"
 #include "../structs.h"
 #include "../window_manager.h"
 
@@ -39,7 +39,7 @@ class Server_Object_Manager {
 };
 
 /** @brief Global access to the networking subsystem singleton. */
-inline NetworkManager &networkManager = NetworkManager::getInstance();
+inline Server_Networking &networkManager = Server_Networking::getInstance();
 /** @brief Global access to the entity manager singleton. */
 inline EntityManager &entityManager = EntityManager::getInstance();
 /** @brief Global access to the window manager singleton. */
