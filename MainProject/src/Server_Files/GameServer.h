@@ -27,7 +27,8 @@ public:
 
 private:
     std::atomic<bool> running_{};
-    int brickTextureID_{};
+    int brickTextureID_;
+    int spriteTextureID_;
 
     EntityID movingPlatformID_{};
     Entity *movingPlatform_ = nullptr;

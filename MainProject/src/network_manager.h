@@ -42,6 +42,7 @@ struct EntityData {
     EntityID entityid;
     OrderedPair position;
     OrderedPair velocity;
+    OrderedPair scaling;
     bool isActive;
     int clientId; /**< -1 for server-controlled entities */
     int textureid;

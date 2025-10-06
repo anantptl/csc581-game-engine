@@ -16,9 +16,19 @@ WindowManager &WindowManager::getInstance() {
     return instance;
 }
 
-void WindowManager::ServerInit() {
-    window =
-    renderer = SDL_CreateRenderer()
+void WindowManager::ServerInit()
+{
+    SDL_Surface *dummy = SDL_CreateSurface(1,1, SDL_PIXELFORMAT_ARGB32);
+    // Adjust width, height, and pixel format as needed.
+    renderer = SDL_CreateSoftwareRenderer(dummy);
+    currentMode = (currentMode + 1) % 2;
+
+    int numDisplays;
+    GridPair windowSize = Config::getInstance().getWindowSize();
+
+    // TODO: Make this machine agnostic
+    WindowWidth = 1920;
+    WindowHeight = 1080;
 }
 
 bool WindowManager::createWindow(const char *title) {

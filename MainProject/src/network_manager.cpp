@@ -85,6 +85,18 @@ NetworkManager::~NetworkManager() {
     DEBUG_LOG("NetworkManager", "Destructor completed");
 }
 
+
+/**
+ * @name Server Methods
+ * @{
+ */
+/**
+ * @brief Initializes the server with specified ports
+ * @param reqPort Request port for client-server communication (default:
+ * 5555)
+ * @param pubPort Publish port for server broadcasts (default: 5556)
+ * @return True if initialization successful, false otherwise
+ */
 bool NetworkManager::initializeServer(int pullPort, int pubPort) {
     DEBUG_LOG("NetworkManager", "Initializing server on ports " +
                                     std::to_string(pullPort) + " (REP) and " +

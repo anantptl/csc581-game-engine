@@ -40,6 +40,7 @@ void NetworkedGame::firstWord() {
         // (optional) try alt ports with the same clientId_
         if (!networkManager_.initializeClient("localhost", 5557, 5558, clientId_)) {
             std::cerr << "Failed to initialize network\n";
+            networkConnected_ = false;
             return;
         }
     }
@@ -67,37 +68,40 @@ int NetworkedGame::init() {
 
     Texture *texture = entityManager.getTexture(brickTextureID_);
 
-    //static platforms
-    for(int i = 0; i < 5; i++) {
-        OrderedPair platformScaling = {5.0f, 5.0f};
-        OrderedPair platformPosition = {
-            i * texture->dstRect.w * platformScaling.x  ,
-            windowManager.getWindowHeight()/2 - (texture->dstRect.h * platformScaling.y) + 20.0f
-        };
-        EntityID platformID = entityManager.createEntity(
-            {platformPosition.x, platformPosition.y}, platformScaling, brickTextureID_);
-        Entity *platform = entityManager.getEntity(platformID);
+    if (!networkConnected_) {
+        //static platforms
+        for(int i = 0; i < 5; i++) {
+            OrderedPair platformScaling = {5.0f, 5.0f};
+            OrderedPair platformPosition = {
+                i * texture->dstRect.w * platformScaling.x  ,
+                windowManager.getWindowHeight()/2 - (texture->dstRect.h * platformScaling.y) + 20.0f
+            };
+            EntityID platformID = entityManager.createEntity(
+                {platformPosition.x, platformPosition.y}, platformScaling, brickTextureID_);
+            Entity *platform = entityManager.getEntity(platformID);
 
-        if (platform) {
-            platform->setPhysicsApplied(false);
-            platforms.push_back(platform);
+            if (platform) {
+                platform->setPhysicsApplied(false);
+                platforms.push_back(platform);
+                platform->localOnly = true;
+            }
+        }
+
+        //moving platform
+        movingPlatformID = entityManager.createEntity(
+            {600.0f, 300.0f}, {3.0f, 3.0f}, brickTextureID_);
+        movingPlatform = entityManager.getEntity(movingPlatformID);
+        if (movingPlatform) {
+            movingPlatform->setPhysicsApplied(false);
+            movingPlatform->velocity->direction.x = 100.0f; // Move right at 100 px/s
+            movingPlatform->localOnly = true;
+            platforms.push_back(movingPlatform);
         }
     }
 
-    //moving platform
-    movingPlatformID = entityManager.createEntity(
-        {600.0f, 300.0f}, {3.0f, 3.0f}, brickTextureID_);
-    movingPlatform = entityManager.getEntity(movingPlatformID);
-    if (movingPlatform) {
-        movingPlatform->setPhysicsApplied(false);
-        movingPlatform->velocity->direction.x = 100.0f; // Move right at 100 px/s
-        platforms.push_back(movingPlatform);
-    }
-
-
-
     //the player cat entity
     catID = entityManager.createEntity({50, 50.0f}, {1.0f, 1.0f}, spriteTextureID_, 8);
+    myLocalId_ = catID;
 
     Entity *catEntity = entityManager.getEntity(catID);
     if (catEntity) {
@@ -130,9 +134,9 @@ void NetworkedGame::update(float dtSeconds) {
 
     std::vector<EntityID> activeEntities = entityManager.getActiveEntities();
 
-    Entity *baseEntity;
-    Entity *checkingEntity;
 
+
+    //collision and gravity management
     std::vector<Job> gravityJobs;
     for (EntityID baseID : activeEntities) {
         gravityJobs.push_back([&, baseID]() {
@@ -143,8 +147,6 @@ void NetworkedGame::update(float dtSeconds) {
         });
     }
     jobSystem.runJobs(gravityJobs);
-
-
 
     std::vector<Pair> contacts;
     std::mutex contactMutex;
@@ -173,7 +175,6 @@ void NetworkedGame::update(float dtSeconds) {
     }
     jobSystem.runJobs(detectJobs);
 
-
     //collision handling - the resolution here dictates how smooth collisions are handled
 
     std::vector<Job> collisionJobs;
@@ -189,28 +190,35 @@ void NetworkedGame::update(float dtSeconds) {
     }
     jobSystem.runJobs(collisionJobs);
 
-    movingPlatform = entityManager.getEntity(movingPlatformID);
 
-    if(moveRight && movingPlatform->position->x + movingPlatform->hitbox.w >= rightLimit) {
-        movingPlatform->position->x += -2.0f; // Move left
-        moveRight = false;
-    } else if(!moveRight && movingPlatform->position->x <= leftLimit) {
-        movingPlatform->position->x += 2.0f; // Move right
-        moveRight = true;
+    // updates local moving platform if not connected to a server
+
+    if (!networkConnected_) {
+        movingPlatform = entityManager.getEntity(movingPlatformID);
+
+        if(moveRight && movingPlatform->position->x + movingPlatform->hitbox.w >= rightLimit) {
+            movingPlatform->position->x += -2.0f; // Move left
+            moveRight = false;
+        } else if(!moveRight && movingPlatform->position->x <= leftLimit) {
+            movingPlatform->position->x += 2.0f; // Move right
+            moveRight = true;
+        }
+
+        if(moveRight) {
+            movingPlatform->position->x += 2.0f; // Move right at 2 px/s
+        } else {
+            movingPlatform->position->x += -2.0f; // Move left at 2 px/s
+        }
+        Physics::updateWorldVertices(*movingPlatform);
     }
 
-    if(moveRight) {
-        movingPlatform->position->x += 2.0f; // Move right at 2 px/s
-    } else {
-        movingPlatform->position->x += -2.0f; // Move left at 2 px/s
-    }
-    Physics::updateWorldVertices(*movingPlatform);
 
+    // for all physics applied objects, apply movement
+    // DO NOT BLINDLY USE THIS FOR OBJECT MOVEMENT
     for (EntityID entityID : spawnedEntities) {
         Entity *entity = entityManager.getEntity(entityID);
-        if (!entity)
+        if (!entity || !entity->physicsApplied)
             continue;
-
         /**
          * @brief Use fixed movement speed in logical coordinates
          */
@@ -253,25 +261,30 @@ void NetworkedGame::update(float dtSeconds) {
 
     lastTime = currentTime;
 
-    if (inputManager.keyPressed(SPAWN) && myEntityId_.isValid()) {
-        Entity *myEntity = entityManager.getEntity(myEntityId_);
-        if (myEntity) {
-            OrderedPair spawnPos = {myEntity->position->x,
-                                    myEntity->position->y - 100.0f};
-            NetCreate create{};
-            create.clientId = clientId_;
-            create.posX     = spawnPos.x;
-            create.posY     = spawnPos.y;
-            create.scaleX   = 1.0f;
-            create.scaleY   = 1.0f;
-            create.textureId = spriteTextureID_;
+    // COMMENTED OUT SPAWN MECHANICS DUE TO THIS NOT PARTICULARLY BEING HELPFUL/BUGGED WHEN WORKING
 
-            networkManager_.queueCreate(create);
+    // if (inputManager.keyPressed(SPAWN) && myEntityId_.isValid()) {
+    //     Entity *myEntity = entityManager.getEntity(myEntityId_);
+    //     if (myEntity) {
+    //         OrderedPair spawnPos = {myEntity->position->x,
+    //                                 myEntity->position->y - 100.0f};
+    //         NetCreate create{};
+    //         create.clientId = clientId_;
+    //         create.posX     = spawnPos.x;
+    //         create.posY     = spawnPos.y;
+    //         create.scaleX   = 1.0f;
+    //         create.scaleY   = 1.0f;
+    //         create.textureId = spriteTextureID_;
+    //
+    //         networkManager_.queueCreate(create);
+    //
+    //     }
+    // }
 
-        }
-    }
-
+    // VERIFY THIS IS CONNECTED TO SERVER
     if (clientId_ != -1 && myLocalId_.isValid() && myServerId_.isValid()) {
+
+        //grab local copy of my object
         Entity* me = entityManager.getEntity(myLocalId_);
         if (me) {
             NetEntitySnapshot snap{};
@@ -302,6 +315,7 @@ void NetworkedGame::fixedUpdate(float dtSeconds) {
 void NetworkedGame::render() {}
 
 void NetworkedGame::applyServerState(const ServerState& state) {
+    //discard older data that may have arrived late
     if (state.timestamp <= lastStateUpdate_) return;
     lastStateUpdate_ = state.timestamp;
 

@@ -37,12 +37,18 @@ bool GameServer::initialize() {
         }
     }
 
+    windowManager.ServerInit();
+
     brickTextureID_ = entityManager.loadTexture(windowManager.getRenderer(),
                                        "../media/brick.png", 1);
 
+    spriteTextureID_ = entityManager.loadTexture(
+        windowManager.getRenderer(), "../media/darkworld_enemy_nyx_awake.png", 8);
+
     Server_Object_Manager::createStaticPlatforms(brickTextureID_);
 
-    Server_Object_Manager::createMovingPlatform(brickTextureID_);
+    movingPlatform_ = Server_Object_Manager::createMovingPlatform(brickTextureID_);
+
 
     running_ = true;
     std::cout << "Game server initialized successfully" << std::endl;
@@ -57,14 +63,14 @@ void GameServer::run() {
         float dt = std::chrono::duration<float>(now - lastUpdate).count();
         dt = std::min(dt, 0.25f);
 
-        networkManager.serverPollIncoming(/*maxMessages=*/256);
+        networkManager.serverPollIncoming(/*maxMessages=*/1024);
 
         updateGame(dt);
 
         networkManager.broadcastStateUpdate();
 
         lastUpdate = now;
-        std::this_thread::sleep_for(std::chrono::milliseconds(16));
+        std::this_thread::sleep_for(std::chrono::microseconds(16));
     }
 }
 

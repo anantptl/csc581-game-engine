@@ -48,6 +48,7 @@ private:
     bool requestedInitialCreate_ = false;
     OrderedPair initialSpawn_ = { 300.0f, 100.0f }; // pick a sensible start
 
+    bool networkConnected_ = true;
     bool running = true;
 
     std::chrono::steady_clock::time_point lastSpawnTime;
