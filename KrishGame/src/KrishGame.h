@@ -1,7 +1,9 @@
 #pragma once
 #include "IGame.h"
 #include "entity.h"
+#include "entity_id.h"
 #include "physics.h"
+#include <chrono>
 #include <vector>
 
 /**
@@ -50,54 +52,34 @@ class KrishGame : public IGame {
     void render() override;
 
   private:
-    /**
-     * @brief Game state variables
-     */
-    std::vector<Entity *> gameEntities;
+    // Textures
+    int brickTextureID = -1;
+    int spriteTextureID = -1;
+    int checkpointTextureID = -1;
 
-    /**
-     * @brief Texture IDs
-     */
-    int boxTextureID;
-    int checkpointTextureID;
-    int platformTextureID;
+    // Entities
+    EntityID movingPlatformID;
+    Entity *movingPlatform = nullptr;
+    std::vector<EntityID> spawnedEntities;
+    EntityID playerID;
+    EntityID checkpointID;
+    EntityID lastStaticPlatformID;
 
-    /**
-     * @brief Input debouncing
-     */
-    const Uint32 spawnDebounceDelay = 200;
-    Uint32 lastSpawnTime;
+    // Timing
+    std::chrono::steady_clock::time_point currentTime;
+    std::chrono::steady_clock::time_point lastTime;
+    float deltaTime = 0.0f;
 
-    /**
-     * @brief Game-specific variables
-     */
-    bool gameRunning;
-    int score;
-    int lives;
-    bool playerAlive;
+    // Scaling debounce
+    std::chrono::steady_clock::time_point lastSpawnTime;
+    std::chrono::milliseconds spawnDebounceDelay{200};
+    std::chrono::steady_clock::time_point lastScaleTime;
+    std::chrono::steady_clock::time_point lastConstantScaleTime;
 
-    /**
-     * @brief Moving platform variables
-     */
-    float platformMoveTime;
-    float platformMoveSpeed;
-    int platformPathIndex;
-    float platformPathProgress;
-    std::vector<OrderedPair> platformPath;
+    // Moving platform bounds
+    float leftLimit = 100.0f;
+    float rightLimit = 900.0f;
+    bool moveRight = true;
 
-    /**
-     * @brief Helper methods
-     */
-    void handleInput();
-    void updateGameState(float dtSeconds);
-    void checkCollisions();
-    void resolveCollision(Entity *entityA, Entity *entityB, size_t indexA,
-                          size_t indexB);
-    void resolveBoxPlatformCollision(Entity *box, Entity *platform);
-    void resolveBoxBoxCollision(Entity *boxA, Entity *boxB);
-    void resolveBoxCheckpointCollision(Entity *box, Entity *checkpoint);
-    void spawnBox();
-    void createStaticPlatforms();
-    void createMovingPlatform();
-    void updateMovingPlatform(float dtSeconds);
+    // Uses global job system (no member needed)
 };

@@ -39,3 +39,34 @@ target_compile_definitions(krish_game PRIVATE
   $<$<CONFIG:Debug>:DEBUG=1>
   $<$<CONFIG:Release>:NDEBUG=1>
 )
+
+# KrishGame networked client
+add_executable(client
+    src/client_main.cpp
+)
+target_link_libraries(client PRIVATE GameEngine SDL3::SDL3 SDL3_image::SDL3_image)
+
+target_compile_options(client PRIVATE
+  $<$<CONFIG:Debug>:-Og -g3 -fno-omit-frame-pointer -fno-inline>
+)
+
+target_compile_definitions(client PRIVATE
+  $<$<CONFIG:Debug>:DEBUG=1>
+  $<$<CONFIG:Release>:NDEBUG=1>
+)
+
+# KrishGame server (headless)
+add_executable(server
+    src/server_main.cpp
+)
+# ZMQ is already propagated via GameEngine PUBLIC link; include SDL due to shared code usage
+target_link_libraries(server PRIVATE GameEngine SDL3::SDL3 SDL3_image::SDL3_image)
+
+target_compile_options(server PRIVATE
+  $<$<CONFIG:Debug>:-Og -g3 -fno-omit-frame-pointer -fno-inline>
+)
+
+target_compile_definitions(server PRIVATE
+  $<$<CONFIG:Debug>:DEBUG=1>
+  $<$<CONFIG:Release>:NDEBUG=1>
+)
