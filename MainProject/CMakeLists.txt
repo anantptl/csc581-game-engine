@@ -203,6 +203,7 @@ target_compile_definitions(peer2peer PRIVATE
 
 
 # ThreadSanitizer / AddressSanitizer setup
+# On editors w/ not enough heap --> this causes rendering issues
 option(ENABLE_SANITIZERS "Enable ThreadSanitizer for race detection" OFF)
 
 if(ENABLE_SANITIZERS AND CMAKE_BUILD_TYPE STREQUAL "Debug")

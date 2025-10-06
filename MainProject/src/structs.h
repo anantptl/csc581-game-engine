@@ -36,9 +36,12 @@ struct Velocity {
     float magnitude;
 };
 
+/**
+ * @brief Linear acceleration represented by direction and magnitude.
+ */
 struct Acceleration {
-    OrderedPair direction;
-    float magnitude;
+    OrderedPair direction; // unit vector
+    float magnitude;       // units per second^2
 };
 
 /**
@@ -51,15 +54,20 @@ struct Texture {
     SDL_FRect dstRect;
 };
 
+/**
+ * @brief Overlap details computed by a basic AABB/shape collision test.
+ */
 struct CollisionManifold {
-    bool colliding;
-    float overlapX;
-    float overlapY;
-    int normalX;
-    int normalY;
+    bool colliding; // true if an overlap is detected
+    float overlapX; // penetration along X axis
+    float overlapY; // penetration along Y axis
+    int normalX;    // collision normal X component (-1, 0, 1)
+    int normalY;    // collision normal Y component (-1, 0, 1)
 };
 
-// struct representing RGBA color
+/**
+ * @brief RGBA color with 8-bit channels.
+ */
 struct Color {
     Uint8 r;
     Uint8 g;
@@ -67,38 +75,72 @@ struct Color {
     Uint8 a;
 };
 
-// used by functions to represent a world position contact point
+/**
+ * @brief World-space contact point on a collision manifold.
+ */
 struct ContactPoint {
     SDL_FPoint position; // world-space contact point
 };
 
+/**
+ * @brief Detailed collision result between two shapes.
+ */
 struct CollisionInfo {
-    bool colliding;
-    SDL_FPoint normal;    // from A -> B (unit)
-    float penetration;    // least penetration
-    int contactCount = 0; // 0..2
-    ContactPoint contacts[2];
+    bool colliding;           // true if shapes intersect
+    SDL_FPoint normal;        // contact normal from A -> B (unit)
+    float penetration;        // least penetration depth
+    int contactCount = 0;     // number of valid contact points (0..2)
+    ContactPoint contacts[2]; // up to two contact points
 };
 
+/**
+ * @brief Entity pair and their computed collision information.
+ */
 struct Pair {
     Entity *A;
     Entity *B;
     CollisionInfo M;
 };
 
+/**
+ * @brief Scalar projection interval of a shape onto an axis.
+ */
 struct Projection {
     float min;
     float max;
 };
 
+/**
+ * @brief Edge segment with outward-facing unit normal.
+ */
 struct Edge {
     SDL_FPoint v1, v2; // endpoints in world space
     SDL_FPoint normal; // outward-facing unit normal
 };
 
+/**
+ * @brief Shared state used across worker threads and network systems.
+ *
+ * Encapsulates atomic job distribution and a synchronized network message
+ * buffer.
+ */
 struct SharedData {
+    /**
+     * @brief Monotonically increasing index for distributing jobs among
+     * workers.
+     *
+     * Accessed atomically to avoid data races when multiple threads claim work.
+     */
     std::atomic<size_t> nextJobIndex{0};
 
+    /**
+     * @brief Temporary storage for the latest network message payload.
+     *
+     * Guard all reads/writes with @ref networkMutex.
+     */
     std::string networkMessage;
+    /**
+     * @brief Mutex protecting access to @ref networkMessage.
+     */
     std::mutex networkMutex;
 };
