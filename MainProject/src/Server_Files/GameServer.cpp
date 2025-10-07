@@ -1,3 +1,5 @@
+// this file was restructred from a file that had extensive AI assistance
+
 #include "GameServer.h"
 
 GameServer::GameServer() : running_(false) {}

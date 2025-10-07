@@ -1,3 +1,5 @@
+// this file was created with minor AI Assistance
+
 #ifndef GRAVITYGAME_INPUT_H
 #define GRAVITYGAME_INPUT_H
 

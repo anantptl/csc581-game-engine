@@ -1,3 +1,5 @@
+// this file was copied from a file that used boilerplate code
+
 #include "Engine.h"
 #include "NetworkedGame.h"
 #include "debug_system.h"

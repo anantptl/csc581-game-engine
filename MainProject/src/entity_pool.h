@@ -1,3 +1,5 @@
+// this file was created with major AI Assistance
+
 #pragma once
 #include "entity.h"
 #include "entity_id.h"

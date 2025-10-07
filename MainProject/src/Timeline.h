@@ -1,3 +1,5 @@
+// this file has extensive AI assistance
+
 #pragma once
 #include <SDL3/SDL.h>
 

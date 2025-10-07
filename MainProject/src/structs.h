@@ -1,3 +1,5 @@
+// this file has minor AI assistance
+
 #pragma once
 #include <SDL3/SDL.h>
 #include <atomic>

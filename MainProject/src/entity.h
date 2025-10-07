@@ -1,3 +1,5 @@
+// this file was created with minor AI Assistance
+
 #pragma once
 #include <vector>
 

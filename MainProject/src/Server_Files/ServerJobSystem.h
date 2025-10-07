@@ -1,3 +1,5 @@
+// this file was restructred from a file that had major AI assistance
+
 #pragma once
 #include <atomic>
 #include <condition_variable>

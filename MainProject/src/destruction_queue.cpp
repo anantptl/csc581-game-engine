@@ -1,3 +1,5 @@
+// this file was created with heavy AI Assistance
+
 #include "destruction_queue.h"
 #include "entity_manager.h"
 #include <algorithm>

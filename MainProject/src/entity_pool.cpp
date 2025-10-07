@@ -1,3 +1,5 @@
+// this file was created with major AI Assistance
+
 #include "entity_pool.h"
 #include <iostream>
 

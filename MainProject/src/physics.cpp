@@ -1,3 +1,5 @@
+// this file has extensive AI assistance
+
 #include "physics.h"
 #include "entity.h"
 #include <algorithm>

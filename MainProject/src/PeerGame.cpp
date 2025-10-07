@@ -1,3 +1,5 @@
+// this file was restructred from a file that had extensive AI assistance
+
 //
 // Created by eh396 on 10/6/25.
 //

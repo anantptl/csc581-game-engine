@@ -1,3 +1,5 @@
+// this file was restructred from a file that had major AI assistance
+
 #include "ServerJobSystem.h"
 #include <iostream>
 

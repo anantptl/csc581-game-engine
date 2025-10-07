@@ -1,3 +1,5 @@
+// this file was restructred from a file that had minor AI assistance
+
 #pragma once
 #include "ServerDestructionQueue.h"
 #include "../entity.h"

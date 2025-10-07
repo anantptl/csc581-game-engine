@@ -1,3 +1,5 @@
+// this file was created with heavy AI Assistance
+
 #pragma once
 #include "entity_id.h"
 #include <vector>

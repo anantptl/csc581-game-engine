@@ -1,3 +1,5 @@
+// this file was restructred from a file that had extensive AI assistance
+
 #include "Server_Object_Manager.h"
 
 void Server_Object_Manager::initialize() { serverEntityManager.init(10000, 100); }

@@ -1,3 +1,5 @@
+// this file has extensive AI assistance
+
 #include "Timeline.h"
 
 Timeline::Timeline()

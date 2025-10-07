@@ -1,3 +1,5 @@
+// this file was restructred from a file that had extensive AI assistance
+
 #pragma once
 #include "../Config.h"
 #include "ServerJobSystem.h"

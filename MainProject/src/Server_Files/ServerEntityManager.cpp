@@ -1,3 +1,5 @@
+// this file was restructred from a file that had minor AI assistance
+
 #include "ServerEntityManager.h"
 #include "../debug_system.h"
 #include "../entity.h"

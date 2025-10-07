@@ -1,3 +1,5 @@
+// this file was created with minor AI Assistance
+
 #include "entity_manager.h"
 #include "debug_system.h"
 #include "entity.h"

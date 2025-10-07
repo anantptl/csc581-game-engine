@@ -1,3 +1,5 @@
+// this file has extensive AI assistance
+
 #include "window_manager.h"
 #include "Config.h"
 #include <algorithm>

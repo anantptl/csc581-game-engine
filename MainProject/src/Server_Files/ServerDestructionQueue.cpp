@@ -1,3 +1,5 @@
+// this file was restructred from a file that had extensive AI assistance
+
 #include "ServerDestructionQueue.h"
 #include "ServerEntityManager.h"
 #include <algorithm>
