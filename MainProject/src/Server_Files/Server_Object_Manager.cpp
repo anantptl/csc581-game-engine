@@ -1,22 +1,21 @@
 #include "Server_Object_Manager.h"
 
-void Server_Object_Manager::initialize() { entityManager.init(10000, 100); }
+void Server_Object_Manager::initialize() { serverEntityManager.init(10000, 100); }
 
 void Server_Object_Manager::createStaticPlatforms(int textureID) {
 
-    Texture *texture = entityManager.getTexture(textureID);
 
     for (int i = 0; i < 5; i++) {
         OrderedPair platformScaling = {5.0f, 5.0f};
         OrderedPair platformPosition = {
-            i * texture->dstRect.w * platformScaling.x,
-            WindowManager::getWindowHeight() / 2 -
-                (texture->dstRect.h * platformScaling.y) + 300.0f};
+            i * 96 * platformScaling.x,
+            1080.0f / 2 -
+                (32 * platformScaling.y) + 300.0f};
 
-        EntityID platformID = entityManager.createEntity(
+        EntityID platformID = serverEntityManager.createEntity(
             platformPosition, platformScaling, textureID);
 
-        Entity *platform = entityManager.getEntity(platformID);
+        Entity *platform = serverEntityManager.getEntity(platformID);
         if (platform) {
             platform->setPhysicsApplied(false);
             platform->textureID = textureID;
@@ -34,19 +33,18 @@ void Server_Object_Manager::createStaticPlatforms(int textureID) {
                 -1,
                 platform->textureID // ADD THIS
             };
-            networkManager.addEntity(entityData);
+            serverNetworkManager.addEntity(entityData);
         }
     }
 }
 
 Entity *Server_Object_Manager::createMovingPlatform(int textureID) {
 
-    Texture *texture = entityManager.getTexture(textureID);
 
     EntityID movingPlatformID_ =
-        entityManager.createEntity({600.0f, 300.0f}, {3.0f, 3.0f}, textureID);
+        serverEntityManager.createEntity({600.0f, 300.0f}, {3.0f, 3.0f}, textureID);
 
-    Entity *movingPlatform_ = entityManager.getEntity(movingPlatformID_);
+    Entity *movingPlatform_ = serverEntityManager.getEntity(movingPlatformID_);
     if (movingPlatform_) {
         movingPlatform_->setPhysicsApplied(false);
         movingPlatform_->textureID = textureID;
@@ -61,7 +59,7 @@ Entity *Server_Object_Manager::createMovingPlatform(int textureID) {
             true,
             -1,
             movingPlatform_->textureID};
-        networkManager.addEntity(entityData);
+        serverNetworkManager.addEntity(entityData);
     }
 
     return movingPlatform_;

@@ -56,7 +56,11 @@ class PeerGame : public IGame {
     EntityID getCatID() const { return catID; }
 
   private:
-    /** \brief This client's numeric identifier assigned by the server. */
+
+    // Members in PeerGame
+
+    std::thread serverThread_;
+  /** \brief This client's numeric identifier assigned by the server. */
     int clientId_ = -1;
     /** \brief Timestamp (ms since epoch) of the last applied server state. */
     u_int64_t lastStateUpdate_ = 0;
@@ -97,7 +101,7 @@ class PeerGame : public IGame {
     OrderedPair initialSpawn_ = {300.0f, 100.0f};
 
     /** \brief True if connected to the network session. */
-    bool networkConnected_ = true;
+    std::atomic<bool> networkConnected_{false};
     /** \brief Main run state for the game loop. */
     bool running = true;
 

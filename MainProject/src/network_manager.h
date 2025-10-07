@@ -13,51 +13,6 @@
 #include "network_protocol.h"
 
 /**
- * @enum MessageType
- * @brief Message types for client-server communication
- */
-enum class MessageType {
-    CLIENT_REGISTER = 1,
-    CLIENT_MOVEMENT = 2,
-    SERVER_STATE_UPDATE = 3,
-    CLIENT_DISCONNECT = 4
-};
-
-/**
- * @struct ClientMovement
- * @brief Structure for client movement data
- */
-struct ClientMovement {
-    int clientId;
-    float x, y;
-    float velocityX, velocityY;
-    uint64_t timestamp;
-};
-
-/**
- * @struct EntityData
- * @brief Structure for entity data to be sent over network
- */
-struct EntityData {
-    EntityID entityid;
-    OrderedPair position;
-    OrderedPair velocity;
-    OrderedPair scaling;
-    bool isActive;
-    int clientId; /**< -1 for server-controlled entities */
-    int textureid;
-};
-
-/**
- * @struct ServerState
- * @brief Structure for server state data
- */
-struct ServerState {
-    std::vector<EntityData> entities;
-    uint64_t timestamp;
-};
-
-/**
  * @class NetworkManager
  * @brief Manages network communication between client and server using ZeroMQ
  *

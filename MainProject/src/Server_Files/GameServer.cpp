@@ -13,7 +13,7 @@ bool GameServer::initialize() {
     int pullPort = 5555;
     int pubPort = 5556;
 
-    if (!networkManager.initializeServer(pullPort, pubPort)) {
+    if (!serverNetworkManager.initializeServer(pullPort, pubPort)) {
         std::cerr << "Failed to initialize network manager on ports "
                   << pullPort << "/" << pubPort << std::endl;
         std::cerr << "Trying alternative ports..." << std::endl;
@@ -21,7 +21,7 @@ bool GameServer::initialize() {
         pullPort = 5557;
         pubPort = 5558;
 
-        if (!networkManager.initializeServer(pullPort, pubPort)) {
+        if (!serverNetworkManager.initializeServer(pullPort, pubPort)) {
             std::cerr << "Failed to initialize network manager on "
                          "alternative ports "
                       << pullPort << "/" << pubPort << std::endl;
@@ -32,19 +32,12 @@ bool GameServer::initialize() {
         }
     }
 
-    windowManager.ServerInit();
+    Server_Object_Manager::initialize();
 
-    brickTextureID_ = entityManager.loadTexture(windowManager.getRenderer(),
-                                                "../media/brick.png", 1);
-
-    spriteTextureID_ =
-        entityManager.loadTexture(windowManager.getRenderer(),
-                                  "../media/darkworld_enemy_nyx_awake.png", 8);
-
-    Server_Object_Manager::createStaticPlatforms(brickTextureID_);
+    Server_Object_Manager::createStaticPlatforms(0);
 
     movingPlatform_ =
-        Server_Object_Manager::createMovingPlatform(brickTextureID_);
+        Server_Object_Manager::createMovingPlatform(0);
 
     running_ = true;
     std::cout << "Game server initialized successfully" << std::endl;
@@ -52,24 +45,31 @@ bool GameServer::initialize() {
 }
 
 void GameServer::run() {
-    auto lastUpdate = std::chrono::steady_clock::now();
+    using clock = std::chrono::steady_clock;
+    auto last = clock::now();
+    running_ = true;
 
     while (running_) {
-        auto now = std::chrono::steady_clock::now();
-        float dt = std::chrono::duration<float>(now - lastUpdate).count();
-        dt = std::min(dt, 0.25f);
+        auto now = clock::now();
+        float dt = std::chrono::duration<float>(now - last).count();
+        dt = std::min(dt, 0.25f); // clamp
 
-        networkManager.serverPollIncoming(/*maxMessages=*/1024);
-
+        serverNetworkManager.serverPollIncoming(/*maxMessages=*/1024);
         updateGame(dt);
-        entityManager.processDestructions();
-        networkManager.broadcastStateUpdate();
+        serverEntityManager.processDestructions();
+        serverNetworkManager.broadcastStateUpdate();
 
-        lastUpdate = now;
-        std::this_thread::sleep_for(
-            std::chrono::microseconds(16000 - static_cast<int>(dt * 1000)));
+        last = now;
+
+        // Aim for ~60 Hz
+        auto target = std::chrono::milliseconds(16);
+        auto elapsed = clock::now() - last;  // time spent this frame
+        if (elapsed < target) {
+            std::this_thread::sleep_for(target - elapsed);
+        }
     }
 }
+
 
 void GameServer::stop() { running_ = false; }
 
@@ -94,45 +94,45 @@ void GameServer::updateGame(float dt) {
             EntityID(movingPlatformID_.index, movingPlatformID_.generation),
             *movingPlatform_->position, movingPlatform_->velocity->direction,
             true, -1};
-        networkManager.updateEntity(entityData);
+        serverNetworkManager.updateEntity(entityData);
     }
 
-    std::vector<EntityID> activeEntities = entityManager.getActiveEntities();
-    for (EntityID entityID : activeEntities) {
-        Entity *entity = entityManager.getEntity(entityID);
-        if (entity && entity->physicsApplied) {
-            Physics::applyGravity(*entity, dt);
-        }
-    }
-
-    std::vector<Pair> contacts;
-    for (EntityID baseID : activeEntities) {
-        for (EntityID checkingID : activeEntities) {
-            if (baseID == checkingID)
-                continue;
-
-            Entity *baseEntity = entityManager.getEntity(baseID);
-            Entity *checkingEntity = entityManager.getEntity(checkingID);
-
-            if (!baseEntity || !checkingEntity)
-                continue;
-            if (!baseEntity->physicsApplied)
-                continue;
-
-            CollisionInfo collisionInfo =
-                Physics::checkCollision(*baseEntity, *checkingEntity);
-            if (collisionInfo.colliding) {
-                contacts.push_back({baseEntity, checkingEntity, collisionInfo});
-            }
-        }
-    }
-
-    for (const Pair &c : contacts) {
-        if (!c.A->physicsApplied && !c.B->physicsApplied)
-            continue;
-        Physics::resolveCollision(*c.A, *c.B, c.M);
-        Physics::positionalCorrection(*c.A, *c.B, c.M);
-    }
-
-    entityManager.updateEntities(dt);
+    // std::vector<EntityID> activeEntities = entityManager.getActiveEntities();
+    // for (EntityID entityID : activeEntities) {
+    //     Entity *entity = entityManager.getEntity(entityID);
+    //     if (entity && entity->physicsApplied) {
+    //         Physics::applyGravity(*entity, dt);
+    //     }
+    // }
+    //
+    // std::vector<Pair> contacts;
+    // for (EntityID baseID : activeEntities) {
+    //     for (EntityID checkingID : activeEntities) {
+    //         if (baseID == checkingID)
+    //             continue;
+    //
+    //         Entity *baseEntity = entityManager.getEntity(baseID);
+    //         Entity *checkingEntity = entityManager.getEntity(checkingID);
+    //
+    //         if (!baseEntity || !checkingEntity)
+    //             continue;
+    //         if (!baseEntity->physicsApplied)
+    //             continue;
+    //
+    //         CollisionInfo collisionInfo =
+    //             Physics::checkCollision(*baseEntity, *checkingEntity);
+    //         if (collisionInfo.colliding) {
+    //             contacts.push_back({baseEntity, checkingEntity, collisionInfo});
+    //         }
+    //     }
+    // }
+    //
+    // for (const Pair &c : contacts) {
+    //     if (!c.A->physicsApplied && !c.B->physicsApplied)
+    //         continue;
+    //     Physics::resolveCollision(*c.A, *c.B, c.M);
+    //     Physics::positionalCorrection(*c.A, *c.B, c.M);
+    // }
+    //
+    // entityManager.updateEntities(dt);
 }

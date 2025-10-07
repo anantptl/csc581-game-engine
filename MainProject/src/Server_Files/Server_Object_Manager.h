@@ -1,10 +1,11 @@
 #pragma once
 #include "../Config.h"
-#include "../JobSystem.h"
-#include "../entity_manager.h"
-#include "../network_manager.h"
+#include "ServerJobSystem.h"
+#include "ServerEntityManager.h"
+#include "Server_Networking.h"
 #include "../structs.h"
-#include "../window_manager.h"
+#include "ServerRenderer.h"
+#include "../debug_system.h"
 
 /**
  * @class Server_Object_Manager
@@ -39,12 +40,10 @@ class Server_Object_Manager {
 };
 
 /** @brief Global access to the networking subsystem singleton. */
-inline NetworkManager &networkManager = NetworkManager::getInstance();
+inline Server_Networking &serverNetworkManager = Server_Networking::getInstance();
 /** @brief Global access to the entity manager singleton. */
-inline EntityManager &entityManager = EntityManager::getInstance();
+inline ServerEntityManager &serverEntityManager = ServerEntityManager::getInstance();
 /** @brief Global access to the window manager singleton. */
-inline WindowManager &windowManager = WindowManager::getInstance();
+inline ServerRenderer &serverRenderer = ServerRenderer::getInstance();
 /** @brief Global access to the job system singleton. */
-inline JobSystem &jobSystem = JobSystem::getInstance();
-/** @brief Global access to the immutable configuration singleton. */
-inline Config &config = Config::getInstance();
+inline ServerJobSystem &serverJobSystem = ServerJobSystem::getInstance();
