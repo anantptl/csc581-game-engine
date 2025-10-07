@@ -41,7 +41,7 @@ int MyGame::init() {
             windowManager.getWindowHeight()/2 - (texture->dstRect.h * platformScaling.y) + 20.0f
         };
         EntityID platformID = entityManager.createEntity(
-            {platformPosition.x, platformPosition.y}, platformScaling, brickTextureID);
+            {platformPosition.x, platformPosition.y}, platformScaling, platformTextureID);
         Entity *platform = entityManager.getEntity(platformID);
 
         if (platform) {
@@ -52,7 +52,7 @@ int MyGame::init() {
 
     //moving platform
     movingPlatformID = entityManager.createEntity(
-        {700.0f, 500.0f}, {3.0f, 3.0f}, platformTextureID);
+        {700.0f, 300.0f}, {3.0f, 3.0f}, platformTextureID);
     movingPlatform = entityManager.getEntity(movingPlatformID);
     if (movingPlatform) {
         movingPlatform->setPhysicsApplied(false);
@@ -63,7 +63,7 @@ int MyGame::init() {
 
 
     //the player entity
-    playerId = entityManager.createEntity({50, 50.0f}, {1.0f, 1.0f}, playerTextureID, 8);
+    playerId = entityManager.createEntity({50, 50.0f}, {1.0f, 1.0f}, playerTextureID, 1);
 
     Entity *playerEntity = entityManager.getEntity(playerId);
     if (playerEntity) {
@@ -91,6 +91,8 @@ int MyGame::init() {
 void MyGame::update(float dtSeconds) {
     currentTime = std::chrono::steady_clock::now();
     deltaTime = std::chrono::duration<float>(currentTime - lastTime).count();
+
+    totalTIme += deltaTime;
 
     inputHandler inputManager;
 
@@ -172,14 +174,16 @@ void MyGame::update(float dtSeconds) {
     // }
 
     // Update platform position using a sine wave for smooth back-and-forth motion
-    float platformSpeed = 100.0f; // pixels per second the platform moves
-    float platformRange = 200.0f; // movement range in pixels of the platform
-    float platformCenterX = 700.0f; // center position of the platform
-    float seconds = std::chrono::duration<float>(deltaTime).count();
-    float platformMS = seconds * 1000;
-    movingPlatform->position->x = platformCenterX + platformRange * std::sin(platformMS / 1000.0f * (platformSpeed / platformRange));
+    if (movingPlatform) {
+        float platformSpeed = 0.5f; // pixels per second the platform moves
+        float platformRange = 200.0f; // movement range in pixels of the platform
+        float platformCenterX = 700.0f; // center position of the platform
 
-    Physics::updateWorldVertices(*movingPlatform);
+        movingPlatform->position->x = platformCenterX + platformRange * std::sin(totalTIme * platformSpeed);
+
+        Physics::updateWorldVertices(*movingPlatform);
+    }
+
 
     for (EntityID entityID : spawnedEntities) {
         Entity *entity = entityManager.getEntity(entityID);

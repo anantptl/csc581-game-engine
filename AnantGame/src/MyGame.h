@@ -2,6 +2,7 @@
 #include "IGame.h"
 #include "entity.h"
 #include "entity_id.h"
+#include "physics.h"
 #include <SDL3/SDL.h>
 #include <chrono>
 #include <cstddef>
@@ -16,13 +17,14 @@ class MyGame : public IGame {
     void render() override;
 
     // Getter for catID (needed for networking)
-    EntityID getCatID() const { return playerId; }
+    // EntityID getCatID() const { return playerId; }
 
   private:
     std::vector<EntityID> spawnedEntities;
     std::chrono::steady_clock::time_point lastTime;
     std::chrono::steady_clock::time_point currentTime;
     float deltaTime;
+    float totalTIme;
 
     std::chrono::milliseconds spawnDebounceDelay{200};
     std::chrono::milliseconds constantScaleDebounceDelay{200};
