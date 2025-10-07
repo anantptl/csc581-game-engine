@@ -54,63 +54,6 @@ class Server_Networking {
      */
     void serverPollIncoming(uint32_t maxMessages);
 
-    /**
-     * @brief Starts the server main loop
-     */
-    void runServer();
-
-    /**
-     * @brief Stops the server and cleans up resources
-     */
-    void stopServer();
-    /** @} */
-
-    /**
-     * @name Client Methods
-     * @{
-     */
-    /**
-     * @brief Initializes the client connection to server
-     * @param serverAddress Server address to connect to (default: "localhost")
-     * @param pushPort Request port for client-server communication (default:
-     * 5555)
-     * @param subPort Subscribe port for receiving server broadcasts (default:
-     * 5556)
-     * @return True if initialization successful, false otherwise
-     */
-    bool initializeClient(const std::string &serverAddress = "localhost",
-                          int pushPort = 5555, int subPort = 5556,
-                          int clientId = -1);
-
-    /**
-     * @brief Starts the client main loop
-     */
-    void runClient();
-
-    /**
-     * @brief Stops the client and cleans up resources
-     */
-    void stopClient();
-    /** @} */
-
-    /**
-     * @name Client Communication
-     * @{
-     */
-    /**
-     * @brief Registers the client with the server
-     * @return Client ID assigned by server, or -1 if registration failed
-     */
-    int registerClient();
-
-    /**
-     * @brief Sends movement data to the server
-     * @param x X position
-     * @param y Y position
-     * @param velX X velocity
-     * @param velY Y velocity
-     */
-    void sendMovement(float x, float y, float velX, float velY);
 
     /**
      * @brief Receives state update from server
@@ -119,11 +62,6 @@ class Server_Networking {
      */
     bool receiveStateUpdate(ServerState &state);
 
-    /**
-     * @brief Disconnects the client from the server
-     */
-    void disconnectClient();
-    /** @} */
 
     /**
      * @name Server Communication
@@ -134,14 +72,6 @@ class Server_Networking {
      */
     void broadcastStateUpdate();
 
-    /**
-     * @brief Receives movement data from a client
-     * @param movement Reference to ClientMovement to populate with received
-     * data
-     * @return True if movement data received successfully, false otherwise
-     */
-    bool receiveClientMovement(ClientMovement &movement);
-    /** @} */
 
     /**
      * @name Getters
@@ -216,16 +146,6 @@ class Server_Networking {
     void destroyEntityOnServer(EntityID id);
     /** @} */
 
-    // Send owned-entity snapshots this frame/tick
-    void queueMoveBatch(const std::vector<NetEntitySnapshot> &batch);
-
-    // Request spawn of an entity owned by this client (server will list and
-    // rebroadcast it)
-    void queueCreate(const NetCreate &create);
-
-    // Request destruction of an entity
-    void queueDestroy(const NetDestroy &destroy);
-
   private:
     /** @brief ZeroMQ context for network communication */
     zmq::context_t context_;
@@ -288,25 +208,7 @@ class Server_Networking {
     // Scratch buffer used by server when building broadcast
     /** @brief Scratch buffer used to assemble broadcast payloads (server) */
     std::vector<StateEntity> scratchState_;
-    /**
-     * @name Helper Methods
-     * @{
-     */
-    /**
-     * @brief Main server loop for handling client connections and messages
-     */
-    void serverLoop();
 
-    /**
-     * @brief Main client loop for handling server communication
-     */
-    void clientLoop();
-
-    /**
-     * @brief Processes the movement queue for client
-     */
-    void processMovementQueue();
-    /** @} */
 
     /**
      * @brief Dispatch a received message to the appropriate handler

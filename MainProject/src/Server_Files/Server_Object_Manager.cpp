@@ -10,7 +10,7 @@ void Server_Object_Manager::createStaticPlatforms(int textureID) {
         OrderedPair platformScaling = {5.0f, 5.0f};
         OrderedPair platformPosition = {
             i * texture->dstRect.w * platformScaling.x,
-            WindowManager::getWindowHeight() / 2 -
+            ServerRenderer::getWindowHeight() / 2 -
                 (texture->dstRect.h * platformScaling.y) + 300.0f};
 
         EntityID platformID = entityManager.createEntity(
@@ -34,7 +34,7 @@ void Server_Object_Manager::createStaticPlatforms(int textureID) {
                 -1,
                 platform->textureID // ADD THIS
             };
-            networkManager.addEntity(entityData);
+            serverNetworkManager.addEntity(entityData);
         }
     }
 }
@@ -61,7 +61,7 @@ Entity *Server_Object_Manager::createMovingPlatform(int textureID) {
             true,
             -1,
             movingPlatform_->textureID};
-        networkManager.addEntity(entityData);
+        serverNetworkManager.addEntity(entityData);
     }
 
     return movingPlatform_;

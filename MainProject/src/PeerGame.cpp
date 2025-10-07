@@ -7,11 +7,13 @@
 #include <chrono>
 #include <iostream>
 #include <random>
+#include "server_main.h"
 #if defined(__linux__) || defined(__APPLE__)
 #include <unistd.h> // getpid
 #endif
 #include "debug_system.h"
 #include "network_manager.h"
+#include "server_main.h"
 
 static inline uint64_t pack(const EntityID &id) {
     return (uint64_t)id.index | ((uint64_t)id.generation << 32);
@@ -47,6 +49,22 @@ void PeerGame::firstWord() {
             std::cerr << "Failed to initialize network\n";
             networkConnected_ = false;
             return;
+        }
+    }
+
+    if (!networkConnected_)
+    {
+        serverThread = std::thread(&server_main::serverStart);
+        std::this_thread::sleep_for(
+        std::chrono::milliseconds(2000));
+        if (!networkManager_.initializeClient("localhost", 5555, 5556, clientId_)) {
+            // (optional) try alt ports with the same clientId_
+            if (!networkManager_.initializeClient("localhost", 5557, 5558,
+                                                  clientId_)) {
+                std::cerr << "Failed to initialize network\n";
+                networkConnected_ = false;
+                return;
+                                                  }
         }
     }
 

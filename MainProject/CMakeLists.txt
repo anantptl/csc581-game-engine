@@ -23,11 +23,10 @@ pkg_check_modules(CPPZMQ REQUIRED cppzmq)
 # Server executable (headless)
 add_executable(server
   src/server_main.cpp
+  src/server_main.h
   src/physics.cpp
   src/entity.cpp
-  src/entity_manager.cpp
   src/entity_pool.cpp
-  src/destruction_queue.cpp
   src/Config.cpp
   src/Timeline.cpp
   src/debug_system.cpp
@@ -37,11 +36,7 @@ add_executable(server
   src/IGame.h
   src/entity_id.h
   src/entity_pool.h
-  src/destruction_queue.h
   src/debug_system.h
-  src/JobSystem.cpp
-  src/JobSystem.h
-  src/window_manager.cpp
   debug_config.h
   src/Server_Files/Server_Object_Manager.cpp
   src/Server_Files/Server_Object_Manager.h
@@ -49,6 +44,14 @@ add_executable(server
   src/Server_Files/GameServer.h
   src/Server_Files/Server_Networking.cpp
   src/Server_Files/Server_Networking.h
+  src/Server_Files/ServerRenderer.cpp
+  src/Server_Files/ServerRenderer.h
+  src/Server_Files/ServerEntityManager.cpp
+  src/Server_Files/ServerEntityManager.h
+  src/Server_Files/ServerJobSystem.cpp
+  src/Server_Files/ServerJobSystem.h
+  src/Server_Files/ServerDestructionQueue.cpp
+  src/Server_Files/ServerDestructionQueue.h
 )
 
 # Client executable (with SDL)
@@ -147,6 +150,21 @@ add_executable(peer2peer
   debug_config.h
   src/window_manager.cpp
   src/network_protocol.h
+  src/Server_Files/Server_Object_Manager.cpp
+  src/Server_Files/Server_Object_Manager.h
+  src/Server_Files/GameServer.cpp
+  src/Server_Files/GameServer.h
+  src/Server_Files/Server_Networking.cpp
+  src/Server_Files/Server_Networking.h
+  src/Server_Files/ServerRenderer.cpp
+  src/Server_Files/ServerRenderer.h
+  src/Server_Files/ServerEntityManager.cpp
+  src/Server_Files/ServerEntityManager.h
+  src/Server_Files/ServerJobSystem.cpp
+  src/Server_Files/ServerJobSystem.h
+  src/Server_Files/ServerDestructionQueue.cpp
+  src/Server_Files/ServerDestructionQueue.h
+        src/server_main.h
 )
 
 # Link libraries for server (SDL needed for physics/entity code, but no rendering)

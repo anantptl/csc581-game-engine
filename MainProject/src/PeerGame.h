@@ -56,6 +56,9 @@ class PeerGame : public IGame {
     EntityID getCatID() const { return catID; }
 
   private:
+
+    std::thread serverThread;
+
     /** \brief This client's numeric identifier assigned by the server. */
     int clientId_ = -1;
     /** \brief Timestamp (ms since epoch) of the last applied server state. */

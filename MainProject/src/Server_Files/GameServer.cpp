@@ -13,7 +13,7 @@ bool GameServer::initialize() {
     int pullPort = 5555;
     int pubPort = 5556;
 
-    if (!networkManager.initializeServer(pullPort, pubPort)) {
+    if (!serverNetworkManager.initializeServer(pullPort, pubPort)) {
         std::cerr << "Failed to initialize network manager on ports "
                   << pullPort << "/" << pubPort << std::endl;
         std::cerr << "Trying alternative ports..." << std::endl;
@@ -21,7 +21,7 @@ bool GameServer::initialize() {
         pullPort = 5557;
         pubPort = 5558;
 
-        if (!networkManager.initializeServer(pullPort, pubPort)) {
+        if (!serverNetworkManager.initializeServer(pullPort, pubPort)) {
             std::cerr << "Failed to initialize network manager on "
                          "alternative ports "
                       << pullPort << "/" << pubPort << std::endl;
@@ -32,13 +32,13 @@ bool GameServer::initialize() {
         }
     }
 
-    windowManager.ServerInit();
+    serverRenderer.ServerInit();
 
-    brickTextureID_ = entityManager.loadTexture(windowManager.getRenderer(),
+    brickTextureID_ = entityManager.loadTexture(serverRenderer.getRenderer(),
                                                 "../media/brick.png", 1);
 
     spriteTextureID_ =
-        entityManager.loadTexture(windowManager.getRenderer(),
+        entityManager.loadTexture(serverRenderer.getRenderer(),
                                   "../media/darkworld_enemy_nyx_awake.png", 8);
 
     Server_Object_Manager::createStaticPlatforms(brickTextureID_);
@@ -59,11 +59,11 @@ void GameServer::run() {
         float dt = std::chrono::duration<float>(now - lastUpdate).count();
         dt = std::min(dt, 0.25f);
 
-        networkManager.serverPollIncoming(/*maxMessages=*/1024);
+        serverNetworkManager.serverPollIncoming(/*maxMessages=*/1024);
 
         updateGame(dt);
         entityManager.processDestructions();
-        networkManager.broadcastStateUpdate();
+        serverNetworkManager.broadcastStateUpdate();
 
         lastUpdate = now;
         std::this_thread::sleep_for(
@@ -94,7 +94,7 @@ void GameServer::updateGame(float dt) {
             EntityID(movingPlatformID_.index, movingPlatformID_.generation),
             *movingPlatform_->position, movingPlatform_->velocity->direction,
             true, -1};
-        networkManager.updateEntity(entityData);
+        serverNetworkManager.updateEntity(entityData);
     }
 
     std::vector<EntityID> activeEntities = entityManager.getActiveEntities();

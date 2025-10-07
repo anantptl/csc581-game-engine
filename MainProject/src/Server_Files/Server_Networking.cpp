@@ -1,6 +1,6 @@
 #include "Server_Networking.h"
 #include "../debug_system.h"
-#include "../entity_manager.h"
+#include "ServerEntityManager.h"
 #include <chrono>
 #include <cstring>
 #include <iostream>
@@ -20,10 +20,6 @@ Server_Networking::Server_Networking()
 Server_Networking::~Server_Networking() {
     DEBUG_LOG("Server_Networking", "Destructor called");
 
-    // Stop threads first - only stop the appropriate one
-    if (!isServer_) {
-        stopClient();
-    }
 
     // Close any remaining sockets gracefully before deletion to prevent race
     // conditions Note: stopServer/stopClient should have already closed their
@@ -160,8 +156,7 @@ void Server_Networking::handleMoveBatch(int clientId, const uint8_t *payload,
         const NetEntitySnapshot *snap =
             reinterpret_cast<const NetEntitySnapshot *>(payload) + i;
 
-        EntityManager &em = EntityManager::getInstance();
-        Entity *e = em.getEntity(snap->id);
+        Entity *e = entityManager.getEntity(snap->id);
         if (!e)
             continue;
 
@@ -244,8 +239,7 @@ void Server_Networking::handleDeltaBatch(int /*clientId*/,
 // updates server state
 void Server_Networking::broadcastStateUpdate() {
 
-    auto &em = EntityManager::getInstance();
-    auto ids = em.getActiveEntities();
+    auto ids = entityManager.getActiveEntities();
 
     // pack StateHeader + N * StateEntity into one frame, plus a topic frame
     StateHeader sh{};
@@ -267,7 +261,7 @@ void Server_Networking::broadcastStateUpdate() {
 
     size_t k = 0;
     for (auto id : ids) {
-        if (Entity *e = em.getEntity(id)) {
+        if (Entity *e = entityManager.getEntity(id)) {
             StateEntity se{};
             se.id = {id.index, id.generation};
             se.posX = e->position->x;
@@ -282,226 +276,6 @@ void Server_Networking::broadcastStateUpdate() {
         }
     }
     pubSocket_->send(payload, zmq::send_flags::none);
-}
-
-static bool probeServer(zmq::context_t &ctx, const std::string &host,
-                        int pubPort, int timeout_ms) {
-    try {
-        zmq::socket_t probe(ctx, zmq::socket_type::sub);
-        probe.set(zmq::sockopt::linger, 0);
-        probe.set(zmq::sockopt::rcvtimeo, timeout_ms);
-        probe.set(zmq::sockopt::subscribe, "HELLO");
-        probe.set(zmq::sockopt::subscribe, "STATE");
-        probe.connect("tcp://" + host + ":" + std::to_string(pubPort));
-
-        zmq::message_t topic;
-        if (!probe.recv(topic, zmq::recv_flags::none)) {
-            return false; // no publication within timeout
-        }
-
-        // Drain the payload frame (we don't care what's inside)
-        zmq::message_t payload;
-        probe.recv(payload, zmq::recv_flags::dontwait);
-        return true;
-    } catch (...) {
-        return false;
-    }
-}
-
-bool Server_Networking::initializeClient(const std::string &serverAddress,
-                                      int pushPort, int subPort, int clientId) {
-    DEBUG_LOG("Server_Networking", "Initializing client connecting to " +
-                                    serverAddress + ":" +
-                                    std::to_string(pushPort) + " (REQ) and " +
-                                    std::to_string(subPort) + " (SUB)");
-    // pre-check: is anyone publishing?
-    if (!probeServer(context_, serverAddress, subPort, /*timeout_ms=*/400)) {
-        ERROR_LOG("Server_Networking", "No server detected at " + serverAddress +
-                                        ":" + std::to_string(subPort) +
-                                        " within 400ms");
-        return false;
-    }
-    try {
-        serverAddress_ = serverAddress;
-        pushPort_ = pushPort;
-        subPort_ = subPort;
-        isServer_ = false;
-        clientId_ = clientId;
-
-        pushSocket_ = new zmq::socket_t(context_, zmq::socket_type::push);
-        pushSocket_->set(zmq::sockopt::linger, 0);
-        TRACK_ALLOCATION("zmq::socket_t", sizeof(zmq::socket_t), pushSocket_);
-        pushSocket_->connect("tcp://" + serverAddress_ + ":" +
-                             std::to_string(pushPort));
-
-        subSocket_ = new zmq::socket_t(context_, zmq::socket_type::sub);
-        subSocket_->set(zmq::sockopt::linger, 0);
-        TRACK_ALLOCATION("zmq::socket_t", sizeof(zmq::socket_t), subSocket_);
-        subSocket_->connect("tcp://" + serverAddress_ + ":" +
-                            std::to_string(subPort_));
-        subSocket_->set(zmq::sockopt::subscribe, "STATE");
-        subSocket_->set(zmq::sockopt::conflate, 1);
-        subSocket_->set(zmq::sockopt::rcvhwm, 1);
-
-        isConnected_ = true;
-        INFO_LOG("Server_Networking",
-                 "Client initialized successfully, connecting to " +
-                     serverAddress_ + ":" + std::to_string(pushPort_) +
-                     " (REQ) and " + std::to_string(subPort_) + " (SUB)");
-        return true;
-    } catch (const std::exception &e) {
-        ERROR_LOG("Server_Networking",
-                  "Failed to initialize client: " + std::string(e.what()));
-        return false;
-    }
-}
-
-void Server_Networking::runClient() {
-    if (isServer_ || !isConnected_) {
-        ERROR_LOG("Server_Networking", "Client not properly initialized");
-        return;
-    }
-
-    DEBUG_LOG("Server_Networking", "Starting client thread");
-    running_ = true;
-    TRACK_THREAD_START("ClientLoop");
-    clientThread_ = std::thread(&Server_Networking::clientLoop, this);
-}
-
-void Server_Networking::clientLoop() {
-    while (running_) {
-        // flush outbound (PUSH)
-        {
-            std::scoped_lock lk(outqMutex_);
-            while (!outQueue_.empty()) {
-                auto &m = outQueue_.front();
-                zmq::message_t frame(sizeof(MsgHeader) + m.blob.size());
-                std::memcpy(frame.data(), &m.header, sizeof(MsgHeader));
-                std::memcpy(static_cast<uint8_t *>(frame.data()) +
-                                sizeof(MsgHeader),
-                            m.blob.data(), m.blob.size());
-                auto ok = pushSocket_->send(frame, zmq::send_flags::dontwait);
-                if (!ok.has_value())
-                    break; // backpressure
-                outQueue_.pop();
-            }
-        }
-
-        // poll for STATE (SUB)
-        zmq::message_t topic;
-
-        // check for state updates - grab message header
-        if (subSocket_->recv(topic, zmq::recv_flags::dontwait)) {
-
-            // look for messages with "STATE"
-            if (std::string_view((char *)topic.data(), topic.size()) ==
-                "STATE") {
-
-                // grab payload
-                zmq::message_t payload;
-                // now, grab actual meat of contents
-                if (subSocket_->recv(payload, zmq::recv_flags::none)) {
-
-                    // verify that contents arrived OK
-                    if (payload.size() >= sizeof(StateHeader)) {
-                        const auto *sh = reinterpret_cast<const StateHeader *>(
-                            payload.data());
-                        const size_t want =
-                            sizeof(StateHeader) +
-                            sizeof(StateEntity) * sh->entityCount;
-                        if (payload.size() >= want) {
-                            const auto *arr =
-                                reinterpret_cast<const StateEntity *>(
-                                    static_cast<const uint8_t *>(
-                                        payload.data()) +
-                                    sizeof(StateHeader));
-
-                            // 🔒 Cache the raw StateEntity array + timestamp
-                            {
-                                std::scoped_lock lk(stateMutex_);
-                                lastStateTsMs_ = sh->timestampMs;
-                                lastState_.assign(
-                                    arr,
-                                    arr + sh->entityCount); // <- actually
-                                                            // writes the cache
-                            }
-                        }
-                    }
-                }
-            } else {
-                // Drain any stray extra frames quickly
-                zmq::message_t junk;
-                while (subSocket_->recv(junk, zmq::recv_flags::dontwait)) {
-                }
-            }
-        }
-
-        std::this_thread::sleep_for(std::chrono::milliseconds(1));
-    }
-}
-
-void Server_Networking::stopClient() {
-    if (!isServer_ && running_) {
-        DEBUG_LOG("Server_Networking", "Stopping client");
-        running_ = false;
-        if (clientThread_.joinable()) {
-            clientThread_.join();
-            TRACK_THREAD_END("ClientLoop");
-        }
-        isConnected_ = false;
-
-        if (subSocket_) {
-            try {
-                subSocket_->close();
-            } catch (...) {
-                // Ignore exceptions during cleanup
-            }
-        }
-
-        INFO_LOG("Server_Networking", "Client stopped");
-    }
-}
-
-void Server_Networking::queueMoveBatch(
-    const std::vector<NetEntitySnapshot> &batch) {
-    if (batch.empty())
-        return;
-    OutMsg m{};
-    m.header = {1, (uint16_t)MsgType::MOVE_BATCH,
-                static_cast<uint32_t>(clientId_), (uint32_t)batch.size(),
-                (uint64_t)std::chrono::duration_cast<std::chrono::milliseconds>(
-                    std::chrono::system_clock::now().time_since_epoch())
-                    .count()};
-    m.blob.resize(sizeof(NetEntitySnapshot) * batch.size());
-    std::memcpy(m.blob.data(), batch.data(), m.blob.size());
-    std::scoped_lock lk(outqMutex_);
-    outQueue_.push(std::move(m));
-}
-
-void Server_Networking::queueCreate(const NetCreate &c) {
-    OutMsg m{};
-    m.header = {1, (uint16_t)MsgType::CREATE, static_cast<u_int32_t>(clientId_),
-                1,
-                (uint64_t)std::chrono::duration_cast<std::chrono::milliseconds>(
-                    std::chrono::system_clock::now().time_since_epoch())
-                    .count()};
-    m.blob.resize(sizeof(NetCreate));
-    std::memcpy(m.blob.data(), &c, sizeof(NetCreate));
-    std::scoped_lock lk(outqMutex_);
-    outQueue_.push(std::move(m));
-}
-
-void Server_Networking::queueDestroy(const NetDestroy &d) {
-    OutMsg m{};
-    m.header = {1, (uint16_t)MsgType::DESTROY,
-                static_cast<u_int32_t>(clientId_), 1,
-                (uint64_t)std::chrono::duration_cast<std::chrono::milliseconds>(
-                    std::chrono::system_clock::now().time_since_epoch())
-                    .count()};
-    m.blob.resize(sizeof(NetDestroy));
-    std::memcpy(m.blob.data(), &d, sizeof(NetDestroy));
-    std::scoped_lock lk(outqMutex_);
-    outQueue_.push(std::move(m));
 }
 
 bool Server_Networking::receiveStateUpdate(ServerState &out) {
