@@ -2,6 +2,10 @@
 
 # Set a minimum CMake version
 cmake_minimum_required(VERSION 3.10)
+project(GameEngine CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Find SDL3 dependencies
 find_package(SDL3 REQUIRED)
@@ -13,7 +17,7 @@ pkg_check_modules(ZMQ REQUIRED libzmq)
 pkg_check_modules(CPPZMQ REQUIRED cppzmq)
 
 # Create a library for the engine
-add_library(GameEngine
+add_library(GameEngine STATIC
     # Entity files
     ${GAME_ENGINE_SOURCE_DIR}/entity.cpp
     ${GAME_ENGINE_SOURCE_DIR}/entity_manager.cpp
@@ -25,7 +29,7 @@ add_library(GameEngine
     ${GAME_ENGINE_SOURCE_DIR}/physics.cpp
     ${GAME_ENGINE_SOURCE_DIR}/window_manager.cpp
     ${GAME_ENGINE_SOURCE_DIR}/Engine.cpp
-    ${GAME_ENGINE_SOURCE_DIR}/Game.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/Game.h
     ${GAME_ENGINE_SOURCE_DIR}/Config.cpp
     ${GAME_ENGINE_SOURCE_DIR}/Timeline.cpp
     ${GAME_ENGINE_SOURCE_DIR}/debug_system.cpp
@@ -46,7 +50,8 @@ add_library(GameEngine
 # Public include directories
 target_include_directories(GameEngine
     PUBLIC
-        ${GAME_ENGINE_SOURCE_DIR}/
+        ${GAME_ENGINE_SOURCE_DIR}
+        ${GAME_ENGINE_SOURCE_DIR}/..
         ${ZMQ_INCLUDE_DIRS}
         ${CPPZMQ_INCLUDE_DIRS}
 )
@@ -59,3 +64,5 @@ target_link_libraries(GameEngine
         ${ZMQ_LIBRARIES}
         ${CPPZMQ_LIBRARIES}
 )
+
+target_link_directories(GameEngine PUBLIC ${ZMQ_LIBRARY_DIRS})
