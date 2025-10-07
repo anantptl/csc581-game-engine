@@ -480,7 +480,7 @@ void NetworkManager::queueMoveBatch(
 
 void NetworkManager::queueCreate(const NetCreate &c) {
     OutMsg m{};
-    m.header = {1, (uint16_t)MsgType::CREATE, static_cast<u_int32_t>(clientId_),
+    m.header = {1, (uint16_t)MsgType::CREATE, static_cast<uint32_t>(clientId_),
                 1,
                 (uint64_t)std::chrono::duration_cast<std::chrono::milliseconds>(
                     std::chrono::system_clock::now().time_since_epoch())
@@ -494,7 +494,7 @@ void NetworkManager::queueCreate(const NetCreate &c) {
 void NetworkManager::queueDestroy(const NetDestroy &d) {
     OutMsg m{};
     m.header = {1, (uint16_t)MsgType::DESTROY,
-                static_cast<u_int32_t>(clientId_), 1,
+                static_cast<uint32_t>(clientId_), 1,
                 (uint64_t)std::chrono::duration_cast<std::chrono::milliseconds>(
                     std::chrono::system_clock::now().time_since_epoch())
                     .count()};

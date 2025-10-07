@@ -11,59 +11,137 @@
 
 #include "network_manager.h"
 
+/**
+ * \brief Class responsible for running a networked game loop.
+ *
+ * Coordinates initialization, updates, rendering, teardown, and
+ * synchronization of local state with server-provided state.
+ */
 class NetworkedGame : public IGame {
   public:
+    /**
+     * \brief Print or emit the first word/banner for the game (debug/intro
+     * hook).
+     */
     void firstWord() override;
+
+    /**
+     * \brief Initialize the networked game and its resources.
+     * @return 0 on success, non-zero on failure.
+     */
     int init() override;
+
+    /**
+     * \brief Per-frame variable timestep update.
+     * @param dtSeconds Delta time in seconds since the last frame.
+     */
     void update(float dtSeconds) override;
+
+    /**
+     * \brief Fixed timestep update for deterministic simulation.
+     * @param dtSeconds Fixed delta time in seconds.
+     */
     void fixedUpdate(float dtSeconds) override;
+
+    /**
+     * \brief Render the current game state.
+     */
     void render() override;
+
+    /**
+     * \brief Clean up resources and end the game.
+     */
     void end() override;
 
+    /**
+     * \brief Apply authoritative state received from the server to the local
+     * world.
+     * @param state Latest server state snapshot.
+     */
     void applyServerState(const ServerState &state);
 
+    /**
+     * \brief Create a new local entity from provided data.
+     * @param entityData The data describing the entity to create.
+     * @return Pointer to the created entity, or nullptr on failure.
+     */
     Entity *createLocalEntity(const EntityData &entityData) const;
 
-    // Getter for catID (needed for networking)
+    /**
+     * \brief Get the local ID of the cat entity (used for
+     * networking/ownership).
+     * @return The entity ID of the cat.
+     */
     EntityID getCatID() const { return catID; }
 
   private:
+    /** \brief Client identifier assigned by the server, or -1 if unassigned. */
     int clientId_ = -1;
+    /** \brief Timestamp (monotonic, ms since epoch or ticks) of the last
+     * applied server state. */
     uint64_t lastStateUpdate_ = 0;
+    /** \brief Map of server entity IDs (SID) to local entity IDs (LID). */
     std::unordered_map<uint64_t, EntityID> sid2lid_;
+    /** \brief Map of local entity IDs (LID) back to server entity IDs (SID). */
     std::unordered_map<uint64_t, EntityID> lid2sid_;
+    /** \brief Set of server entity keys known to be alive in the latest
+     * snapshot. */
     std::unordered_set<uint64_t> liveServerKeys;
 
+    /** \brief Local and server entity IDs representing this client's avatar. */
     EntityID myLocalId_, myServerId_;
 
+    /** \brief All entities spawned locally during the session. */
     std::vector<EntityID> spawnedEntities;
+    /** \brief Timepoint of the previous frame. */
     std::chrono::steady_clock::time_point lastTime;
+    /** \brief Timepoint of the current frame. */
     std::chrono::steady_clock::time_point currentTime;
+    /** \brief Accumulated delta time in seconds. */
     float deltaTime;
 
+    /** \brief Debounce delay when spawning entities to avoid rapid repeats. */
     std::chrono::milliseconds spawnDebounceDelay{200};
+    /** \brief Debounce delay when applying constant scale changes. */
     std::chrono::milliseconds constantScaleDebounceDelay{200};
+    /** \brief Cached entity ID for this client's primary entity. */
     EntityID myEntityId_;
 
+    /** \brief Texture handle for brick assets. */
     int brickTextureID_;
+    /** \brief Texture handle for sprite sheet assets. */
     int spriteTextureID_;
 
+    /** \brief Whether the initial create request was sent to the server. */
     bool requestedInitialCreate_ = false;
+    /** \brief Initial spawn position for the player entity. */
     OrderedPair initialSpawn_ = {300.0f, 100.0f}; // pick a sensible start
 
+    /** \brief Current network connectivity status. */
     bool networkConnected_ = true;
+    /** \brief Game loop running flag. */
     bool running = true;
 
+    /** \brief Last time an entity spawn was requested. */
     std::chrono::steady_clock::time_point lastSpawnTime;
+    /** \brief Last time a scale change occurred (SDL ticks). */
     Uint32 lastScaleTime;
+    /** \brief Last time a constant scale change occurred (SDL ticks). */
     Uint32 lastConstantScaleTime;
 
+    /** \brief Left boundary for platform movement, in pixels. */
     const int leftLimit = 400;
+    /** \brief Right boundary for platform movement, in pixels. */
     const int rightLimit = 1200;
+    /** \brief Current movement direction for platform motion. */
     bool moveRight = true;
 
+    /** \brief Pointer to a moving platform entity (owned elsewhere). */
     Entity *movingPlatform;
+    /** \brief Entity ID of the moving platform. */
     EntityID movingPlatformID;
+    /** \brief Entity ID of the cat character associated with this client. */
     EntityID catID;
+    /** \brief Network manager handling socket I/O and protocol details. */
     NetworkManager networkManager_;
 };

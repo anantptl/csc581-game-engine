@@ -3,6 +3,7 @@
 #include "entity_id.h"
 #include <algorithm>
 #include <chrono>
+#include <cstdlib>
 #include <iostream>
 #include <thread>
 
@@ -39,19 +40,6 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
         return 1;
     }
     INFO_LOG("Engine", "Window created successfully");
-
-    std::cout << "=== Gravity Demo Controls ===" << std::endl;
-    std::cout << "WASD - Move spawned entities" << std::endl;
-    std::cout << "SPACE - Spawn new entity" << std::endl;
-    std::cout
-        << "Q - Cycle through proportional scaling modes (1x, 0.75x, 0.5x)"
-        << std::endl;
-    std::cout
-        << "E - Cycle through constant scaling modes (different window sizes)"
-        << std::endl;
-    std::cout << "P - Toggle pause/resume timeline" << std::endl;
-    std::cout << "Up/Down Arrow - Multiply speed x2 / x0.5" << std::endl;
-    std::cout << "=============================" << std::endl;
 
     const bool capFrames = (targetFps > 0.0);
 
