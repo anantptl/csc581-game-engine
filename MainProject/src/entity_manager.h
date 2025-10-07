@@ -1,12 +1,14 @@
-  #pragma once
+// this file was created with minor AI Assistance
+
+#pragma once
 #include "destruction_queue.h"
 #include "entity.h"
 #include "entity_id.h"
 #include "entity_pool.h"
 #include "structs.h"
 #include <SDL3/SDL.h>
-#include <vector>
 #include <string>
+#include <vector>
 
 /** @brief Number of frames between animation updates for sprite sheet
  * animations */
@@ -25,7 +27,6 @@ const int ANIMATION_DELAY = 50;
  */
 class EntityManager {
   public:
-
     /**
      * @brief Gets the singleton instance of EntityManager
      * @return Reference to the EntityManager instance
@@ -55,9 +56,11 @@ class EntityManager {
      * @brief Loads a texture from file and returns its ID
      * @param renderer SDL renderer to use for texture creation
      * @param filePath Path to the texture file
+     * @param framesInTexture
      * @return Texture ID on success, -1 on failure
      */
-    int loadTexture(SDL_Renderer *renderer, const char *filePath);
+    int loadTexture(SDL_Renderer *renderer, const char *filePath,
+                    int framesInTexture);
 
     /**
      * @brief Retrieves a texture by its ID
@@ -81,20 +84,29 @@ class EntityManager {
      * @return EntityID of the newly created entity, or INVALID_ENTITY_ID if
      * creation failed
      */
-    EntityID createEntity(OrderedPair position = {0.0f, 0.0f },
-        OrderedPair scaling = {1.0f, 1.0f}, int textureID = -1, int framesInTexture = 1);
+    EntityID createEntity(OrderedPair position = {0.0f, 0.0f},
+                          OrderedPair scaling = {1.0f, 1.0f},
+                          int textureID = -1, int clientId = -1);
 
-    EntityID createEntity(ShapeType shapeType = SHAPE_POLYGON, OrderedPair position = {0.0f, 0.0f },
-        OrderedPair scaling = {1.0f, 1.0f}, int textureID = -1, int framesInTexture = 1, float mass = 1.0f,
-        float rotation = 0.0f, std::vector<SDL_FPoint> points = {});
+    EntityID createEntity(ShapeType shapeType = SHAPE_POLYGON,
+                          OrderedPair position = {0.0f, 0.0f},
+                          OrderedPair scaling = {1.0f, 1.0f},
+                          int textureID = -1, float mass = 1.0f,
+                          float rotation = 0.0f,
+                          std::vector<SDL_FPoint> points = {});
 
-    EntityID createEntity(ShapeType shapeType = SHAPE_CIRCLE, OrderedPair position = {0.0f, 0.0f },
-    OrderedPair scaling = {1.0f, 1.0f}, int textureID = -1, int framesInTexture = 1, float mass = 1.0f,
-    float rotation = 0.0f, float radius = 0.0f);
+    EntityID createEntity(ShapeType shapeType = SHAPE_CIRCLE,
+                          OrderedPair position = {0.0f, 0.0f},
+                          OrderedPair scaling = {1.0f, 1.0f},
+                          int textureID = -1, float mass = 1.0f,
+                          float rotation = 0.0f, float radius = 0.0f);
 
-    EntityID createEntity(ShapeType shapeType = SHAPE_ELLIPSE, OrderedPair position = {0.0f, 0.0f },
-    OrderedPair scaling = {1.0f, 1.0f}, int textureID = -1, int framesInTexture = 1, float mass = 1.0f,
-    float rotation = 0.0f, float width = 0, float height = 0);
+    EntityID createEntity(ShapeType shapeType = SHAPE_ELLIPSE,
+                          OrderedPair position = {0.0f, 0.0f},
+                          OrderedPair scaling = {1.0f, 1.0f},
+                          int textureID = -1, float mass = 1.0f,
+                          float rotation = 0.0f, float width = 0,
+                          float height = 0);
 
     /**
      * @brief
@@ -112,7 +124,6 @@ class EntityManager {
     EntityID createScaledEntity(OrderedPair basePosition,
                                 OrderedPair baseScaling, int textureID,
                                 int framesInTexture = 1);
-
 
     /**
      * @brief Destroy an entity immediately
@@ -190,6 +201,8 @@ class EntityManager {
     /** @brief Private destructor to enforce singleton pattern */
     ~EntityManager();
 
+    mutable std::mutex accessMutex;
+
     /** @brief Entity pool for efficient memory management */
     EntityPool entityPool_;
 
@@ -203,5 +216,6 @@ class EntityManager {
     int frameCounter;
 
     /** @brief helper used to set up entity variables */
-    EntityID createEntityHelper(OrderedPair position, OrderedPair scaling, int textureID, int framesInTexture);
+    EntityID createEntityHelper(OrderedPair position, OrderedPair scaling,
+                                int textureID);
 };

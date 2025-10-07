@@ -1,3 +1,5 @@
+// this file was created with minor AI Assistance
+
 #pragma once
 #include <vector>
 
@@ -5,61 +7,74 @@
 
 /**
  * @class Entity
- * @brief Represents a game entity with position, texture, physics, and animation capabilities
- * 
- * The Entity class serves as the fundamental building block for all game objects.
- * It manages position, scaling, velocity, acceleration, texture rendering, and animation.
- * Entities can have physics applied to them and support sprite sheet animations.
+ * @brief Represents a game entity with position, texture, physics, and
+ * animation capabilities
+ *
+ * The Entity class serves as the fundamental building block for all game
+ * objects. It manages position, scaling, velocity, acceleration, texture
+ * rendering, and animation. Entities can have physics applied to them and
+ * support sprite sheet animations.
  */
 class Entity {
 
-public:
+  public:
     /**
      * @brief Default constructor that initializes entity with default values
-     * 
+     *
      * Creates a new entity at origin (0,0) with default scaling (1,1),
      * no velocity or acceleration, and physics disabled.
      */
     Entity();
-    
+
     /**
      * @brief Destructor that cleans up dynamically allocated memory
-     * 
+     *
      * Frees memory allocated for position, scaling, velocity, and acceleration.
      * Note: Texture memory is managed separately by the EntityManager.
      */
     ~Entity();
 
-    /** enum used to define what shape behaviors will be used to calculate collision
+    int ownerClientId = -1;
+    mutable std::mutex mtx;
+
+    bool localOnly = false;
+    bool isActive = true;
+
+    /** enum used to define what shape behaviors will be used to calculate
+     * collision
      *
      */
     ShapeType shape;
 
     /** @brief Pointer to the texture used for rendering this entity */
-    Texture* texture;
-    
+    Texture *texture;
+
+    /** @brief stores index of texture in the texture list - this should be
+     * syncronized between server and all clients */
+    int textureID;
+
     /** @brief Current frame index for sprite sheet animation (0-based) */
     int currentFrame;
-    
-    /** @brief Total number of frames in the sprite sheet texture */
-    int framesInTexture;
 
-    /** @brief Collision detection rectangle used by SDL rendering and physics */
+    /** @brief Collision detection rectangle used by SDL rendering and physics
+     */
     SDL_FRect hitbox;
 
-
-    /** @brief POLYGON: List of points used for collision detection. Points are organized in clockwise order
-     * By default, four points will be generated in clockwise order starting from the top right corner
-     * of an assumed rectangle hitbox. It is recommended to start ordering points from the right of the
-     * top most point
+    /** @brief POLYGON: List of points used for collision detection. Points are
+     * organized in clockwise order By default, four points will be generated in
+     * clockwise order starting from the top right corner of an assumed
+     * rectangle hitbox. It is recommended to start ordering points from the
+     * right of the top most point
      */
     std::vector<SDL_FPoint> vertices;
-    // this holds the origional locations of the verticies, do not modify this one after instantiation or the
-    // update code will not accurately move objects.
+    // this holds the origional locations of the verticies, do not modify this
+    // one after instantiation or the update code will not accurately move
+    // objects.
     std::vector<SDL_FPoint> verticesStable;
 
     /**
-     * @brief CIRCLE: stores the radius of the circle, used for collision detection and physics calculations
+     * @brief CIRCLE: stores the radius of the circle, used for collision
+     * detection and physics calculations
      */
     float radius;
 
@@ -79,45 +94,54 @@ public:
     /**@brief the object's rotation */
     float rotation = 1;
 
-    //helpers for math calculations
+    // helpers for math calculations
     float inverseMass;
     float inverseInertia;
 
     // friction logic
-    float angularVelocity = 0.0f;   // radians/sec
-    float restitution    = 0.1f;    // 0..1 (bounciness)
-    float staticFriction = 0.6f;    // μ_s
-    float dynamicFriction= 0.4f;    // μ_k
+    float angularVelocity = 0.0f; // radians/sec
+    float restitution = 0.1f;     // 0..1 (bounciness)
+    float staticFriction = 0.6f;  // μ_s
+    float dynamicFriction = 0.4f; // μ_k
 
-
-    /** @brief store's an entity's unrotated height,width. by default, it will be assumed to be a texture's
-     * height and width.
+    /** @brief store's an entity's unrotated height,width. by default, it will
+     * be assumed to be a texture's height and width.
      */
     OrderedPair size;
 
-
     /** @brief Entity's world position coordinates (x, y) */
     OrderedPair *position;
-    
+
     /** @brief Entity's scaling factors for width and height */
     OrderedPair *scaling;
 
     /** @brief Entity's velocity with direction and magnitude */
     Velocity *velocity;
-    
+
     /** @brief Entity's acceleration with direction and magnitude */
     Acceleration *acceleration;
+    Acceleration *angledAcceleration;
 
-    /** @brief Flag indicating whether physics simulation is applied to this entity */
+    /** @brief Flag indicating whether physics simulation is applied to this
+     * entity */
     bool physicsApplied;
 
-    /** @brief Grounded state for platformer logic (false = air, true = grounded) */
+    /** @brief Flag indicating whether gravity is applied to this entity with
+     * gravity related flag */
+    // physics must be applied for this flag to be considered.
+    bool gravityApplied;
+
+    /** @brief Grounded state for platformer logic (false = air, true =
+     * grounded) */
     bool grounded;
 
-    /** @brief this is called after all variables, textures, and assets for this entity is loaded in */
+    /** @brief this is called after all variables, textures, and assets for this
+     * entity is loaded in */
     void initializeVariables();
 
-private:
+    void setPhysicsApplied(bool physics);
 
+    void setGravityApplied(bool gravity);
 
+  private:
 };

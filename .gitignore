@@ -11,3 +11,5 @@ CMakeCache.txt
 Makefile
 CMakeSettings.json
 .clang-format
+*.zip
+.idea/

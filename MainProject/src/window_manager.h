@@ -1,3 +1,5 @@
+// this file has extensive AI assistance
+
 #pragma once
 #include <SDL3/SDL.h>
 
@@ -16,6 +18,7 @@ class WindowManager {
      * @return Reference to the WindowManager instance
      */
     static WindowManager &getInstance();
+
 
     /** @brief Deleted copy constructor to enforce singleton pattern */
     WindowManager(const WindowManager &) = delete;
