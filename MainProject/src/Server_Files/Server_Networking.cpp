@@ -156,7 +156,7 @@ void Server_Networking::handleMoveBatch(int clientId, const uint8_t *payload,
         const NetEntitySnapshot *snap =
             reinterpret_cast<const NetEntitySnapshot *>(payload) + i;
 
-        Entity *e = entityManager.getEntity(snap->id);
+        Entity *e = serverEntityManager.getEntity(snap->id);
         if (!e)
             continue;
 
@@ -185,12 +185,12 @@ void Server_Networking::handleCreate(int clientId, const uint8_t *payload,
     for (uint32_t i = 0; i < count; ++i) {
         const NetCreate *c = reinterpret_cast<const NetCreate *>(payload) + i;
 
-        EntityID entityId = entityManager.createEntity(
+        EntityID entityId = serverEntityManager.createEntity(
             {c->posX, c->posY}, {c->scaleX, c->scaleY}, c->textureId,
             clientId // NEW: mark ownership
         );
 
-        Entity *entity = entityManager.getEntity(entityId);
+        Entity *entity = serverEntityManager.getEntity(entityId);
         if (entity) {
             entity->setPhysicsApplied(true);
             entity->setGravityApplied(true);
@@ -214,7 +214,7 @@ void Server_Networking::handleDestroy(int clientId, const uint8_t *payload,
                                    int count) {
     for (uint32_t i = 0; i < count; ++i) {
         const NetDestroy *d = reinterpret_cast<const NetDestroy *>(payload) + i;
-        Entity *e = entityManager.getEntity(d->id);
+        Entity *e = serverEntityManager.getEntity(d->id);
         if (!e)
             continue;
 
@@ -223,7 +223,7 @@ void Server_Networking::handleDestroy(int clientId, const uint8_t *payload,
             continue; // reject destroy request
         }
 
-        entityManager.destroyEntity(d->id);
+        serverEntityManager.destroyEntity(d->id);
         removeEntity(d->id);
     }
 }
@@ -239,7 +239,7 @@ void Server_Networking::handleDeltaBatch(int /*clientId*/,
 // updates server state
 void Server_Networking::broadcastStateUpdate() {
 
-    auto ids = entityManager.getActiveEntities();
+    auto ids = serverEntityManager.getActiveEntities();
 
     // pack StateHeader + N * StateEntity into one frame, plus a topic frame
     StateHeader sh{};
@@ -261,7 +261,7 @@ void Server_Networking::broadcastStateUpdate() {
 
     size_t k = 0;
     for (auto id : ids) {
-        if (Entity *e = entityManager.getEntity(id)) {
+        if (Entity *e = serverEntityManager.getEntity(id)) {
             StateEntity se{};
             se.id = {id.index, id.generation};
             se.posX = e->position->x;

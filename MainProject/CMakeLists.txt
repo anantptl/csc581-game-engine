@@ -22,8 +22,8 @@ pkg_check_modules(CPPZMQ REQUIRED cppzmq)
 
 # Server executable (headless)
 add_executable(server
-  src/server_main.cpp
-  src/server_main.h
+        src/server_entry.cpp
+        src/server_entry.h
   src/physics.cpp
   src/entity.cpp
   src/entity_pool.cpp
@@ -52,6 +52,7 @@ add_executable(server
   src/Server_Files/ServerJobSystem.h
   src/Server_Files/ServerDestructionQueue.cpp
   src/Server_Files/ServerDestructionQueue.h
+        src/server_main.cpp
 )
 
 # Client executable (with SDL)
@@ -122,6 +123,8 @@ add_executable(peer2peer
   src/peer2peer_main.cpp
   src/PeerGame.cpp
   src/PeerGame.h
+  src/server_entry.cpp
+  src/server_entry.h
   src/physics.cpp
   src/entity.cpp
   src/entity_manager.cpp
@@ -164,7 +167,7 @@ add_executable(peer2peer
   src/Server_Files/ServerJobSystem.h
   src/Server_Files/ServerDestructionQueue.cpp
   src/Server_Files/ServerDestructionQueue.h
-        src/server_main.h
+        src/server_entry.h
 )
 
 # Link libraries for server (SDL needed for physics/entity code, but no rendering)

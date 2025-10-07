@@ -1,7 +1,7 @@
 #pragma once
 
 
-class server_main
+class server_entry
 {
 public:
     static int serverStart();

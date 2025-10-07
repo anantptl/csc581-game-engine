@@ -126,13 +126,9 @@ EntityID ServerEntityManager::createEntityHelper(OrderedPair position,
     entity->scaling->x = scaling.x;
     entity->scaling->y = scaling.y;
 
-    if (textureID >= 0 && textureID < textures.size()) {
-        setEntityTexture(entity, textureID);
-        entity->textureID = textureID;
-    } else if (textureID >= 0) {
-        std::cerr << "ServerEntityManager: Invalid textureID " << textureID
-                  << " (texture count: " << textures.size() << ")" << std::endl;
-    }
+
+    entity->textureID = textureID;
+
 
     std::cout << "ServerEntityManager: Created entity with ID (index: " << id.index
               << ", generation: " << id.generation << ")" << std::endl;
@@ -219,29 +215,6 @@ std::string ServerEntityManager::getPoolStats() const {
     return stats.str();
 }
 
-int ServerEntityManager::loadTexture(SDL_Renderer *renderer, const char *filePath,
-                               int framesInTexture) {
-    SDL_Texture *texture = IMG_LoadTexture(renderer, filePath);
-    if (!texture) {
-        std::cerr << "Failed to load texture " << filePath << ": "
-                  << SDL_GetError() << std::endl;
-        return -1;
-    }
-
-    float width, height;
-    SDL_GetTextureSize(texture, &width, &height);
-
-    Texture *textureStruct = new Texture();
-    textureStruct->texture = texture;
-    textureStruct->srcRect = {0, 0, width, height};
-    textureStruct->dstRect = {0, 0, width, height};
-    textureStruct->framesInTexture = framesInTexture;
-
-    TRACK_ALLOCATION("Texture", sizeof(Texture), textureStruct);
-    textures.push_back(textureStruct);
-    return static_cast<int>(textures.size() - 1);
-}
-
 Texture *ServerEntityManager::getTexture(int textureID) {
     if (textureID >= 0 && textureID < textures.size()) {
         return textures[textureID];
@@ -303,58 +276,5 @@ void ServerEntityManager::updateEntities(float deltaTime) {
                                        entity->texture->framesInTexture;
             }
         }
-    }
-}
-
-void ServerEntityManager::renderEntities(SDL_Renderer *renderer) {
-    std::vector<EntityID> activeIds = entityPool_.getActiveEntities();
-
-    float halfX;
-    float halfY;
-    SDL_FRect srcRect;
-    for (EntityID id : activeIds) {
-        Entity *entity = this->getEntity(id);
-        if (!entity || !entity->texture)
-            continue;
-
-        srcRect = entity->texture->srcRect;
-        if (entity->texture->framesInTexture > 1) {
-            float frameWidth = srcRect.w / entity->texture->framesInTexture;
-            srcRect.x = entity->currentFrame * frameWidth;
-            srcRect.w = frameWidth;
-        }
-
-        halfX = srcRect.w * entity->scaling->x / 2;
-        halfY = srcRect.h * entity->scaling->y / 2;
-        SDL_FRect dstRect = {
-            entity->position->x - halfX, entity->position->y - halfY,
-            srcRect.w * entity->scaling->x, srcRect.h * entity->scaling->y};
-
-        SDL_RenderTexture(renderer, entity->texture->texture, &srcRect,
-                          &dstRect);
-    }
-}
-
-void ServerEntityManager::renderDebug(SDL_Renderer *renderer) {
-    std::vector<EntityID> activeIds = entityPool_.getActiveEntities();
-    std::vector<SDL_FPoint> currentPoints = {};
-
-    SDL_SetRenderDrawColor(renderer, 255, 255, 0, 255);
-
-    for (EntityID id : activeIds) {
-        Entity *entity = entityPool_.getEntity(id);
-        if (!entity || !entity->texture)
-            continue;
-        currentPoints = entity->vertices;
-        SDL_FPoint Current = {currentPoints[0]};
-        SDL_FPoint Next = {currentPoints[1]};
-        for (int i = 0; i < entity->vertices.size() - 1; i++) {
-            Current = currentPoints[i];
-            Next = currentPoints[i + 1];
-            SDL_RenderLine(renderer, Current.x, Current.y, Next.x, Next.y);
-        }
-        SDL_RenderLine(renderer, currentPoints[currentPoints.size() - 1].x,
-                       currentPoints[currentPoints.size() - 1].y,
-                       currentPoints[0].x, currentPoints[0].y);
     }
 }

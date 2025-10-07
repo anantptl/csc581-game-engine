@@ -42,10 +42,8 @@ class Server_Object_Manager {
 /** @brief Global access to the networking subsystem singleton. */
 inline Server_Networking &serverNetworkManager = Server_Networking::getInstance();
 /** @brief Global access to the entity manager singleton. */
-inline ServerEntityManager &entityManager = ServerEntityManager::getInstance();
+inline ServerEntityManager &serverEntityManager = ServerEntityManager::getInstance();
 /** @brief Global access to the window manager singleton. */
 inline ServerRenderer &serverRenderer = ServerRenderer::getInstance();
 /** @brief Global access to the job system singleton. */
-inline ServerJobSystem &jobSystem = ServerJobSystem::getInstance();
-/** @brief Global access to the immutable configuration singleton. */
-inline Config &config = Config::getInstance();
+inline ServerJobSystem &serverJobSystem = ServerJobSystem::getInstance();

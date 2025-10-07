@@ -7,13 +7,13 @@
 #include <chrono>
 #include <iostream>
 #include <random>
-#include "server_main.h"
+#include "server_entry.h"
 #if defined(__linux__) || defined(__APPLE__)
 #include <unistd.h> // getpid
 #endif
 #include "debug_system.h"
 #include "network_manager.h"
-#include "server_main.h"
+#include "server_entry.h"
 
 static inline uint64_t pack(const EntityID &id) {
     return (uint64_t)id.index | ((uint64_t)id.generation << 32);
@@ -42,31 +42,49 @@ void PeerGame::firstWord() {
     config.setBackgroundColor({0, 0, 255, 255}); // Blue background
     clientId_ = generateClientId();
     // client_main.cpp (inside PeerGame::firstWord after you set clientId_)
-    if (!networkManager_.initializeClient("localhost", 5555, 5556, clientId_)) {
-        // (optional) try alt ports with the same clientId_
-        if (!networkManager_.initializeClient("localhost", 5557, 5558,
-                                              clientId_)) {
-            std::cerr << "Failed to initialize network\n";
-            networkConnected_ = false;
-            return;
+    auto startEmbeddedServer = [this]() {
+        // Launch the server in a thread. This returns immediately.
+        serverThread_ = std::thread([]{
+            // Note: no arguments; serverStart is static and blocks in server.run()
+            (void)server_entry::serverStart();
+        });
+    };
+
+    // Try to connect with backoff for ~5 seconds total
+    auto tryConnect = [this](const char* host, int pull, int pub) -> bool {
+        constexpr int attempts = 5;                // ~5s with 200ms sleep
+        for (int i = 0; i < attempts; ++i) {
+            if (networkManager_.initializeClient(host, pull, pub, clientId_)) {
+                return true;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(200));
         }
+        return false;
+    };
+
+    // Preferred flow:
+    if (!networkConnected_) {
+        // First, try existing server (maybe another peer already launched it)
+        if (!tryConnect("127.0.0.1", 5555, 5556) &&
+            !tryConnect("127.0.0.1", 5557, 5558)) {
+
+            // No server found → spin ours up
+            startEmbeddedServer();
+
+            // Now repeatedly try while it boots/binds/publishes
+            if (!tryConnect("127.0.0.1", 5555, 5556) &&
+                !tryConnect("127.0.0.1", 5557, 5558)) {
+
+                std::cerr << "Failed to initialize network\n";
+                networkConnected_.store(false, std::memory_order_release);
+                } else {
+                    networkConnected_.store(true, std::memory_order_release);
+                }
+            } else {
+                networkConnected_.store(true, std::memory_order_release);
+            }
     }
 
-    if (!networkConnected_)
-    {
-        serverThread = std::thread(&server_main::serverStart);
-        std::this_thread::sleep_for(
-        std::chrono::milliseconds(2000));
-        if (!networkManager_.initializeClient("localhost", 5555, 5556, clientId_)) {
-            // (optional) try alt ports with the same clientId_
-            if (!networkManager_.initializeClient("localhost", 5557, 5558,
-                                                  clientId_)) {
-                std::cerr << "Failed to initialize network\n";
-                networkConnected_ = false;
-                return;
-                                                  }
-        }
-    }
 
     // IMPORTANT: start the client thread once
     networkManager_.runClient();
@@ -332,6 +350,7 @@ void PeerGame::end() {
     netDestroy.id.generation = myServerId_.generation;
     netDestroy.id.index = myServerId_.index;
     networkManager_.queueDestroy(netDestroy);
+    serverThread_.join();
 }
 
 void PeerGame::applyServerState(const ServerState &state) {
