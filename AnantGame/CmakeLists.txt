@@ -1,0 +1,33 @@
+cmake_minimum_required(VERSION 3.10)
+project(AnantGame CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+# Set the engine path to a constant
+set(GAME_ENGINE_SOURCE_DIR ../../MainProject/src)
+
+# Create the path for the engine and add the sub directory
+add_subdirectory(lib)
+
+# Standalone game (no networking)
+add_executable(mygame
+    src/MyGame.cpp
+    src/MyGame.h
+    src/main.cpp
+)
+
+# Server-client game (Pub/Sub)
+add_executable(server
+    src/server.cpp
+)
+
+add_executable(client
+    src/client.cpp
+)
+
+# Link libraries to executables
+target_link_libraries(mygame PRIVATE GameEngine)
+target_link_libraries(server PRIVATE GameEngine)
+target_link_libraries(client PRIVATE GameEngine)

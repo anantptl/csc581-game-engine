@@ -12,3 +12,4 @@ Makefile
 CMakeSettings.json
 .clang-format
 *.zip
+.idea/
