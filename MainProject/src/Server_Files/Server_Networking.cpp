@@ -160,9 +160,12 @@ void Server_Networking::handleMoveBatch(int clientId, const uint8_t *payload,
 
         Entity *e = serverEntityManager.getEntity(snap->id);
         if (!e)
+        {
+            std::cout << "Entity: " << snap->id.generation << ", " << snap->id.index << " not found on server."
+            << std::endl;
             continue;
+        }
 
-        // NEW: verify this entity actually belongs to the sender
         if (e->ownerClientId != static_cast<int>(clientId)) {
             continue; // ignore tampered updates
         }
