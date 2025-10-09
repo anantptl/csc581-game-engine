@@ -89,9 +89,9 @@ int main(int argc, char* argv[]) {
        * You can even use numbers instead of strings, lots of freedom available!
        * For string it's recommended to use enums to avoid annoying bugs
     */
-    propertyRegistry["shape"] = {"rect1"}; // "shape" is the property identifier and "rect1" is the guid of the game object
-    propertyRegistry["color"] = {"rect1"};
-    propertyRegistry["velocity"] = {"rect1"};
+    propertyRegistry["shape"] = {"rect1", "circle1"}; // "shape" is the property identifier and "rect1" is the guid of the game object
+    propertyRegistry["color"] = {"rect1", "circle1"};
+    propertyRegistry["velocity"] = {"rect1", "circle1"};
     propertyRegistry["moveable"] = {"rect1"};
 
     /* Assigning Values to the properties
@@ -100,6 +100,11 @@ int main(int argc, char* argv[]) {
     SetProperty("color", "rect1", SDL_Color{255, 0, 0, 255});
     SetProperty("velocity", "rect1", 4.0f);
     SetProperty("moveable", "rect1", std::function<void(const std::string&)>(moveHandler));
+
+    SetProperty("shape", "circle1", SDL_FRect{100.0f, 100.0f, 100.0f, 80.0f}); // shape property, which is assigned to rect1 should have this value SDL_FRect{100.0f, 100.0f, 100.0f, 80.0f}
+    SetProperty("color", "circle1", SDL_Color{0, 0, 255, 255});
+    SetProperty("velocity", "circle1", 4.0f);
+
 
     // Main Game Loop
     bool running = true;
