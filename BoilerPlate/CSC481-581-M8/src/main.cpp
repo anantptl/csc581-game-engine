@@ -71,6 +71,14 @@ int main(int, char**) {
     rectObj.setComponent("w", 100);
     rectObj.setComponent("h", 80);
 
+    GameObject staticRectObj;
+    staticRectObj.setComponent("shape", std::string("rectangle"));
+    staticRectObj.setComponent("color", SDL_Color{255, 255, 0, 255}); // Red
+    staticRectObj.setComponent("x", 150);
+    staticRectObj.setComponent("y", 350);
+    staticRectObj.setComponent("w", 100);
+    staticRectObj.setComponent("h", 100);
+
     // --- Game Loop ---
     bool running = true;
     SDL_Event e;
@@ -86,6 +94,7 @@ int main(int, char**) {
 
         // Process our game object each frame. You will want to extend this functionality to cover more objects
         updateAndRenderGameObject(renderer, rectObj);
+        updateAndRenderGameObject(renderer, staticRectObj);
 
         SDL_RenderPresent(renderer);
         SDL_Delay(16);
