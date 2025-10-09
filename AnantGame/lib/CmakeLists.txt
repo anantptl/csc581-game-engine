@@ -45,6 +45,16 @@ add_library(GameEngine STATIC
     ${GAME_ENGINE_SOURCE_DIR}/Server_Files/GameServer.h
     ${GAME_ENGINE_SOURCE_DIR}/Server_Files/Server_Object_Manager.cpp
     ${GAME_ENGINE_SOURCE_DIR}/Server_Files/Server_Object_Manager.h
+    ${GAME_ENGINE_SOURCE_DIR}/Server_Files/Server_Networking.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/Server_Files/Server_Networking.h
+    ${GAME_ENGINE_SOURCE_DIR}/Server_Files/ServerRenderer.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/Server_Files/ServerRenderer.h
+    ${GAME_ENGINE_SOURCE_DIR}/Server_Files/ServerEntityManager.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/Server_Files/ServerEntityManager.h
+    ${GAME_ENGINE_SOURCE_DIR}/Server_Files/ServerJobSystem.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/Server_Files/ServerJobSystem.h
+    ${GAME_ENGINE_SOURCE_DIR}/Server_Files/ServerDestructionQueue.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/Server_Files/ServerDestructionQueue.h
 )
 
 # Public include directories

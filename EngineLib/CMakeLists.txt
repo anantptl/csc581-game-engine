@@ -73,6 +73,16 @@ add_library(GameEngine STATIC
     ../MainProject/src/Server_Files/GameServer.h
     ../MainProject/src/Server_Files/Server_Object_Manager.cpp
     ../MainProject/src/Server_Files/Server_Object_Manager.h
+    ../MainProject/src/Server_Files/Server_Networking.cpp
+    ../MainProject/src/Server_Files/Server_Networking.h
+    ../MainProject/src/Server_Files/ServerEntityManager.cpp
+    ../MainProject/src/Server_Files/ServerEntityManager.h
+    ../MainProject/src/Server_Files/ServerJobSystem.cpp
+    ../MainProject/src/Server_Files/ServerJobSystem.h
+    ../MainProject/src/Server_Files/ServerRenderer.cpp
+    ../MainProject/src/Server_Files/ServerRenderer.h
+    ../MainProject/src/Server_Files/ServerDestructionQueue.cpp
+    ../MainProject/src/Server_Files/ServerDestructionQueue.h
 )
 
 target_link_libraries(GameEngine PUBLIC SDL3::SDL3 SDL3_image::SDL3_image ${ZMQ_LIBRARIES})
