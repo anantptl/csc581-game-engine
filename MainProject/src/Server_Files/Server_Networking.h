@@ -138,7 +138,7 @@ class Server_Networking {
      * @param textureID Texture ID for the entity
      * @param framesInTexture Number of frames in the texture
      */
-    void createEntityOnServer(OrderedPair position, OrderedPair scaling,
+    void createEntityOnServer(FloatPair position, FloatPair scaling,
                               int textureID, int framesInTexture);
 
     /**

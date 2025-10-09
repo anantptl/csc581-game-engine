@@ -1,8 +1,8 @@
 // this file was restructred from a file that had extensive AI assistance
 
 #pragma once
-#include "entity_id.h"
-#include "structs.h"
+#include "../entity_id.h"
+#include "../structs.h"
 #include <atomic>
 #include <map>
 #include <mutex>
@@ -12,7 +12,7 @@
 #include <vector>
 #include <zmq.hpp>
 
-#include "network_protocol.h"
+#include "../network_protocol.h"
 
 /**
  * @class NetworkManager
@@ -206,7 +206,7 @@ class NetworkManager {
      * @param textureID Texture ID for the entity
      * @param framesInTexture Number of frames in the texture
      */
-    void createEntityOnServer(OrderedPair position, OrderedPair scaling,
+    void createEntityOnServer(FloatPair position, FloatPair scaling,
                               int textureID, int framesInTexture);
 
     /**

@@ -1,7 +1,7 @@
 // this file has extensive AI assistance
 
 #include "window_manager.h"
-#include "Config.h"
+#include "../Config.h"
 #include <algorithm>
 #include <iostream>
 
@@ -23,7 +23,7 @@ bool WindowManager::createWindow(const char *title) {
 
     int numDisplays;
 
-    GridPair windowSize = Config::getInstance().getWindowSize();
+    IntPair windowSize = Config::getInstance().getWindowSize();
 
     SDL_DisplayID *displays = SDL_GetDisplays(&numDisplays);
     const SDL_DisplayMode *dm = SDL_GetCurrentDisplayMode(displays[0]);

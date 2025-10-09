@@ -83,7 +83,7 @@ class Entity {
      */
     float width;
     float height;
-    OrderedPair ellipseRadii;
+    FloatPair ellipseRadii;
 
     /** @brief the object's mass */
     float mass = 1;
@@ -107,13 +107,13 @@ class Entity {
     /** @brief store's an entity's unrotated height,width. by default, it will
      * be assumed to be a texture's height and width.
      */
-    OrderedPair size;
+    FloatPair size;
 
     /** @brief Entity's world position coordinates (x, y) */
-    OrderedPair *position;
+    FloatPair *position;
 
     /** @brief Entity's scaling factors for width and height */
-    OrderedPair *scaling;
+    FloatPair *scaling;
 
     /** @brief Entity's velocity with direction and magnitude */
     Velocity *velocity;

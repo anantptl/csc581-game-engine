@@ -8,8 +8,8 @@ void Server_Object_Manager::createStaticPlatforms(int textureID) {
 
 
     for (int i = 0; i < 5; i++) {
-        OrderedPair platformScaling = {5.0f, 5.0f};
-        OrderedPair platformPosition = {
+        FloatPair platformScaling = {5.0f, 5.0f};
+        FloatPair platformPosition = {
             i * 96 * platformScaling.x,
             1080.0f / 2 -
                 (32 * platformScaling.y) + 300.0f};

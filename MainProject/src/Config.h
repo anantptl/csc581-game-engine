@@ -32,7 +32,7 @@ class Config {
      * @param size Pair representing width (x) and height (y) in grid
      * cells/pixels.
      */
-    void setWindowSize(GridPair size) { windowSize = size; }
+    void setWindowSize(IntPair size) { windowSize = size; }
 
     /**
      * @brief Set the maximum number of entities the engine should allow.
@@ -73,7 +73,7 @@ class Config {
      * @brief Get the configured logical window size.
      * @return Width/height pair in grid cells/pixels.
      */
-    GridPair getWindowSize() const { return windowSize; }
+    IntPair getWindowSize() const { return windowSize; }
     /**
      * @brief Get the configured maximum number of entities.
      * @return Upper bound for entity count.
@@ -108,7 +108,7 @@ class Config {
      * Units are grid cells or pixels depending on renderer setup. Defaults to
      * {0, 0} until initialized by the client/game.
      */
-    GridPair windowSize = {0, 0};
+    IntPair windowSize = {0, 0};
     /**
      * @brief Upper bound on total entities managed by the engine.
      *

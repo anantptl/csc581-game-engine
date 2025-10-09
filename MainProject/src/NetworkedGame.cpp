@@ -2,7 +2,7 @@
 
 #include "NetworkedGame.h"
 #include "Engine.h"
-#include "JobSystem.h"
+#include "Client_Files/JobSystem.h"
 #include <chrono>
 #include <iostream>
 #include <random>
@@ -10,7 +10,7 @@
 #include <unistd.h> // getpid
 #endif
 #include "debug_system.h"
-#include "network_manager.h"
+#include "Client_Files/network_manager.h"
 
 static inline uint64_t pack(const EntityID &id) {
     return (uint64_t)id.index | ((uint64_t)id.generation << 32);
@@ -74,8 +74,8 @@ int NetworkedGame::init() {
     if (!networkConnected_) {
         // static platforms
         for (int i = 0; i < 5; i++) {
-            OrderedPair platformScaling = {5.0f, 5.0f};
-            OrderedPair platformPosition = {
+            FloatPair platformScaling = {5.0f, 5.0f};
+            FloatPair platformPosition = {
                 i * texture->dstRect.w * platformScaling.x,
                 windowManager.getWindowHeight() / 2 -
                     (texture->dstRect.h * platformScaling.y) + 20.0f};

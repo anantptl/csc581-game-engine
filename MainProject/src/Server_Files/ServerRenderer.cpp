@@ -25,7 +25,7 @@ void ServerRenderer::ServerInit() {
     currentMode = (currentMode + 1) % 2;
 
     int numDisplays;
-    GridPair windowSize = Config::getInstance().getWindowSize();
+    IntPair windowSize = Config::getInstance().getWindowSize();
 
     // TODO: Make this machine agnostic
     WindowWidth = 1920;

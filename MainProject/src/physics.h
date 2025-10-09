@@ -5,7 +5,41 @@
 
 #include "structs.h"
 
+/**
+ * forward declaration
+ */
 class Entity;
+
+/**
+ * **PHYSICS**
+ * @brief Detailed collision result between two shapes.
+ */
+struct CollisionInfo {
+    bool colliding;           // true if shapes intersect
+    SDL_FPoint normal;        // contact normal from A -> B (unit)
+    float penetration;        // least penetration depth
+    int contactCount = 0;     // number of valid contact points (0..2)
+    SDL_FPoint contacts[2]; // up to two contact points
+};
+
+/**
+ * **ABSTRACT OUT**
+ * @brief Entity pair and their computed collision information.
+ */
+struct Pair {
+    Entity *A;
+    Entity *B;
+    CollisionInfo M;
+};
+
+/**
+ * **PHYSICS**
+ * @brief Scalar projection interval of a shape onto an axis.
+ */
+struct Projection {
+    float min;
+    float max;
+};
 
 /**
  * @class Physics
@@ -101,23 +135,6 @@ class Physics {
      */
     static void stepPhysics(std::vector<Entity *> &ents, float dt);
 
-    /**
-     * @brief Calculates collision manifold between two bounding boxes
-     * @param a First bounding box
-     * @param b Second bounding box
-     * @return CollisionManifold containing collision information
-     *
-     * Returns detailed collision information including:
-     * - overlapX: Penetration depth along X axis (positive scalar)
-     * - overlapY: Penetration depth along Y axis (positive scalar)
-     * - normalX: X component of separation direction (-1, 0, or 1)
-     * - normalY: Y component of separation direction (-1, 0, or 1)
-     *
-     * Normal values indicate which direction to push the first box to separate:
-     * -1 = push left/up, 1 = push right/down, 0 = no separation along that axis
-     */
-    static CollisionManifold getAABBManifold(const SDL_FRect &a,
-                                             const SDL_FRect &b);
 
     /**
      * @brief Applies positional correction to separate interpenetrating
@@ -168,7 +185,7 @@ class Physics {
      * @return CollisionInfo describing contact state and manifold
      */
     static CollisionInfo satPolygonCircle(const std::vector<SDL_FPoint> &poly,
-                                          OrderedPair center, float radius);
+                                          FloatPair center, float radius);
 
     /**
      * @brief SAT narrow-phase for circle vs circle
@@ -178,8 +195,8 @@ class Physics {
      * @param rB Radius of circle B
      * @return CollisionInfo describing contact state and manifold
      */
-    static CollisionInfo satCircleCircle(OrderedPair posA, float rA,
-                                         OrderedPair posB, float rB);
+    static CollisionInfo satCircleCircle(FloatPair posA, float rA,
+                                         FloatPair posB, float rB);
 
     /**
      * @brief Approximates an ellipse with a polygon for collision use
@@ -189,8 +206,8 @@ class Physics {
      * @param segments Number of segments to approximate the ellipse
      * @return Vertex list representing the polygonal approximation
      */
-    static std::vector<SDL_FPoint> approximateEllipse(OrderedPair center,
-                                                      OrderedPair radii,
+    static std::vector<SDL_FPoint> approximateEllipse(FloatPair center,
+                                                      FloatPair radii,
                                                       float rotation,
                                                       int segments);
 };

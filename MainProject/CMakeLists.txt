@@ -28,10 +28,10 @@ add_executable(server
   src/entity.cpp
   src/entity_pool.cpp
   src/Config.cpp
-  src/Timeline.cpp
+        src/Client_Files/Timeline.cpp
   src/debug_system.cpp
   src/Config.h
-  src/Timeline.h
+        src/Client_Files/Timeline.h
   src/structs.h
   src/IGame.h
   src/entity_id.h
@@ -60,31 +60,31 @@ add_executable(client
   src/client_main.cpp
   src/physics.cpp
   src/entity.cpp
-  src/entity_manager.cpp
+        src/Client_Files/entity_manager.cpp
   src/entity_pool.cpp
-  src/destruction_queue.cpp
+        src/Client_Files/destruction_queue.cpp
   src/input.cpp
-  src/window_manager.cpp
+        src/Client_Files/window_manager.cpp
   src/Engine.cpp
   src/Game.cpp
-  src/network_manager.cpp
+        src/Client_Files/network_manager.cpp
   src/Config.cpp
-  src/Timeline.cpp
+        src/Client_Files/Timeline.cpp
   src/debug_system.cpp
   src/Config.h
-  src/Timeline.h
+        src/Client_Files/Timeline.h
   src/structs.h
   src/Engine.h
   src/IGame.h
   src/entity_id.h
   src/entity_pool.h
-  src/destruction_queue.h
-  src/network_manager.h
+        src/Client_Files/destruction_queue.h
+        src/Client_Files/network_manager.h
   src/debug_system.h
-  src/JobSystem.cpp
-  src/JobSystem.h
+        src/Client_Files/JobSystem.cpp
+        src/Client_Files/JobSystem.h
   debug_config.h
-  src/window_manager.cpp
+        src/Client_Files/window_manager.cpp
   src/network_protocol.h
   src/NetworkedGame.cpp
   src/NetworkedGame.h
@@ -95,27 +95,27 @@ add_executable(main
   src/main.cpp
   src/physics.cpp
   src/entity.cpp
-  src/entity_manager.cpp
+        src/Client_Files/entity_manager.cpp
   src/entity_pool.cpp
-  src/destruction_queue.cpp
+        src/Client_Files/destruction_queue.cpp
   src/input.cpp
-  src/window_manager.cpp
+        src/Client_Files/window_manager.cpp
   src/Engine.cpp
   src/Game.cpp
   src/Config.cpp
-  src/Timeline.cpp
+        src/Client_Files/Timeline.cpp
   src/debug_system.cpp
   src/Config.h
-  src/Timeline.h
+        src/Client_Files/Timeline.h
   src/structs.h
   src/Engine.h
   src/IGame.h
   src/entity_id.h
   src/entity_pool.h
-  src/destruction_queue.h
+        src/Client_Files/destruction_queue.h
   src/debug_system.h
-  src/JobSystem.cpp
-  src/JobSystem.h
+        src/Client_Files/JobSystem.cpp
+        src/Client_Files/JobSystem.h
   debug_config.h
 )
 
@@ -127,31 +127,31 @@ add_executable(peer2peer
   src/server_entry.h
   src/physics.cpp
   src/entity.cpp
-  src/entity_manager.cpp
+        src/Client_Files/entity_manager.cpp
   src/entity_pool.cpp
-  src/destruction_queue.cpp
+        src/Client_Files/destruction_queue.cpp
   src/input.cpp
-  src/window_manager.cpp
+        src/Client_Files/window_manager.cpp
   src/Engine.cpp
   src/Game.cpp
-  src/network_manager.cpp
+        src/Client_Files/network_manager.cpp
   src/Config.cpp
-  src/Timeline.cpp
+        src/Client_Files/Timeline.cpp
   src/debug_system.cpp
   src/Config.h
-  src/Timeline.h
+        src/Client_Files/Timeline.h
   src/structs.h
   src/Engine.h
   src/IGame.h
   src/entity_id.h
   src/entity_pool.h
-  src/destruction_queue.h
-  src/network_manager.h
+        src/Client_Files/destruction_queue.h
+        src/Client_Files/network_manager.h
   src/debug_system.h
-  src/JobSystem.cpp
-  src/JobSystem.h
+        src/Client_Files/JobSystem.cpp
+        src/Client_Files/JobSystem.h
   debug_config.h
-  src/window_manager.cpp
+        src/Client_Files/window_manager.cpp
   src/network_protocol.h
   src/Server_Files/Server_Object_Manager.cpp
   src/Server_Files/Server_Object_Manager.h

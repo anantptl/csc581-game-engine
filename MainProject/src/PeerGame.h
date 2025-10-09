@@ -9,7 +9,7 @@
 #include <unordered_set>
 #include <vector>
 
-#include "network_manager.h"
+#include "Client_Files/network_manager.h"
 
 /**
  * \class PeerGame
@@ -100,7 +100,7 @@ class PeerGame : public IGame {
     /** \brief Whether an initial create request has been sent. */
     bool requestedInitialCreate_ = false;
     /** \brief Initial spawn position for the player entity. */
-    OrderedPair initialSpawn_ = {300.0f, 100.0f};
+    FloatPair initialSpawn_ = {300.0f, 100.0f};
 
     /** \brief True if connected to the network session. */
     std::atomic<bool> networkConnected_{false};

@@ -1,9 +1,9 @@
 // this file was created with minor AI Assistance
 
 #include "entity_manager.h"
-#include "debug_system.h"
-#include "entity.h"
-#include "structs.h"
+#include "../debug_system.h"
+#include "../entity.h"
+#include "../structs.h"
 #include <SDL3_image/SDL_image.h>
 #include <iostream>
 #include <sstream>
@@ -44,7 +44,7 @@ void EntityManager::init(int entityCap, int textureCap) {
                  " texture capacity");
 }
 
-EntityID EntityManager::createEntity(OrderedPair position, OrderedPair scaling,
+EntityID EntityManager::createEntity(FloatPair position, FloatPair scaling,
                                      int textureID, int clientId) {
     DEBUG_LOG("EntityManager",
               "Creating entity at position (" + std::to_string(position.x) +
@@ -71,8 +71,8 @@ EntityID EntityManager::createEntity(OrderedPair position, OrderedPair scaling,
     return id;
 }
 
-EntityID EntityManager::createEntity(ShapeType shapeType, OrderedPair position,
-                                     OrderedPair scaling, int textureID,
+EntityID EntityManager::createEntity(ShapeType shapeType, FloatPair position,
+                                     FloatPair scaling, int textureID,
                                      float mass, float rotation,
                                      std::vector<SDL_FPoint> points) {
     EntityID id = createEntityHelper(position, scaling, textureID);
@@ -83,8 +83,8 @@ EntityID EntityManager::createEntity(ShapeType shapeType, OrderedPair position,
     return id;
 }
 
-EntityID EntityManager::createEntity(ShapeType shapeType, OrderedPair position,
-                                     OrderedPair scaling, int textureID,
+EntityID EntityManager::createEntity(ShapeType shapeType, FloatPair position,
+                                     FloatPair scaling, int textureID,
                                      float mass, float rotation, float radius) {
     EntityID id = createEntityHelper(position, scaling, textureID);
     Entity *entity = entityPool_.getEntity(id);
@@ -94,8 +94,8 @@ EntityID EntityManager::createEntity(ShapeType shapeType, OrderedPair position,
     return id;
 }
 
-EntityID EntityManager::createEntity(ShapeType shapeType, OrderedPair position,
-                                     OrderedPair scaling, int textureID,
+EntityID EntityManager::createEntity(ShapeType shapeType, FloatPair position,
+                                     FloatPair scaling, int textureID,
                                      float mass, float rotation, float width,
                                      float height) {
     EntityID id = createEntityHelper(position, scaling, textureID);
@@ -105,8 +105,8 @@ EntityID EntityManager::createEntity(ShapeType shapeType, OrderedPair position,
               << ", generation: " << id.generation << ")" << std::endl;
     return id;
 }
-EntityID EntityManager::createEntityHelper(OrderedPair position,
-                                           OrderedPair scaling, int textureID) {
+EntityID EntityManager::createEntityHelper(FloatPair position,
+                                           FloatPair scaling, int textureID) {
     EntityID id = entityPool_.createEntity();
     if (!id.isValid()) {
         std::cerr << "EntityManager: Failed to create entity in pool"
@@ -142,8 +142,8 @@ EntityID EntityManager::createEntityHelper(OrderedPair position,
     return id;
 }
 
-EntityID EntityManager::createScaledEntity(OrderedPair basePosition,
-                                           OrderedPair baseScaling,
+EntityID EntityManager::createScaledEntity(FloatPair basePosition,
+                                           FloatPair baseScaling,
                                            int textureID, int framesInTexture) {
     return createEntity(basePosition, baseScaling, textureID, framesInTexture);
 }

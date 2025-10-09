@@ -13,8 +13,8 @@ Entity::Entity() {
     currentFrame = 0;
     grounded = false;
 
-    position = new OrderedPair{0.0f, 0.0f};
-    scaling = new OrderedPair{1.0f, 1.0f};
+    position = new FloatPair{0.0f, 0.0f};
+    scaling = new FloatPair{1.0f, 1.0f};
 
     velocity = new Velocity{{0.0f, 0.0f}, 0.0f};
     acceleration = new Acceleration{{0.0f, 0.0f}, 0.0f};

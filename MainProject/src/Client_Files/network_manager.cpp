@@ -1,7 +1,7 @@
 // this file was restructred from a file that had extensive AI assistance
 
 #include "network_manager.h"
-#include "debug_system.h"
+#include "../debug_system.h"
 #include "entity_manager.h"
 #include <chrono>
 #include <cstring>
@@ -9,7 +9,7 @@
 #include <mutex>
 #include <sstream>
 
-#include "network_protocol.h"
+#include "../network_protocol.h"
 
 NetworkManager::NetworkManager()
     : pullSocket_(nullptr), pushSocket_(nullptr), pubSocket_(nullptr),

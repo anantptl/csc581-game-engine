@@ -114,7 +114,7 @@ struct StateEntity {
     /** Unique entity identifier. */
     EntityID id;
     /** Visual scaling factors. */
-    OrderedPair scaling;
+    FloatPair scaling;
     /** World position (x, y). */
     float posX, posY;
     /** World velocity (x, y). */
