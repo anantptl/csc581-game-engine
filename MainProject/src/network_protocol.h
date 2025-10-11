@@ -4,7 +4,6 @@
 #include "entity_id.h"
 #include "structs.h"
 #include <cstdint>
-#pragma pack(push, 1)
 
 /**
  * @enum MsgType
@@ -36,6 +35,43 @@ struct MsgHeader {
     uint32_t count;
     /** Client-side timestamp in milliseconds. */
     uint64_t timestampMs;
+};
+
+/**
+ * **NETWORKING**
+ * @struct ClientMovement
+ * @brief Structure for client movement data
+ */
+struct ClientMovement {
+    int clientId;
+    float x, y;
+    float velocityX, velocityY;
+    uint64_t timestamp;
+};
+
+/**
+ * **NETWORKING**
+ * @struct EntityData
+ * @brief Structure for entity data to be sent over network
+ */
+struct EntityData {
+    EntityID entityid;
+    FloatPair position;
+    FloatPair velocity;
+    FloatPair scaling;
+    bool isActive;
+    int clientId; /**< -1 for server-controlled entities */
+    int textureid;
+};
+
+/**
+ * **NETWORKING**
+ * @struct ServerState
+ * @brief Structure for server state data
+ */
+struct ServerState {
+    std::vector<EntityData> entities;
+    uint64_t timestamp;
 };
 
 /**
@@ -127,4 +163,3 @@ struct StateEntity {
     int32_t textureId;
 };
 
-#pragma pack(pop)

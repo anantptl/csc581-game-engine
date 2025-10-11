@@ -140,9 +140,6 @@ void Server_Networking::serverPollIncoming(uint32_t maxMessages) {
         case MsgType::DESTROY:
             handleDestroy(hdr->clientId, payload, hdr->count);
             break;
-        case MsgType::DELTA_BATCH:
-            handleDeltaBatch(hdr->clientId, payload, hdr->count);
-            break;
         default:
             break;
         }
@@ -231,12 +228,6 @@ void Server_Networking::handleDestroy(int clientId, const uint8_t *payload,
         serverEntityManager.destroyEntity(d->id);
         removeEntity(d->id);
     }
-}
-
-void Server_Networking::handleDeltaBatch(int /*clientId*/,
-                                      const uint8_t * /*payload*/,
-                                      int /*count*/) {
-    // anti-cheat/HP apply later
 }
 
 ////////////////////////

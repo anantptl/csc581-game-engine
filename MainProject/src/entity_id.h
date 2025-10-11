@@ -72,13 +72,6 @@ struct EntityID {
 };
 
 /**
- * @brief Hash function for EntityID to enable use in unordered containers
- */
-struct EntityIDHash {
-    size_t operator()(const EntityID &id) const { return id.hash(); }
-};
-
-/**
  * @brief Invalid EntityID constant
  */
 const EntityID INVALID_ENTITY_ID = EntityID(0, 0);

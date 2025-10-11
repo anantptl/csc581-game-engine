@@ -2,10 +2,6 @@
 
 #pragma once
 #include <SDL3/SDL.h>
-#include <atomic>
-#include <mutex>
-#include <string>
-#include <vector>
 #include "entity_id.h"
 
 class Entity;
@@ -67,41 +63,4 @@ struct Color {
     Uint8 g;
     Uint8 b;
     Uint8 a;
-};
-
-/**
- * **NETWORKING**
- * @struct ClientMovement
- * @brief Structure for client movement data
- */
-struct ClientMovement {
-    int clientId;
-    float x, y;
-    float velocityX, velocityY;
-    uint64_t timestamp;
-};
-
-/**
- * **NETWORKING**
- * @struct EntityData
- * @brief Structure for entity data to be sent over network
- */
-struct EntityData {
-    EntityID entityid;
-    FloatPair position;
-    FloatPair velocity;
-    FloatPair scaling;
-    bool isActive;
-    int clientId; /**< -1 for server-controlled entities */
-    int textureid;
-};
-
-/**
- * **NETWORKING**
- * @struct ServerState
- * @brief Structure for server state data
- */
-struct ServerState {
-    std::vector<EntityData> entities;
-    uint64_t timestamp;
 };
