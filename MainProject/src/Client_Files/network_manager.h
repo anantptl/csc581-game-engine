@@ -2,7 +2,7 @@
 
 #pragma once
 #include "../entity_id.h"
-#include "../structs.h"
+#include "../data_structs.h"
 #include <atomic>
 #include <map>
 #include <mutex>
@@ -12,7 +12,7 @@
 #include <vector>
 #include <zmq.hpp>
 
-#include "../network_protocol.h"
+#include "../network_structs.h"
 
 /**
  * @class NetworkManager
@@ -217,14 +217,14 @@ class NetworkManager {
     /** @} */
 
     // Send owned-entity snapshots this frame/tick
-    void queueMoveBatch(const std::vector<NetEntitySnapshot> &batch);
+    void queueMoveBatch(const std::vector<NetStruct> &batch);
 
     // Request spawn of an entity owned by this client (server will list and
     // rebroadcast it)
-    void queueCreate(const NetCreate &create);
+    void queueCreate(const NetStruct &create);
 
     // Request destruction of an entity
-    void queueDestroy(const NetDestroy &destroy);
+    void queueDestroy(const NetStruct &destroy);
 
   private:
     /** @brief ZeroMQ context for network communication */
@@ -282,12 +282,12 @@ class NetworkManager {
     /** @brief Timestamp of the latest received server state in milliseconds */
     uint64_t lastStateTsMs_ = 0;
     /** @brief Latest full state snapshot from server (raw broadcast payload) */
-    std::vector<StateEntity>
+    std::vector<NetStruct>
         lastState_; // raw broadcast payload (server->clients)
 
     // Scratch buffer used by server when building broadcast
     /** @brief Scratch buffer used to assemble broadcast payloads (server) */
-    std::vector<StateEntity> scratchState_;
+    std::vector<NetStruct> scratchState_;
     /**
      * @name Helper Methods
      * @{

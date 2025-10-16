@@ -10,7 +10,7 @@
 #include <sstream>
 
 #include "Server_Object_Manager.h"
-#include "../network_protocol.h"
+#include "../network_structs.h"
 
 Server_Networking::Server_Networking()
     : pullSocket_(nullptr), pushSocket_(nullptr), pubSocket_(nullptr),
@@ -152,8 +152,8 @@ void Server_Networking::serverPollIncoming(uint32_t maxMessages) {
 void Server_Networking::handleMoveBatch(int clientId, const uint8_t *payload,
                                      int count) {
     for (uint32_t i = 0; i < count; ++i) {
-        const NetEntitySnapshot *snap =
-            reinterpret_cast<const NetEntitySnapshot *>(payload) + i;
+        const NetStruct *snap =
+            reinterpret_cast<const NetStruct *>(payload) + i;
 
         Entity *e = serverEntityManager.getEntity(snap->id);
         if (!e)
@@ -167,9 +167,8 @@ void Server_Networking::handleMoveBatch(int clientId, const uint8_t *payload,
             continue; // ignore tampered updates
         }
 
-        e->position->x = snap->posX;
-        e->position->y = snap->posY;
-        e->velocity->direction = {snap->velX, snap->velY};
+        *(e->position) = snap->position;
+        e->velocity->direction = snap->velocity;
 
         // Update serverEntities_ copy too
         auto &slot = serverEntities_[snap->id]; // default-inserts if needed
@@ -185,10 +184,10 @@ void Server_Networking::handleMoveBatch(int clientId, const uint8_t *payload,
 void Server_Networking::handleCreate(int clientId, const uint8_t *payload,
                                   int count) {
     for (uint32_t i = 0; i < count; ++i) {
-        const NetCreate *c = reinterpret_cast<const NetCreate *>(payload) + i;
+        const NetStruct *c = reinterpret_cast<const NetStruct *>(payload) + i;
 
         EntityID entityId = serverEntityManager.createEntity(
-            {c->posX, c->posY}, {c->scaleX, c->scaleY}, c->textureId,
+            c->position, c->scaling, c->textureId,
             clientId // NEW: mark ownership
         );
 
@@ -215,7 +214,7 @@ void Server_Networking::handleCreate(int clientId, const uint8_t *payload,
 void Server_Networking::handleDestroy(int clientId, const uint8_t *payload,
                                    int count) {
     for (uint32_t i = 0; i < count; ++i) {
-        const NetDestroy *d = reinterpret_cast<const NetDestroy *>(payload) + i;
+        const NetStruct *d = reinterpret_cast<const NetStruct *>(payload) + i;
         Entity *e = serverEntityManager.getEntity(d->id);
         if (!e)
             continue;
@@ -249,21 +248,19 @@ void Server_Networking::broadcastStateUpdate() {
     pubSocket_->send(topic, zmq::send_flags::sndmore);
 
     zmq::message_t payload(sizeof(StateHeader) +
-                           sizeof(StateEntity) * ids.size());
+                           sizeof(NetStruct) * ids.size());
     std::memcpy(payload.data(), &sh, sizeof(StateHeader));
 
-    auto *out = reinterpret_cast<StateEntity *>(
+    auto *out = reinterpret_cast<NetStruct *>(
         static_cast<uint8_t *>(payload.data()) + sizeof(StateHeader));
 
     size_t k = 0;
     for (auto id : ids) {
         if (Entity *e = serverEntityManager.getEntity(id)) {
-            StateEntity se{};
+            NetStruct se{};
             se.id = {id.index, id.generation};
-            se.posX = e->position->x;
-            se.posY = e->position->y;
-            se.velX = e->velocity->direction.x;
-            se.velY = e->velocity->direction.y;
+            se.position = *(e->position);
+            se.velocity = e->velocity->direction;
             se.ownerClientId = e->ownerClientId;
             se.isActive = e->isActive;
             se.textureId = e->textureID;
@@ -281,12 +278,12 @@ bool Server_Networking::receiveStateUpdate(ServerState &out) {
     out.timestamp = lastStateTsMs_;
     out.entities.clear();
     out.entities.reserve(lastState_.size());
-    for (const StateEntity &se : lastState_) {
+    for (const NetStruct &se : lastState_) {
         EntityData ed{};
         ed.entityid.index = se.id.index;
         ed.entityid.generation = se.id.generation;
-        ed.position = {se.posX, se.posY};
-        ed.velocity = {se.velX, se.velY};
+        ed.position = se.position;
+        ed.velocity = se.velocity;
         ed.isActive = (se.isActive != 0);
         ed.clientId = se.ownerClientId;
         ed.textureid = se.textureId;

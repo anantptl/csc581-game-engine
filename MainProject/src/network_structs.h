@@ -2,7 +2,7 @@
 
 #pragma once
 #include "entity_id.h"
-#include "structs.h"
+#include "data_structs.h"
 #include <cstdint>
 
 /**
@@ -75,60 +75,29 @@ struct ServerState {
 };
 
 /**
- * @struct NetEntitySnapshot
- * @brief Movement snapshot used in MOVE_BATCH messages.
- */
-struct NetEntitySnapshot {
-    /** Client that owns the entity. */
-    int clientId;
-    /** Unique entity identifier. */
-    EntityID id;
-    /** World position (x, y). */
-    float posX, posY;
-    /** World velocity (x, y). */
-    float velX, velY;
-    /** Bit flags; bit 0 indicates active state (1 = active). */
-    uint8_t flags;
-};
-
-/**
- * @struct NetCreate
+ * @struct NetStruct
  * @brief Payload for CREATE requests.
  */
-struct NetCreate {
+struct NetStruct {
     /** Client requesting creation (will be the owner). */
-    int clientId;
+    int32_t ownerClientId;
     /** Initial world position (x, y). */
-    float posX, posY;
-    /** Visual scaling factors (x, y). */
-    float scaleX, scaleY;
+    FloatPair position;
+    /** World velocity (x, y). */
+    FloatPair velocity;
+    /** Visual scaling factors. */
+    FloatPair scaling;
     /** Texture identifier to render with. */
     int32_t textureId;
     /** Number of frames contained in the texture (for animation). */
     int32_t framesInTexture;
     /** Whether physics should be applied (0 = no, 1 = yes). */
     uint8_t physicsApplied;
-};
-
-/**
- * @struct NetDestroy
- * @brief Payload for DESTROY requests.
- */
-struct NetDestroy {
+    /** Whether the entity is active (0 = no, 1 = yes). */
+    uint8_t isActive;
+    /** EntityID of the object */
     EntityID id;
-};
 
-/**
- * @struct NetDelta
- * @brief Delta change message (e.g., heal or damage). May be extended.
- */
-struct NetDelta {
-    /** Source and target entities for the delta. */
-    EntityID sourceId, targetId;
-    /** Magnitude of change; positive heals, negative damages. */
-    float amount;
-    /** Kind discriminator; 0 = hit points. */
-    uint8_t kind;
 };
 
 /**
@@ -140,26 +109,5 @@ struct StateHeader {
     uint64_t timestampMs;
     /** Number of entities serialized in the frame. */
     uint32_t entityCount;
-};
-
-/**
- * @struct StateEntity
- * @brief Server-sent entity state within a state frame.
- */
-struct StateEntity {
-    /** Unique entity identifier. */
-    EntityID id;
-    /** Visual scaling factors. */
-    FloatPair scaling;
-    /** World position (x, y). */
-    float posX, posY;
-    /** World velocity (x, y). */
-    float velX, velY;
-    /** Owning client id; -1 indicates server-owned. */
-    int32_t ownerClientId;
-    /** Whether the entity is active (0 = no, 1 = yes). */
-    uint8_t isActive;
-    /** Texture identifier used to render this entity. */
-    int32_t textureId;
 };
 

@@ -248,12 +248,10 @@ void NetworkedGame::update(float dtSeconds) {
 
     if (!requestedInitialCreate_) {
         requestedInitialCreate_ = true;
-        NetCreate c{};
-        c.clientId = clientId_;
-        c.posX = initialSpawn_.x;
-        c.posY = initialSpawn_.y;
-        c.scaleX = 1.0f;
-        c.scaleY = 1.0f;
+        NetStruct c{};
+        c.ownerClientId = clientId_;
+        c.position = initialSpawn_;
+        c.scaling = {1.0f, 1.0f};
         c.textureId = spriteTextureID_;
         networkManager_.queueCreate(c);
     }
@@ -287,15 +285,13 @@ void NetworkedGame::update(float dtSeconds) {
         // grab local copy of my object
         Entity *me = entityManager.getEntity(myLocalId_);
         if (me) {
-            NetEntitySnapshot snap{};
-            snap.clientId = clientId_;
+            NetStruct snap{};
+            snap.ownerClientId = clientId_;
             snap.id = myServerId_; // IMPORTANT: server ID, not local ID
-            snap.posX = me->position->x;
-            snap.posY = me->position->y;
-            snap.velX = me->velocity->direction.x;
-            snap.velY = me->velocity->direction.y;
+            snap.position = *(me->position);
+            snap.velocity = me->velocity->direction;
 
-            std::vector<NetEntitySnapshot> batch{snap};
+            std::vector<NetStruct> batch{snap};
             networkManager_.queueMoveBatch(batch);
         }
     }
@@ -312,7 +308,7 @@ void NetworkedGame::fixedUpdate(float dtSeconds) {}
 void NetworkedGame::render() {}
 
 void NetworkedGame::end() {
-    NetDestroy netDestroy;
+    NetStruct netDestroy;
     netDestroy.id.generation = myServerId_.generation;
     netDestroy.id.index = myServerId_.index;
     networkManager_.queueDestroy(netDestroy);

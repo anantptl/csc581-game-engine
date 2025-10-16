@@ -4,7 +4,7 @@
 #include "ServerDestructionQueue.h"
 #include "../entity.h"
 #include "../entity_pool.h"
-#include "../structs.h"
+#include "../data_structs.h"
 #include <SDL3/SDL.h>
 #include <string>
 #include <vector>

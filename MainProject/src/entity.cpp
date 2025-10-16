@@ -6,7 +6,7 @@
 #include <iostream>
 #include <ostream>
 
-#include "structs.h"
+#include "data_structs.h"
 
 Entity::Entity() {
     texture = nullptr;

@@ -9,7 +9,7 @@
 #include <mutex>
 #include <sstream>
 
-#include "../network_protocol.h"
+#include "../network_structs.h"
 
 NetworkManager::NetworkManager()
     : pullSocket_(nullptr), pushSocket_(nullptr), pubSocket_(nullptr),
@@ -212,10 +212,10 @@ void NetworkManager::clientLoop() {
                             payload.data());
                         const size_t want =
                             sizeof(StateHeader) +
-                            sizeof(StateEntity) * sh->entityCount;
+                            sizeof(NetStruct) * sh->entityCount;
                         if (payload.size() >= want) {
                             const auto *arr =
-                                reinterpret_cast<const StateEntity *>(
+                                reinterpret_cast<const NetStruct *>(
                                     static_cast<const uint8_t *>(
                                         payload.data()) +
                                     sizeof(StateHeader));
@@ -267,7 +267,7 @@ void NetworkManager::stopClient() {
 }
 
 void NetworkManager::queueMoveBatch(
-    const std::vector<NetEntitySnapshot> &batch) {
+    const std::vector<NetStruct> &batch) {
     if (batch.empty())
         return;
     OutMsg m{};
@@ -276,34 +276,34 @@ void NetworkManager::queueMoveBatch(
                 (uint64_t)std::chrono::duration_cast<std::chrono::milliseconds>(
                     std::chrono::system_clock::now().time_since_epoch())
                     .count()};
-    m.blob.resize(sizeof(NetEntitySnapshot) * batch.size());
+    m.blob.resize(sizeof(NetStruct) * batch.size());
     std::memcpy(m.blob.data(), batch.data(), m.blob.size());
     std::scoped_lock lk(outqMutex_);
     outQueue_.push(std::move(m));
 }
 
-void NetworkManager::queueCreate(const NetCreate &c) {
+void NetworkManager::queueCreate(const NetStruct &c) {
     OutMsg m{};
     m.header = {1, (uint16_t)MsgType::CREATE, static_cast<uint32_t>(clientId_),
                 1,
                 (uint64_t)std::chrono::duration_cast<std::chrono::milliseconds>(
                     std::chrono::system_clock::now().time_since_epoch())
                     .count()};
-    m.blob.resize(sizeof(NetCreate));
-    std::memcpy(m.blob.data(), &c, sizeof(NetCreate));
+    m.blob.resize(sizeof(NetStruct));
+    std::memcpy(m.blob.data(), &c, sizeof(NetStruct));
     std::scoped_lock lk(outqMutex_);
     outQueue_.push(std::move(m));
 }
 
-void NetworkManager::queueDestroy(const NetDestroy &d) {
+void NetworkManager::queueDestroy(const NetStruct &d) {
     OutMsg m{};
     m.header = {1, (uint16_t)MsgType::DESTROY,
                 static_cast<uint32_t>(clientId_), 1,
                 (uint64_t)std::chrono::duration_cast<std::chrono::milliseconds>(
                     std::chrono::system_clock::now().time_since_epoch())
                     .count()};
-    m.blob.resize(sizeof(NetDestroy));
-    std::memcpy(m.blob.data(), &d, sizeof(NetDestroy));
+    m.blob.resize(sizeof(NetStruct));
+    std::memcpy(m.blob.data(), &d, sizeof(NetStruct));
     std::scoped_lock lk(outqMutex_);
     outQueue_.push(std::move(m));
 }
@@ -315,12 +315,12 @@ bool NetworkManager::receiveStateUpdate(ServerState &out) {
     out.timestamp = lastStateTsMs_;
     out.entities.clear();
     out.entities.reserve(lastState_.size());
-    for (const StateEntity &se : lastState_) {
+    for (const NetStruct &se : lastState_) {
         EntityData ed{};
         ed.entityid.index = se.id.index;
         ed.entityid.generation = se.id.generation;
-        ed.position = {se.posX, se.posY};
-        ed.velocity = {se.velX, se.velY};
+        ed.position = se.position;
+        ed.velocity = se.velocity;
         ed.isActive = (se.isActive != 0);
         ed.clientId = se.ownerClientId;
         ed.textureid = se.textureId;

@@ -32,7 +32,7 @@ add_executable(server
   src/debug_system.cpp
   src/Config.h
         src/Client_Files/Timeline.h
-  src/structs.h
+        src/data_structs.h
   src/IGame.h
   src/entity_id.h
   src/entity_pool.h
@@ -73,7 +73,7 @@ add_executable(client
   src/debug_system.cpp
   src/Config.h
         src/Client_Files/Timeline.h
-  src/structs.h
+        src/data_structs.h
   src/Engine.h
   src/IGame.h
   src/entity_id.h
@@ -85,7 +85,7 @@ add_executable(client
         src/Client_Files/JobSystem.h
   debug_config.h
         src/Client_Files/window_manager.cpp
-  src/network_protocol.h
+        src/network_structs.h
   src/NetworkedGame.cpp
   src/NetworkedGame.h
 )
@@ -107,7 +107,7 @@ add_executable(main
   src/debug_system.cpp
   src/Config.h
         src/Client_Files/Timeline.h
-  src/structs.h
+        src/data_structs.h
   src/Engine.h
   src/IGame.h
   src/entity_id.h
@@ -140,7 +140,7 @@ add_executable(peer2peer
   src/debug_system.cpp
   src/Config.h
         src/Client_Files/Timeline.h
-  src/structs.h
+        src/data_structs.h
   src/Engine.h
   src/IGame.h
   src/entity_id.h
@@ -152,7 +152,7 @@ add_executable(peer2peer
         src/Client_Files/JobSystem.h
   debug_config.h
         src/Client_Files/window_manager.cpp
-  src/network_protocol.h
+        src/network_structs.h
   src/Server_Files/Server_Object_Manager.cpp
   src/Server_Files/Server_Object_Manager.h
   src/Server_Files/GameServer.cpp

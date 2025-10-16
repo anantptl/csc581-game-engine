@@ -1,5 +1,5 @@
 #pragma once
-#include "structs.h"
+#include "data_structs.h"
 #include <SDL3/SDL.h>
 
 /**

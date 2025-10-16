@@ -3,7 +3,7 @@
 #include "entity_manager.h"
 #include "../debug_system.h"
 #include "../entity.h"
-#include "../structs.h"
+#include "../data_structs.h"
 #include <SDL3_image/SDL_image.h>
 #include <iostream>
 #include <sstream>
