@@ -58,14 +58,13 @@ class PeerGame : public IGame {
     EntityID getCatID() const { return catID; }
 
   private:
-
     // Members in PeerGame
 
     std::thread serverThread_;
-  /** \brief This client's numeric identifier assigned by the server. */
+    /** \brief This client's numeric identifier assigned by the server. */
     int clientId_ = -1;
     /** \brief Timestamp (ms since epoch) of the last applied server state. */
-    u_int64_t lastStateUpdate_ = 0;
+    uint64_t lastStateUpdate_ = 0;
     /** \brief Map from server entity key to local entity id. */
     std::unordered_map<uint64_t, EntityID> sid2lid_;
     /** \brief Map from local entity id to server entity key. */
