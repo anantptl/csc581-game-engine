@@ -1,16 +1,16 @@
 // this file was restructred from a file that had extensive AI assistance
 
 #include "NetworkedGame.h"
-#include "Engine.h"
 #include "Client_Files/JobSystem.h"
+#include "Engine.h"
 #include <chrono>
 #include <iostream>
 #include <random>
 #if defined(__linux__) || defined(__APPLE__)
 #include <unistd.h> // getpid
 #endif
-#include "debug_system.h"
 #include "Client_Files/network_manager.h"
+#include "debug_system.h"
 
 static inline uint64_t pack(const EntityID &id) {
     return (uint64_t)id.index | ((uint64_t)id.generation << 32);
@@ -136,17 +136,7 @@ void NetworkedGame::update(float dtSeconds) {
 
     std::vector<EntityID> activeEntities = entityManager.getActiveEntities();
 
-    // collision and gravity management
-    std::vector<Job> gravityJobs;
-    for (EntityID baseID : activeEntities) {
-        gravityJobs.push_back([&, baseID]() {
-            Entity *baseEntity = entityManager.getEntity(baseID);
-            if (baseEntity && baseEntity->physicsApplied) {
-                Physics::applyGravity(*baseEntity, deltaTime);
-            }
-        });
-    }
-    jobSystem.runJobs(gravityJobs);
+    // gravity is applied once per frame in Engine; do not reapply here
 
     std::vector<Pair> contacts;
     std::mutex contactMutex;

@@ -4,19 +4,19 @@
 // Created by eh396 on 10/6/25.
 //
 #include "PeerGame.h"
-#include "Engine.h"
 #include "Client_Files/JobSystem.h"
+#include "Engine.h"
+#include "server_entry.h"
 #include <chrono>
 #include <iostream>
 #include <random>
-#include "server_entry.h"
 #if defined(__linux__) || defined(__APPLE__)
 #include <unistd.h> // getpid
 #endif
-#include "debug_system.h"
 #include "Client_Files/network_manager.h"
-#include "server_entry.h"
 #include "Server_Files/Server_Object_Manager.h"
+#include "debug_system.h"
+#include "server_entry.h"
 
 static inline uint64_t pack(const EntityID &id) {
     return (uint64_t)id.index | ((uint64_t)id.generation << 32);
@@ -47,15 +47,16 @@ void PeerGame::firstWord() {
     // client_main.cpp (inside PeerGame::firstWord after you set clientId_)
     auto startEmbeddedServer = [this]() {
         // Launch the server in a thread. This returns immediately.
-        serverThread_ = std::thread([]{
-            // Note: no arguments; serverStart is static and blocks in server.run()
+        serverThread_ = std::thread([] {
+            // Note: no arguments; serverStart is static and blocks in
+            // server.run()
             (void)server_entry::serverStart();
         });
     };
 
     // Try to connect with backoff for ~5 seconds total
-    auto tryConnect = [this](const char* host, int pull, int pub) -> bool {
-        constexpr int attempts = 5;                // ~5s with 200ms sleep
+    auto tryConnect = [this](const char *host, int pull, int pub) -> bool {
+        constexpr int attempts = 5; // ~5s with 200ms sleep
         for (int i = 0; i < attempts; ++i) {
             if (networkManager_.initializeClient(host, pull, pub, clientId_)) {
                 return true;
@@ -80,14 +81,13 @@ void PeerGame::firstWord() {
 
                 std::cerr << "Failed to initialize network\n";
                 networkConnected_.store(false, std::memory_order_release);
-                } else {
-                    networkConnected_.store(true, std::memory_order_release);
-                }
             } else {
                 networkConnected_.store(true, std::memory_order_release);
             }
+        } else {
+            networkConnected_.store(true, std::memory_order_release);
+        }
     }
-
 
     // IMPORTANT: start the client thread once
     networkManager_.runClient();
@@ -160,7 +160,6 @@ int PeerGame::init() {
     currentTime = std::chrono::steady_clock::now();
     lastTime = currentTime;
 
-
     lastScaleTime = 0;
     lastConstantScaleTime = 0;
 
@@ -173,17 +172,7 @@ void PeerGame::update(float dtSeconds) {
 
     std::vector<EntityID> activeEntities = entityManager.getActiveEntities();
 
-    // collision and gravity management
-    std::vector<Job> gravityJobs;
-    for (EntityID baseID : activeEntities) {
-        gravityJobs.push_back([&, baseID]() {
-            Entity *baseEntity = entityManager.getEntity(baseID);
-            if (baseEntity && baseEntity->physicsApplied) {
-                Physics::applyGravity(*baseEntity, dtSeconds);
-            }
-        });
-    }
-    jobSystem.runJobs(gravityJobs);
+    // gravity is applied once per frame in Engine; do not reapply here
 
     std::vector<Pair> contacts;
     std::mutex contactMutex;
@@ -349,8 +338,7 @@ void PeerGame::end() {
     netDestroy.id.generation = myServerId_.generation;
     netDestroy.id.index = myServerId_.index;
     networkManager_.queueDestroy(netDestroy);
-    if (serverThread_.joinable())
-    {
+    if (serverThread_.joinable()) {
         networkManager_.queueKillServer();
         serverThread_.join();
     }
