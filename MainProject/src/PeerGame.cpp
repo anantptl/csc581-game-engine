@@ -434,28 +434,3 @@ void PeerGame::applyServerState(const ServerState &state) {
         }
     }
 }
-
-// Entity* PeerGame::createLocalEntity(const EntityData &entityData) const {
-//     EntityID localId = entityManager.createEntity(
-//         entityData.position, entityData.scaling,
-//         entityData.textureid >= 0 ? entityData.textureid : spriteTextureID_,
-//         -1);
-//
-//
-//     Entity *entity = entityManager.getEntity(localId);
-//     if (entity) {
-//         entity->setPhysicsApplied(true);
-//         entity->setGravityApplied(true);
-//         entity->currentFrame = 0;
-//         *(entity->scaling) = entityData.scaling;
-//         entity->position->x = entityData.position.x;
-//         entity->position->y = entityData.position.y;
-//         entity->velocity->direction.x = entityData.velocity.x;
-//         entity->velocity->direction.y = entityData.velocity.y;
-//
-//         std::cout << "Created local entity for server entity ID: "
-//                   << entityData.entityid.index << std::endl;
-//     }
-//
-//     return entity;
-// }

@@ -1,9 +1,11 @@
 // this file was created with minor AI Assistance
 
 #pragma once
+#include <memory>
 #include <vector>
 #include "data_structs.h"
 #include <mutex>
+#include <utility>
 
 /**
  * @class Entity
@@ -32,7 +34,15 @@ class Entity {
      * Frees memory allocated for position, scaling, velocity, and acceleration.
      * Note: Texture memory is managed separately by the EntityManager.
      */
-    ~Entity();
+    ~Entity() = default;
+
+    // Deep copy
+    Entity(const Entity& other);
+    Entity& operator=(const Entity& other);
+
+    // Move
+    Entity(Entity&& other) noexcept;
+    Entity& operator=(Entity&& other) noexcept;
 
     int ownerClientId = -1;
     mutable std::mutex mtx;
@@ -104,23 +114,14 @@ class Entity {
     float staticFriction = 0.6f;  // μ_s
     float dynamicFriction = 0.4f; // μ_k
 
-    /** @brief store's an entity's unrotated height,width. by default, it will
-     * be assumed to be a texture's height and width.
-     */
-    FloatPair size;
 
-    /** @brief Entity's world position coordinates (x, y) */
-    FloatPair *position;
+    std::unique_ptr<FloatPair>    size;
+    std::unique_ptr<FloatPair>    position;
+    std::unique_ptr<FloatPair>    scaling;
+    std::unique_ptr<Velocity>     velocity;
+    std::unique_ptr<Acceleration> acceleration;
+    std::unique_ptr<Acceleration> angledAcceleration;
 
-    /** @brief Entity's scaling factors for width and height */
-    FloatPair *scaling;
-
-    /** @brief Entity's velocity with direction and magnitude */
-    Velocity *velocity;
-
-    /** @brief Entity's acceleration with direction and magnitude */
-    Acceleration *acceleration;
-    Acceleration *angledAcceleration;
 
     /** @brief Flag indicating whether physics simulation is applied to this
      * entity */
@@ -144,4 +145,8 @@ class Entity {
     void setGravityApplied(bool gravity);
 
   private:
+    template<typename T>
+    static std::unique_ptr<T> clone_uptr(const std::unique_ptr<T>& p) {
+        return p ? std::make_unique<T>(*p) : nullptr;
+    }
 };
