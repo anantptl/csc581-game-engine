@@ -225,8 +225,9 @@ class NetworkManager {
 
     // Request destruction of an entity
     void queueDestroy(const NetStruct &destroy);
+    void queueKillServer();
 
-  private:
+private:
     /** @brief ZeroMQ context for network communication */
     zmq::context_t context_;
 

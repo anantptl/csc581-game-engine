@@ -272,11 +272,5 @@ void ServerEntityManager::updateEntities(float deltaTime) {
         entity->hitbox.x = entity->position->x;
         entity->hitbox.y = entity->position->y;
 
-        if (entity->texture && entity->texture->framesInTexture > 1) {
-            if (frameCounter % ANIMATION_DELAY == 0) {
-                entity->currentFrame = (entity->currentFrame + 1) %
-                                       entity->texture->framesInTexture;
-            }
-        }
     }
 }

@@ -308,6 +308,17 @@ void NetworkManager::queueDestroy(const NetStruct &d) {
     outQueue_.push(std::move(m));
 }
 
+void NetworkManager::queueKillServer()
+{
+    NetStruct d = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    OutMsg m{};
+    m.header = {1, (uint16_t)MsgType::KILL, 0, 0, 0};
+    m.blob.resize(sizeof(NetStruct));
+    std::memcpy(m.blob.data(), &d, sizeof(NetStruct));
+    std::scoped_lock lk(outqMutex_);
+    outQueue_.push(std::move(m));
+}
+
 bool NetworkManager::receiveStateUpdate(ServerState &out) {
     std::scoped_lock lk(stateMutex_);
     if (lastState_.empty())

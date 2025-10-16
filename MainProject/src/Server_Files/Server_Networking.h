@@ -37,6 +37,8 @@ class Server_Networking {
 
     Server_Networking &operator=(const Server_Networking &) = delete;
 
+    bool terminateServer = false;
+
     /**
      * @name Server Methods
      * @{

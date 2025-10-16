@@ -140,6 +140,9 @@ void Server_Networking::serverPollIncoming(uint32_t maxMessages) {
         case MsgType::DESTROY:
             handleDestroy(hdr->clientId, payload, hdr->count);
             break;
+        case MsgType::KILL:
+            terminateServer = true;
+            break;
         default:
             break;
         }

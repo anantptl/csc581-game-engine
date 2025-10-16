@@ -16,6 +16,7 @@
 #include "debug_system.h"
 #include "Client_Files/network_manager.h"
 #include "server_entry.h"
+#include "Server_Files/Server_Object_Manager.h"
 
 static inline uint64_t pack(const EntityID &id) {
     return (uint64_t)id.index | ((uint64_t)id.generation << 32);
@@ -348,7 +349,11 @@ void PeerGame::end() {
     netDestroy.id.generation = myServerId_.generation;
     netDestroy.id.index = myServerId_.index;
     networkManager_.queueDestroy(netDestroy);
-    serverThread_.join();
+    if (serverThread_.joinable())
+    {
+        networkManager_.queueKillServer();
+        serverThread_.join();
+    }
 }
 
 void PeerGame::applyServerState(const ServerState &state) {

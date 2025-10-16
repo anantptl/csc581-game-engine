@@ -17,7 +17,9 @@ enum class MsgType : uint16_t {
     /** Request to destroy an entity. */
     DESTROY = 3,
     /** Batch of delta updates (e.g., damage/heal). */
-    DELTA_BATCH = 4
+    DELTA_BATCH = 4,
+    /** Server kill command */
+    KILL = 5
 };
 
 /**

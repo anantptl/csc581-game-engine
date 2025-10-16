@@ -9,9 +9,7 @@
 #include <string>
 #include <vector>
 
-/** @brief Number of frames between animation updates for sprite sheet
- * animations */
-const int ANIMATION_DELAY = 50;
+
 
 /**
  * @class ServerEntityManager
