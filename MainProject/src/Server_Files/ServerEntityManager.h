@@ -4,14 +4,12 @@
 #include "ServerDestructionQueue.h"
 #include "../entity.h"
 #include "../entity_pool.h"
-#include "../structs.h"
+#include "../data_structs.h"
 #include <SDL3/SDL.h>
 #include <string>
 #include <vector>
 
-/** @brief Number of frames between animation updates for sprite sheet
- * animations */
-const int ANIMATION_DELAY = 50;
+
 
 /**
  * @class ServerEntityManager
@@ -83,26 +81,26 @@ class ServerEntityManager {
      * @return EntityID of the newly created entity, or INVALID_ENTITY_ID if
      * creation failed
      */
-    EntityID createEntity(OrderedPair position = {0.0f, 0.0f},
-                          OrderedPair scaling = {1.0f, 1.0f},
+    EntityID createEntity(FloatPair position = {0.0f, 0.0f},
+                          FloatPair scaling = {1.0f, 1.0f},
                           int textureID = -1, int clientId = -1);
 
     EntityID createEntity(ShapeType shapeType = SHAPE_POLYGON,
-                          OrderedPair position = {0.0f, 0.0f},
-                          OrderedPair scaling = {1.0f, 1.0f},
+                          FloatPair position = {0.0f, 0.0f},
+                          FloatPair scaling = {1.0f, 1.0f},
                           int textureID = -1, float mass = 1.0f,
                           float rotation = 0.0f,
                           std::vector<SDL_FPoint> points = {});
 
     EntityID createEntity(ShapeType shapeType = SHAPE_CIRCLE,
-                          OrderedPair position = {0.0f, 0.0f},
-                          OrderedPair scaling = {1.0f, 1.0f},
+                          FloatPair position = {0.0f, 0.0f},
+                          FloatPair scaling = {1.0f, 1.0f},
                           int textureID = -1, float mass = 1.0f,
                           float rotation = 0.0f, float radius = 0.0f);
 
     EntityID createEntity(ShapeType shapeType = SHAPE_ELLIPSE,
-                          OrderedPair position = {0.0f, 0.0f},
-                          OrderedPair scaling = {1.0f, 1.0f},
+                          FloatPair position = {0.0f, 0.0f},
+                          FloatPair scaling = {1.0f, 1.0f},
                           int textureID = -1, float mass = 1.0f,
                           float rotation = 0.0f, float width = 0,
                           float height = 0);
@@ -120,8 +118,8 @@ class ServerEntityManager {
      * @return EntityID of the newly created entity, or INVALID_ENTITY_ID if
      * creation failed
      */
-    EntityID createScaledEntity(OrderedPair basePosition,
-                                OrderedPair baseScaling, int textureID,
+    EntityID createScaledEntity(FloatPair basePosition,
+                                FloatPair baseScaling, int textureID,
                                 int framesInTexture = 1);
 
     /**
@@ -215,6 +213,6 @@ class ServerEntityManager {
     int frameCounter;
 
     /** @brief helper used to set up entity variables */
-    EntityID createEntityHelper(OrderedPair position, OrderedPair scaling,
+    EntityID createEntityHelper(FloatPair position, FloatPair scaling,
                                 int textureID);
 };

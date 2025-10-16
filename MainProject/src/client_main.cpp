@@ -3,7 +3,7 @@
 #include "Engine.h"
 #include "NetworkedGame.h"
 #include "debug_system.h"
-#include "network_manager.h"
+#include "Client_Files/network_manager.h"
 #include <memory>
 #include <unordered_map>
 

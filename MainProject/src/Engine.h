@@ -3,15 +3,15 @@
 #pragma once
 #include "Config.h"
 #include "IGame.h"
-#include "Timeline.h"
-#include "entity_manager.h"
+#include "Client_Files/Timeline.h"
+#include "Client_Files/entity_manager.h"
 #include "input.h"
 #include "physics.h"
-#include "window_manager.h"
+#include "Client_Files/window_manager.h"
 #include <memory>
 
-#include "JobSystem.h"
-#include "network_manager.h"
+#include "Client_Files/JobSystem.h"
+#include "Client_Files/network_manager.h"
 
 /**
  * @class Engine

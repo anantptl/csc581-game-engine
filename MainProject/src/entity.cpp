@@ -6,29 +6,233 @@
 #include <iostream>
 #include <ostream>
 
-#include "structs.h"
+#include "data_structs.h"
 
-Entity::Entity() {
-    texture = nullptr;
-    currentFrame = 0;
-    grounded = false;
 
-    position = new OrderedPair{0.0f, 0.0f};
-    scaling = new OrderedPair{1.0f, 1.0f};
 
-    velocity = new Velocity{{0.0f, 0.0f}, 0.0f};
-    acceleration = new Acceleration{{0.0f, 0.0f}, 0.0f};
-
-    physicsApplied = false;
-
+Entity::Entity()
+    : ownerClientId(-1)
+    , localOnly(false)
+    , isActive(true)
+    , shape()   // or whatever your engine’s default shape is
+    , texture(nullptr)
+    , textureID(-1)
+    , currentFrame(0)
+    , hitbox{0, 0, 0, 0}
+    , radius(0.0f)
+    , width(0.0f)
+    , height(0.0f)
+    , ellipseRadii{0.0f, 0.0f}
+    , mass(1.0f)
+    , inertia(0.0f)
+    , rotation(0.0f)
+    , inverseMass(0.0f)
+    , inverseInertia(0.0f)
+    , angularVelocity(0.0f)
+    , restitution(0.1f)
+    , staticFriction(0.6f)
+    , dynamicFriction(0.4f)
+    , size(std::make_unique<FloatPair>())
+    , position(std::make_unique<FloatPair>())
+    , scaling(std::make_unique<FloatPair>())
+    , velocity(std::make_unique<Velocity>())
+    , acceleration(std::make_unique<Acceleration>())
+    , angledAcceleration(std::make_unique<Acceleration>())
+    , physicsApplied(false)
+    , gravityApplied(false)
+    , grounded(false)
+{
     hitbox = SDL_FRect{position->x, position->y, 0.0f, 0.0f};
+    grounded = false;
+    currentFrame = 0;
+    texture = nullptr;
+    physicsApplied = false;
+    hitbox = SDL_FRect{position->x, position->y, 0.0f, 0.0f};
+    scaling->x = 1.0f;
+    scaling->y = 1.0f;
 }
 
-Entity::~Entity() {
-    delete position;
-    delete scaling;
-    delete velocity;
-    delete acceleration;
+Entity::Entity(const Entity& other)
+{
+    // NOTE: If you need strict thread-safety for copying, lock `other.mtx`
+    // externally before calling this ctor. You can't lock before an init-list.
+
+    // PODs and STL members: default memberwise copy in ctor body is fine/readable
+    ownerClientId   = other.ownerClientId;
+    localOnly       = other.localOnly;
+    isActive        = other.isActive;
+    shape           = other.shape;
+    texture         = other.texture;      // shallow by design
+    textureID       = other.textureID;
+    currentFrame    = other.currentFrame;
+    hitbox          = other.hitbox;
+    vertices        = other.vertices;     // vectors deep-copy themselves
+    verticesStable  = other.verticesStable;
+    radius          = other.radius;
+    width           = other.width;
+    height          = other.height;
+    ellipseRadii    = other.ellipseRadii;
+    mass            = other.mass;
+    inertia         = other.inertia;
+    rotation        = other.rotation;
+    inverseMass     = other.inverseMass;
+    inverseInertia  = other.inverseInertia;
+    angularVelocity = other.angularVelocity;
+    restitution     = other.restitution;
+    staticFriction  = other.staticFriction;
+    dynamicFriction = other.dynamicFriction;
+    physicsApplied  = other.physicsApplied;
+    gravityApplied  = other.gravityApplied;
+    grounded        = other.grounded;
+    hitbox          = other.hitbox;
+
+    // Owned heaps: explicit deep copies via helper
+    size               = clone_uptr(other.size);
+    position           = clone_uptr(other.position);
+    scaling            = clone_uptr(other.scaling);
+    velocity           = clone_uptr(other.velocity);
+    acceleration       = clone_uptr(other.acceleration);
+    angledAcceleration = clone_uptr(other.angledAcceleration);
+
+    // mtx is default-constructed here (fresh mutex per object)
+}
+
+Entity& Entity::operator=(const Entity& other)
+{
+    if (this == &other) return *this;
+
+    // Make deep copies of the unique_ptrs first (strong exception safety)
+    auto new_position           = clone_uptr(other.position);
+    auto new_scaling            = clone_uptr(other.scaling);
+    auto new_velocity           = clone_uptr(other.velocity);
+    auto new_acceleration       = clone_uptr(other.acceleration);
+    auto new_angledAcceleration = clone_uptr(other.angledAcceleration);
+    auto new_size                                = clone_uptr(other.size);
+
+    // Assign trivially-copied and STL-managed members
+    ownerClientId   = other.ownerClientId;
+    localOnly       = other.localOnly;
+    isActive        = other.isActive;
+    shape           = other.shape;
+    texture         = other.texture;      // shallow
+    textureID       = other.textureID;
+    currentFrame    = other.currentFrame;
+    hitbox          = other.hitbox;
+    vertices        = other.vertices;
+    verticesStable  = other.verticesStable;
+    radius          = other.radius;
+    width           = other.width;
+    height          = other.height;
+    ellipseRadii    = other.ellipseRadii;
+    mass            = other.mass;
+    inertia         = other.inertia;
+    rotation        = other.rotation;
+    inverseMass     = other.inverseMass;
+    inverseInertia  = other.inverseInertia;
+    angularVelocity = other.angularVelocity;
+    restitution     = other.restitution;
+    staticFriction  = other.staticFriction;
+    dynamicFriction = other.dynamicFriction;
+    physicsApplied  = other.physicsApplied;
+    gravityApplied  = other.gravityApplied;
+    grounded        = other.grounded;
+
+    // Commit new unique_ptrs (old ones auto-freed on overwrite)
+    size               = std::move(new_size);
+    position           = std::move(new_position);
+    scaling            = std::move(new_scaling);
+    velocity           = std::move(new_velocity);
+    acceleration       = std::move(new_acceleration);
+    angledAcceleration = std::move(new_angledAcceleration);
+
+    // mtx: keep this object's mutex; don't copy/move it
+    return *this;
+}
+
+// -------------------- MOVE --------------------
+Entity::Entity(Entity&& other) noexcept
+{
+    // Trivial/STL members: move or copy as appropriate
+    ownerClientId   = other.ownerClientId;
+    localOnly       = other.localOnly;
+    isActive        = other.isActive;
+    shape           = other.shape;
+    texture         = other.texture;      // shallow
+    textureID       = other.textureID;
+    currentFrame    = other.currentFrame;
+    hitbox          = other.hitbox;
+    vertices        = std::move(other.vertices);
+    verticesStable  = std::move(other.verticesStable);
+    radius          = other.radius;
+    width           = other.width;
+    height          = other.height;
+    ellipseRadii    = other.ellipseRadii;
+    mass            = other.mass;
+    inertia         = other.inertia;
+    rotation        = other.rotation;
+    inverseMass     = other.inverseMass;
+    inverseInertia  = other.inverseInertia;
+    angularVelocity = other.angularVelocity;
+    restitution     = other.restitution;
+    staticFriction  = other.staticFriction;
+    dynamicFriction = other.dynamicFriction;
+    physicsApplied  = other.physicsApplied;
+    gravityApplied  = other.gravityApplied;
+    grounded        = other.grounded;
+
+    // Owned heaps: steal pointers
+    size               = std::move(other.size);
+    position           = std::move(other.position);
+    scaling            = std::move(other.scaling);
+    velocity           = std::move(other.velocity);
+    acceleration       = std::move(other.acceleration);
+    angledAcceleration = std::move(other.angledAcceleration);
+
+    // mtx: this object gets a fresh mutex; 'other' keeps its own
+}
+
+Entity& Entity::operator=(Entity&& other) noexcept
+{
+    if (this == &other) return *this;
+
+    // Trivial/STL members
+    ownerClientId   = other.ownerClientId;
+    localOnly       = other.localOnly;
+    isActive        = other.isActive;
+    shape           = other.shape;
+    texture         = other.texture;      // shallow
+    textureID       = other.textureID;
+    currentFrame    = other.currentFrame;
+    hitbox          = other.hitbox;
+    vertices        = std::move(other.vertices);
+    verticesStable  = std::move(other.verticesStable);
+    radius          = other.radius;
+    width           = other.width;
+    height          = other.height;
+    ellipseRadii    = other.ellipseRadii;
+    mass            = other.mass;
+    inertia         = other.inertia;
+    rotation        = other.rotation;
+    inverseMass     = other.inverseMass;
+    inverseInertia  = other.inverseInertia;
+    angularVelocity = other.angularVelocity;
+    restitution     = other.restitution;
+    staticFriction  = other.staticFriction;
+    dynamicFriction = other.dynamicFriction;
+    physicsApplied  = other.physicsApplied;
+    gravityApplied  = other.gravityApplied;
+    grounded        = other.grounded;
+
+    // Owned heaps
+    size               = std::move(other.size);
+    position           = std::move(other.position);
+    scaling            = std::move(other.scaling);
+    velocity           = std::move(other.velocity);
+    acceleration       = std::move(other.acceleration);
+    angledAcceleration = std::move(other.angledAcceleration);
+
+    // mtx: keep this object's mutex separate
+    return *this;
 }
 
 void Entity::initializeVariables() {

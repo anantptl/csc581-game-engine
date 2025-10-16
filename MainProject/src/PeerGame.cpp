@@ -5,7 +5,7 @@
 //
 #include "PeerGame.h"
 #include "Engine.h"
-#include "JobSystem.h"
+#include "Client_Files/JobSystem.h"
 #include <chrono>
 #include <iostream>
 #include <random>
@@ -14,8 +14,9 @@
 #include <unistd.h> // getpid
 #endif
 #include "debug_system.h"
-#include "network_manager.h"
+#include "Client_Files/network_manager.h"
 #include "server_entry.h"
+#include "Server_Files/Server_Object_Manager.h"
 
 static inline uint64_t pack(const EntityID &id) {
     return (uint64_t)id.index | ((uint64_t)id.generation << 32);
@@ -113,8 +114,8 @@ int PeerGame::init() {
     if (!networkConnected_) {
         // static platforms
         for (int i = 0; i < 5; i++) {
-            OrderedPair platformScaling = {5.0f, 5.0f};
-            OrderedPair platformPosition = {
+            FloatPair platformScaling = {5.0f, 5.0f};
+            FloatPair platformPosition = {
                 i * texture->dstRect.w * platformScaling.x,
                 windowManager.getWindowHeight() / 2 -
                     (texture->dstRect.h * platformScaling.y) + 20.0f};
@@ -284,12 +285,10 @@ void PeerGame::update(float dtSeconds) {
 
     if (!requestedInitialCreate_) {
         requestedInitialCreate_ = true;
-        NetCreate c{};
-        c.clientId = clientId_;
-        c.posX = initialSpawn_.x;
-        c.posY = initialSpawn_.y;
-        c.scaleX = 1.0f;
-        c.scaleY = 1.0f;
+        NetStruct c{};
+        c.ownerClientId = clientId_;
+        c.position = initialSpawn_;
+        c.scaling = {1.0f, 1.0f};
         c.textureId = spriteTextureID_;
         networkManager_.queueCreate(c);
     }
@@ -323,15 +322,13 @@ void PeerGame::update(float dtSeconds) {
         // grab local copy of my object
         Entity *me = entityManager.getEntity(myLocalId_);
         if (me) {
-            NetEntitySnapshot snap{};
-            snap.clientId = clientId_;
+            NetStruct snap{};
+            snap.ownerClientId = clientId_;
             snap.id = myServerId_; // IMPORTANT: server ID, not local ID
-            snap.posX = me->position->x;
-            snap.posY = me->position->y;
-            snap.velX = me->velocity->direction.x;
-            snap.velY = me->velocity->direction.y;
+            snap.position = *(me->position);
+            snap.velocity = me->velocity->direction;
 
-            std::vector<NetEntitySnapshot> batch{snap};
+            std::vector<NetStruct> batch{snap};
             networkManager_.queueMoveBatch(batch);
         }
     }
@@ -348,11 +345,15 @@ void PeerGame::fixedUpdate(float dtSeconds) {}
 void PeerGame::render() {}
 
 void PeerGame::end() {
-    NetDestroy netDestroy;
+    NetStruct netDestroy;
     netDestroy.id.generation = myServerId_.generation;
     netDestroy.id.index = myServerId_.index;
     networkManager_.queueDestroy(netDestroy);
-    serverThread_.join();
+    if (serverThread_.joinable())
+    {
+        networkManager_.queueKillServer();
+        serverThread_.join();
+    }
 }
 
 void PeerGame::applyServerState(const ServerState &state) {
@@ -433,28 +434,3 @@ void PeerGame::applyServerState(const ServerState &state) {
         }
     }
 }
-
-// Entity* PeerGame::createLocalEntity(const EntityData &entityData) const {
-//     EntityID localId = entityManager.createEntity(
-//         entityData.position, entityData.scaling,
-//         entityData.textureid >= 0 ? entityData.textureid : spriteTextureID_,
-//         -1);
-//
-//
-//     Entity *entity = entityManager.getEntity(localId);
-//     if (entity) {
-//         entity->setPhysicsApplied(true);
-//         entity->setGravityApplied(true);
-//         entity->currentFrame = 0;
-//         *(entity->scaling) = entityData.scaling;
-//         entity->position->x = entityData.position.x;
-//         entity->position->y = entityData.position.y;
-//         entity->velocity->direction.x = entityData.velocity.x;
-//         entity->velocity->direction.y = entityData.velocity.y;
-//
-//         std::cout << "Created local entity for server entity ID: "
-//                   << entityData.entityid.index << std::endl;
-//     }
-//
-//     return entity;
-// }

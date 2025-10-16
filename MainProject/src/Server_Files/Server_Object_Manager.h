@@ -5,7 +5,7 @@
 #include "ServerJobSystem.h"
 #include "ServerEntityManager.h"
 #include "Server_Networking.h"
-#include "../structs.h"
+#include "../data_structs.h"
 #include "ServerRenderer.h"
 #include "../debug_system.h"
 

@@ -52,6 +52,8 @@ void GameServer::run() {
     running_ = true;
 
     while (running_) {
+        if (serverNetworkManager.terminateServer)
+            break;
         auto now = clock::now();
         float dt = std::chrono::duration<float>(now - last).count();
         dt = std::min(dt, 0.25f); // clamp
@@ -70,6 +72,7 @@ void GameServer::run() {
             std::this_thread::sleep_for(target - elapsed);
         }
     }
+
 }
 
 

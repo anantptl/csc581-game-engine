@@ -11,7 +11,7 @@
 #include <unordered_set>
 #include <vector>
 
-#include "network_manager.h"
+#include "Client_Files/network_manager.h"
 
 /**
  * \brief Class responsible for running a networked game loop.
@@ -117,7 +117,7 @@ class NetworkedGame : public IGame {
     /** \brief Whether the initial create request was sent to the server. */
     bool requestedInitialCreate_ = false;
     /** \brief Initial spawn position for the player entity. */
-    OrderedPair initialSpawn_ = {300.0f, 100.0f}; // pick a sensible start
+    FloatPair initialSpawn_ = {300.0f, 100.0f}; // pick a sensible start
 
     /** \brief Current network connectivity status. */
     bool networkConnected_ = true;

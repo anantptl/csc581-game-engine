@@ -3,7 +3,7 @@
 #include "ServerEntityManager.h"
 #include "../debug_system.h"
 #include "../entity.h"
-#include "../structs.h"
+#include "../data_structs.h"
 #include <SDL3_image/SDL_image.h>
 #include <iostream>
 #include <sstream>
@@ -44,7 +44,7 @@ void ServerEntityManager::init(int entityCap, int textureCap) {
                  " texture capacity");
 }
 
-EntityID ServerEntityManager::createEntity(OrderedPair position, OrderedPair scaling,
+EntityID ServerEntityManager::createEntity(FloatPair position, FloatPair scaling,
                                      int textureID, int clientId) {
     DEBUG_LOG("ServerEntityManager",
               "Creating entity at position (" + std::to_string(position.x) +
@@ -71,8 +71,8 @@ EntityID ServerEntityManager::createEntity(OrderedPair position, OrderedPair sca
     return id;
 }
 
-EntityID ServerEntityManager::createEntity(ShapeType shapeType, OrderedPair position,
-                                     OrderedPair scaling, int textureID,
+EntityID ServerEntityManager::createEntity(ShapeType shapeType, FloatPair position,
+                                     FloatPair scaling, int textureID,
                                      float mass, float rotation,
                                      std::vector<SDL_FPoint> points) {
     EntityID id = createEntityHelper(position, scaling, textureID);
@@ -83,8 +83,8 @@ EntityID ServerEntityManager::createEntity(ShapeType shapeType, OrderedPair posi
     return id;
 }
 
-EntityID ServerEntityManager::createEntity(ShapeType shapeType, OrderedPair position,
-                                     OrderedPair scaling, int textureID,
+EntityID ServerEntityManager::createEntity(ShapeType shapeType, FloatPair position,
+                                     FloatPair scaling, int textureID,
                                      float mass, float rotation, float radius) {
     EntityID id = createEntityHelper(position, scaling, textureID);
     Entity *entity = entityPool_.getEntity(id);
@@ -94,8 +94,8 @@ EntityID ServerEntityManager::createEntity(ShapeType shapeType, OrderedPair posi
     return id;
 }
 
-EntityID ServerEntityManager::createEntity(ShapeType shapeType, OrderedPair position,
-                                     OrderedPair scaling, int textureID,
+EntityID ServerEntityManager::createEntity(ShapeType shapeType, FloatPair position,
+                                     FloatPair scaling, int textureID,
                                      float mass, float rotation, float width,
                                      float height) {
     EntityID id = createEntityHelper(position, scaling, textureID);
@@ -105,8 +105,8 @@ EntityID ServerEntityManager::createEntity(ShapeType shapeType, OrderedPair posi
               << ", generation: " << id.generation << ")" << std::endl;
     return id;
 }
-EntityID ServerEntityManager::createEntityHelper(OrderedPair position,
-                                           OrderedPair scaling, int textureID) {
+EntityID ServerEntityManager::createEntityHelper(FloatPair position,
+                                           FloatPair scaling, int textureID) {
     EntityID id = entityPool_.createEntity();
     if (!id.isValid()) {
         std::cerr << "ServerEntityManager: Failed to create entity in pool"
@@ -138,8 +138,8 @@ EntityID ServerEntityManager::createEntityHelper(OrderedPair position,
     return id;
 }
 
-EntityID ServerEntityManager::createScaledEntity(OrderedPair basePosition,
-                                           OrderedPair baseScaling,
+EntityID ServerEntityManager::createScaledEntity(FloatPair basePosition,
+                                           FloatPair baseScaling,
                                            int textureID, int framesInTexture) {
     return createEntity(basePosition, baseScaling, textureID, framesInTexture);
 }
@@ -272,11 +272,5 @@ void ServerEntityManager::updateEntities(float deltaTime) {
         entity->hitbox.x = entity->position->x;
         entity->hitbox.y = entity->position->y;
 
-        if (entity->texture && entity->texture->framesInTexture > 1) {
-            if (frameCounter % ANIMATION_DELAY == 0) {
-                entity->currentFrame = (entity->currentFrame + 1) %
-                                       entity->texture->framesInTexture;
-            }
-        }
     }
 }

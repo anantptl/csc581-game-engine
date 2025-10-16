@@ -2,7 +2,7 @@
 
 #pragma once
 #include "../entity_id.h"
-#include "../structs.h"
+#include "../data_structs.h"
 #include <atomic>
 #include <map>
 #include <mutex>
@@ -12,7 +12,7 @@
 #include <vector>
 #include <zmq.hpp>
 
-#include "../network_protocol.h"
+#include "../network_structs.h"
 
 
 
@@ -36,6 +36,8 @@ class Server_Networking {
     Server_Networking(const Server_Networking &) = delete;
 
     Server_Networking &operator=(const Server_Networking &) = delete;
+
+    bool terminateServer = false;
 
     /**
      * @name Server Methods
@@ -138,7 +140,7 @@ class Server_Networking {
      * @param textureID Texture ID for the entity
      * @param framesInTexture Number of frames in the texture
      */
-    void createEntityOnServer(OrderedPair position, OrderedPair scaling,
+    void createEntityOnServer(FloatPair position, FloatPair scaling,
                               int textureID, int framesInTexture);
 
     /**
@@ -204,12 +206,12 @@ class Server_Networking {
     /** @brief Timestamp of the latest received server state in milliseconds */
     uint64_t lastStateTsMs_ = 0;
     /** @brief Latest full state snapshot from server (raw broadcast payload) */
-    std::vector<StateEntity>
+    std::vector<NetStruct>
         lastState_; // raw broadcast payload (server->clients)
 
     // Scratch buffer used by server when building broadcast
     /** @brief Scratch buffer used to assemble broadcast payloads (server) */
-    std::vector<StateEntity> scratchState_;
+    std::vector<NetStruct> scratchState_;
 
 
     /**

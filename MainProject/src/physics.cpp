@@ -9,19 +9,19 @@
 static inline SDL_FPoint add(SDL_FPoint a, SDL_FPoint b) {
     return {a.x + b.x, a.y + b.y};
 }
-static inline OrderedPair addOrdered(OrderedPair a, OrderedPair b) {
+static inline FloatPair addOrdered(FloatPair a, FloatPair b) {
     return {a.x + b.x, a.y + b.y};
 }
 static inline SDL_FPoint sub(SDL_FPoint a, SDL_FPoint b) {
     return {a.x - b.x, a.y - b.y};
 }
-static inline OrderedPair subOrdered(OrderedPair a, OrderedPair b) {
+static inline FloatPair subOrdered(FloatPair a, FloatPair b) {
     return {a.x - b.x, a.y - b.y};
 }
 static inline SDL_FPoint mul(SDL_FPoint a, float s) {
     return {a.x * s, a.y * s};
 }
-static inline OrderedPair mulOrdered(SDL_FPoint a, float b) {
+static inline FloatPair mulOrdered(SDL_FPoint a, float b) {
     return {a.x * b, a.y * b};
 }
 static inline float dot(SDL_FPoint a, SDL_FPoint b) {
@@ -136,8 +136,8 @@ CollisionInfo Physics::checkCollision(const Entity &a, const Entity &b) {
     return info;
 }
 
-std::vector<SDL_FPoint> Physics::approximateEllipse(OrderedPair center,
-                                                    OrderedPair radii,
+std::vector<SDL_FPoint> Physics::approximateEllipse(FloatPair center,
+                                                    FloatPair radii,
                                                     float rotation,
                                                     int segments) {
     std::vector<SDL_FPoint> points;
@@ -301,11 +301,11 @@ CollisionInfo Physics::satPolygonPolygon(const std::vector<SDL_FPoint> &A,
     for (int i = 0; i < 2; ++i) {
         float sep = dot(n, incFace[i]) - faceC;
         if (sep <= 0.0f && M.contactCount < 2) {
-            M.contacts[M.contactCount++].position = incFace[i];
+            M.contacts[M.contactCount++] = incFace[i];
         }
     }
     if (M.contactCount == 0) {
-        M.contacts[0].position = {(refV1.x + refV2.x) * 0.5f,
+        M.contacts[0] = {(refV1.x + refV2.x) * 0.5f,
                                   (refV1.y + refV2.y) * 0.5f};
         M.contactCount = 1;
     }
@@ -320,7 +320,7 @@ static SDL_FPoint closestOnSeg(SDL_FPoint A, SDL_FPoint B, SDL_FPoint P) {
 }
 
 CollisionInfo Physics::satPolygonCircle(const std::vector<SDL_FPoint> &poly,
-                                        OrderedPair center, float radius) {
+                                        FloatPair center, float radius) {
     CollisionInfo M{false, {0, 0}, 0.0f, 0};
     SDL_FPoint C{center.x, center.y};
     float minOverlap = std::numeric_limits<float>::infinity();
@@ -375,13 +375,13 @@ CollisionInfo Physics::satPolygonCircle(const std::vector<SDL_FPoint> &poly,
     if (len(n) < 1e-6f)
         n = norm(bestAxis);
     M.normal = n;
-    M.contacts[0].position = cp;
+    M.contacts[0] = cp;
     M.contactCount = 1;
     return M;
 }
 
-CollisionInfo Physics::satCircleCircle(OrderedPair posA, float rA,
-                                       OrderedPair posB, float rB) {
+CollisionInfo Physics::satCircleCircle(FloatPair posA, float rA,
+                                       FloatPair posB, float rB) {
     CollisionInfo M{false, {0, 0}, 0.0f, 0};
     SDL_FPoint A{posA.x, posA.y}, B{posB.x, posB.y};
     SDL_FPoint AB = sub(B, A);
@@ -394,7 +394,7 @@ CollisionInfo Physics::satCircleCircle(OrderedPair posA, float rA,
     M.colliding = true;
     M.normal = n;
     M.penetration = rSum - d;
-    M.contacts[0].position = add(A, mul(n, rA));
+    M.contacts[0] = add(A, mul(n, rA));
     M.contactCount = 1;
     return M;
 }
@@ -419,7 +419,7 @@ void Physics::resolveCollision(Entity &entityA, Entity &entityB,
 
     for (int contactIndex = 0; contactIndex < collision.contactCount;
          ++contactIndex) {
-        SDL_FPoint contactPoint = collision.contacts[contactIndex].position;
+        SDL_FPoint contactPoint = collision.contacts[contactIndex];
 
         SDL_FPoint relPosA =
             sub(contactPoint, {entityA.position->x, entityA.position->y});
