@@ -1,9 +1,9 @@
 // this file was created with minor AI Assistance
 
 #include "entity_manager.h"
+#include "../data_structs.h"
 #include "../debug_system.h"
 #include "../entity.h"
-#include "../data_structs.h"
 #include <SDL3_image/SDL_image.h>
 #include <iostream>
 #include <sstream>
@@ -143,8 +143,8 @@ EntityID EntityManager::createEntityHelper(FloatPair position,
 }
 
 EntityID EntityManager::createScaledEntity(FloatPair basePosition,
-                                           FloatPair baseScaling,
-                                           int textureID, int framesInTexture) {
+                                           FloatPair baseScaling, int textureID,
+                                           int framesInTexture) {
     return createEntity(basePosition, baseScaling, textureID, framesInTexture);
 }
 
@@ -280,6 +280,8 @@ void EntityManager::updateEntities(float deltaTime) {
                 entity->acceleration->direction.x * deltaTime;
             entity->velocity->direction.y +=
                 entity->acceleration->direction.y * deltaTime;
+            // Clear per-frame acceleration to avoid unbounded accumulation
+            entity->acceleration->direction = {0.0f, 0.0f};
             entity->position->x += entity->velocity->direction.x * deltaTime;
             entity->position->y += entity->velocity->direction.y * deltaTime;
         } else if (entity->velocity) {
