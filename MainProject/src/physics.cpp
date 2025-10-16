@@ -56,22 +56,22 @@ void Physics::applyGravity(Entity &e, float dt) {
     }
 }
 
-void Physics::integrateForces(Entity &e, float dt) {
-    if (!e.physicsApplied || e.inverseMass <= 0.0f) {
-        e.acceleration->direction = {0.0f, 0.0f};
-        return;
-    }
+// void Physics::integrateForces(Entity &e, float dt) {
+//     if (!e.physicsApplied || e.inverseMass <= 0.0f) {
+//         e.acceleration->direction = {0.0f, 0.0f};
+//         return;
+//     }
 
-    e.velocity->direction.x += e.acceleration->direction.x * dt;
-    e.velocity->direction.y += e.acceleration->direction.y * dt;
+//     e.velocity->direction.x += e.acceleration->direction.x * dt;
+//     e.velocity->direction.y += e.acceleration->direction.y * dt;
 
-    e.position->x += e.velocity->direction.x * dt;
-    e.position->y += e.velocity->direction.y * dt;
+//     e.position->x += e.velocity->direction.x * dt;
+//     e.position->y += e.velocity->direction.y * dt;
 
-    e.rotation += e.angularVelocity * dt;
+//     e.rotation += e.angularVelocity * dt;
 
-    e.acceleration->direction = {0.0f, 0.0f};
-}
+//     e.acceleration->direction = {0.0f, 0.0f};
+// }
 
 void Physics::updateWorldVertices(Entity &e) {
     if (e.shape != SHAPE_POLYGON || e.verticesStable.empty())
@@ -306,7 +306,7 @@ CollisionInfo Physics::satPolygonPolygon(const std::vector<SDL_FPoint> &A,
     }
     if (M.contactCount == 0) {
         M.contacts[0] = {(refV1.x + refV2.x) * 0.5f,
-                                  (refV1.y + refV2.y) * 0.5f};
+                         (refV1.y + refV2.y) * 0.5f};
         M.contactCount = 1;
     }
     return M;
@@ -380,8 +380,8 @@ CollisionInfo Physics::satPolygonCircle(const std::vector<SDL_FPoint> &poly,
     return M;
 }
 
-CollisionInfo Physics::satCircleCircle(FloatPair posA, float rA,
-                                       FloatPair posB, float rB) {
+CollisionInfo Physics::satCircleCircle(FloatPair posA, float rA, FloatPair posB,
+                                       float rB) {
     CollisionInfo M{false, {0, 0}, 0.0f, 0};
     SDL_FPoint A{posA.x, posA.y}, B{posB.x, posB.y};
     SDL_FPoint AB = sub(B, A);
