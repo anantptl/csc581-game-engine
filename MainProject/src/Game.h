@@ -46,6 +46,11 @@ class TheGame : public IGame {
     void render() override;
 
     /**
+     * Clean up resources and end the game.
+     */
+    void end() override;
+
+    /**
      * Get the entity ID for the player character ("cat").
      * Useful for networking/replication logic.
      * @return EntityID Stable identifier of the cat entity.

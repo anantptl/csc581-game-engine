@@ -163,7 +163,8 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
 
         entityManager.renderDebug(windowManager.getRenderer());
 
-        //Entity temp = entityManager.getEntity(entityManager.getActiveEntities()[0]);
+        // Entity temp =
+        // entityManager.getEntity(entityManager.getActiveEntities()[0]);
 
         SDL_RenderPresent(windowManager.getRenderer());
 

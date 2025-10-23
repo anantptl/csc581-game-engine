@@ -52,6 +52,17 @@ add_executable(server
   src/Server_Files/ServerJobSystem.h
   src/Server_Files/ServerDestructionQueue.cpp
   src/Server_Files/ServerDestructionQueue.h
+        src/Client_Files/entity_manager.cpp
+        src/Client_Files/destruction_queue.cpp
+  src/ComponentTypes.hpp
+  src/ComponentManager.hpp
+  src/ComponentManager.cpp
+  src/ComponentSystems.hpp
+  src/ComponentSystems.cpp
+  src/ComponentEntity.hpp
+  src/ComponentEntity.cpp
+  src/EntityComponentBridge.hpp
+  src/EntityComponentBridge.cpp
         src/server_main.cpp
 )
 
@@ -88,6 +99,15 @@ add_executable(client
         src/network_structs.h
   src/NetworkedGame.cpp
   src/NetworkedGame.h
+  src/ComponentTypes.hpp
+  src/ComponentManager.hpp
+  src/ComponentManager.cpp
+  src/ComponentSystems.hpp
+  src/ComponentSystems.cpp
+  src/ComponentEntity.hpp
+  src/ComponentEntity.cpp
+  src/EntityComponentBridge.hpp
+  src/EntityComponentBridge.cpp
 )
 
 # Single player executable (with SDL, no networking)
@@ -117,6 +137,15 @@ add_executable(main
         src/Client_Files/JobSystem.cpp
         src/Client_Files/JobSystem.h
   debug_config.h
+  src/ComponentTypes.hpp
+  src/ComponentManager.hpp
+  src/ComponentManager.cpp
+  src/ComponentSystems.hpp
+  src/ComponentSystems.cpp
+  src/ComponentEntity.hpp
+  src/ComponentEntity.cpp
+  src/EntityComponentBridge.hpp
+  src/EntityComponentBridge.cpp
 )
 
 add_executable(peer2peer
@@ -167,6 +196,15 @@ add_executable(peer2peer
   src/Server_Files/ServerJobSystem.h
   src/Server_Files/ServerDestructionQueue.cpp
   src/Server_Files/ServerDestructionQueue.h
+  src/ComponentTypes.hpp
+  src/ComponentManager.hpp
+  src/ComponentManager.cpp
+  src/ComponentSystems.hpp
+  src/ComponentSystems.cpp
+  src/ComponentEntity.hpp
+  src/ComponentEntity.cpp
+  src/EntityComponentBridge.hpp
+  src/EntityComponentBridge.cpp
         src/server_entry.h
 )
 
@@ -219,6 +257,7 @@ target_compile_definitions(peer2peer PRIVATE
         $<$<CONFIG:Debug>:DEBUG=1>
         $<$<CONFIG:Release>:NDEBUG=1>
 )
+
 
 
 # ThreadSanitizer / AddressSanitizer setup

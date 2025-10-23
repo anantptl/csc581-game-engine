@@ -1,6 +1,8 @@
 // this file was restructred from a file that had extensive AI assistance
 
 #include "GameServer.h"
+#include "../ComponentSystems.hpp"
+#include "../EntityComponentBridge.hpp"
 
 GameServer::GameServer() : running_(false) {}
 
@@ -11,6 +13,9 @@ GameServer::~GameServer() {
 }
 
 bool GameServer::initialize() {
+    // Initialize the component system
+    ComponentSystemManager::initialize();
+    std::cout << "Component system initialized for game server" << std::endl;
 
     int pullPort = 5555;
     int pubPort = 5556;
@@ -38,8 +43,7 @@ bool GameServer::initialize() {
 
     Server_Object_Manager::createStaticPlatforms(0);
 
-    movingPlatform_ =
-        Server_Object_Manager::createMovingPlatform(0);
+    movingPlatform_ = Server_Object_Manager::createMovingPlatform(0);
 
     running_ = true;
     std::cout << "Game server initialized successfully" << std::endl;
@@ -59,6 +63,10 @@ void GameServer::run() {
         dt = std::min(dt, 0.25f); // clamp
 
         serverNetworkManager.serverPollIncoming(/*maxMessages=*/1024);
+
+        // Update component systems
+        ComponentSystemManager::update(dt);
+
         updateGame(dt);
         serverEntityManager.processDestructions();
         serverNetworkManager.broadcastStateUpdate();
@@ -67,16 +75,19 @@ void GameServer::run() {
 
         // Aim for ~60 Hz
         auto target = std::chrono::milliseconds(16);
-        auto elapsed = clock::now() - last;  // time spent this frame
+        auto elapsed = clock::now() - last; // time spent this frame
         if (elapsed < target) {
             std::this_thread::sleep_for(target - elapsed);
         }
     }
-
 }
 
-
-void GameServer::stop() { running_ = false; }
+void GameServer::stop() {
+    running_ = false;
+    // Shutdown component system
+    ComponentSystemManager::shutdown();
+    std::cout << "Component system shutdown for game server" << std::endl;
+}
 
 void GameServer::updateGame(float dt) {
 
@@ -127,7 +138,8 @@ void GameServer::updateGame(float dt) {
     //         CollisionInfo collisionInfo =
     //             Physics::checkCollision(*baseEntity, *checkingEntity);
     //         if (collisionInfo.colliding) {
-    //             contacts.push_back({baseEntity, checkingEntity, collisionInfo});
+    //             contacts.push_back({baseEntity, checkingEntity,
+    //             collisionInfo});
     //         }
     //     }
     // }
