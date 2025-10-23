@@ -1,8 +1,8 @@
 // this file was created with minor AI Assistance
 
 #include "Game.h"
-#include "Engine.h"
 #include "Client_Files/JobSystem.h"
+#include "Engine.h"
 #include <chrono>
 #include <ctime>
 #include <iostream>
@@ -95,16 +95,7 @@ void TheGame::update(float dtSeconds) {
     Entity *baseEntity;
     Entity *checkingEntity;
 
-    std::vector<Job> gravityJobs;
-    for (EntityID baseID : activeEntities) {
-        gravityJobs.push_back([&, baseID]() {
-            Entity *baseEntity = entityManager.getEntity(baseID);
-            if (baseEntity && baseEntity->physicsApplied) {
-                Physics::applyGravity(*baseEntity, deltaTime);
-            }
-        });
-    }
-    jobSystem.runJobs(gravityJobs);
+    // gravity is applied once per frame in Engine; do not reapply here
 
     std::vector<Pair> contacts;
     std::mutex contactMutex;
