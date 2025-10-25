@@ -134,6 +134,9 @@ class NetworkManager {
      */
     void broadcastStateUpdate();
 
+    float timeSinceLastUpdate = 0.0f;
+    bool serverAlive = true ;
+
     /**
      * @brief Receives movement data from a client
      * @param movement Reference to ClientMovement to populate with received

@@ -156,32 +156,32 @@ add_executable(peer2peer
   src/server_entry.h
   src/physics.cpp
   src/entity.cpp
-        src/Client_Files/entity_manager.cpp
+  src/Client_Files/entity_manager.cpp
   src/entity_pool.cpp
-        src/Client_Files/destruction_queue.cpp
+  src/Client_Files/destruction_queue.cpp
   src/input.cpp
-        src/Client_Files/window_manager.cpp
+  src/Client_Files/window_manager.cpp
   src/Engine.cpp
   src/Game.cpp
-        src/Client_Files/network_manager.cpp
+  src/Client_Files/network_manager.cpp
   src/Config.cpp
-        src/Client_Files/Timeline.cpp
+  src/Client_Files/Timeline.cpp
   src/debug_system.cpp
   src/Config.h
-        src/Client_Files/Timeline.h
-        src/data_structs.h
+  src/Client_Files/Timeline.h
+  src/data_structs.h
   src/Engine.h
   src/IGame.h
   src/entity_id.h
   src/entity_pool.h
-        src/Client_Files/destruction_queue.h
-        src/Client_Files/network_manager.h
+  src/Client_Files/destruction_queue.h
+  src/Client_Files/network_manager.h
   src/debug_system.h
-        src/Client_Files/JobSystem.cpp
-        src/Client_Files/JobSystem.h
+  src/Client_Files/JobSystem.cpp
+  src/Client_Files/JobSystem.h
   debug_config.h
-        src/Client_Files/window_manager.cpp
-        src/network_structs.h
+  src/Client_Files/window_manager.cpp
+  src/network_structs.h
   src/Server_Files/Server_Object_Manager.cpp
   src/Server_Files/Server_Object_Manager.h
   src/Server_Files/GameServer.cpp
@@ -205,7 +205,9 @@ add_executable(peer2peer
   src/ComponentEntity.cpp
   src/EntityComponentBridge.hpp
   src/EntityComponentBridge.cpp
-        src/server_entry.h
+  src/server_entry.h
+        src/PeerGameFiles/LocalMapManager.cpp
+        src/PeerGameFiles/LocalMapManager.h
 )
 
 # Link libraries for server (SDL needed for physics/entity code, but no rendering)
@@ -264,7 +266,7 @@ target_compile_definitions(peer2peer PRIVATE
 # On editors w/ not enough heap --> this causes rendering issues
 option(ENABLE_SANITIZERS "Enable ThreadSanitizer for race detection" OFF)
 
-if(ENABLE_SANITIZERS AND CMAKE_BUILD_TYPE STREQUAL "Debug")
+if(ENABLE_SANITIZERS AND CMAKE_BUILD_TYPE STREQUAL "Debug" AND NOT WIN32)
   message(STATUS "Building with ThreadSanitizer enabled")
 
   set(SANITIZER_FLAGS
