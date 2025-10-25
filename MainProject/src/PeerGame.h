@@ -40,6 +40,8 @@ class PeerGame : public IGame {
     /** \brief Shutdown and release resources. */
     void end() override;
 
+    void destroyOtherClientState();
+
     /**
      * \brief Apply authoritative state received from the server.
      * \param state Latest server state snapshot.

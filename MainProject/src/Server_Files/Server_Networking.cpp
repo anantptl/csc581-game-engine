@@ -208,7 +208,7 @@ void Server_Networking::handleCreate(int clientId, const uint8_t *payload,
             *entity->scaling,
             true,
             clientId,
-            entity->textureID // ADD THIS
+            entity->textureID
         };
         addEntity(data);
     }
@@ -222,7 +222,6 @@ void Server_Networking::handleDestroy(int clientId, const uint8_t *payload,
         if (!e)
             continue;
 
-        // NEW: enforce ownership
         if (e->ownerClientId != static_cast<int>(clientId)) {
             continue; // reject destroy request
         }

@@ -361,6 +361,8 @@ void PeerGame::update(float dtSeconds) {
     ServerState serverState;
     if (networkManager_.receiveStateUpdate(serverState)) {
         applyServerState(serverState);
+    } else {
+        destroyOtherClientState();
     }
     entityManager.processDestructions();
 }
@@ -382,6 +384,16 @@ void PeerGame::end() {
     // Shutdown component system
     ComponentSystemManager::shutdown();
     std::cout << "Component system shutdown for peer-to-peer game" << std::endl;
+}
+
+void PeerGame::destroyOtherClientState() {
+    std::vector<EntityID> entities = entityManager.getActiveEntities();
+    for (EntityID entityID : entities) {
+        Entity *entity = entityManager.getEntity(entityID);
+        if (entity && entity->ownerClientId != clientId_ && entity->ownerClientId > 0) {
+            entityManager.destroyEntity(entityID);
+        }
+    }
 }
 
 void PeerGame::applyServerState(const ServerState &state) {
