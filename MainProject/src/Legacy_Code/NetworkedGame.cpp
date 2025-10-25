@@ -1,18 +1,18 @@
 // this file was restructred from a file that had extensive AI assistance
 
-#include "NetworkedGame.h"
-#include "Client_Files/JobSystem.h"
-#include "Engine.h"
+#include "../NetworkedGame.h"
+#include "../Client_Files/JobSystem.h"
+#include "../Engine.h"
 #include <chrono>
 #include <iostream>
 #include <random>
 #if defined(__linux__) || defined(__APPLE__)
 #include <unistd.h> // getpid
 #endif
-#include "Client_Files/network_manager.h"
-#include "ComponentSystems.hpp"
-#include "EntityComponentBridge.hpp"
-#include "debug_system.h"
+#include "../Client_Files/network_manager.h"
+#include "../ComponentSystems.hpp"
+#include "../EntityComponentBridge.hpp"
+#include "../debug_system.h"
 
 static inline uint64_t pack(const EntityID &id) {
     return (uint64_t)id.index | ((uint64_t)id.generation << 32);

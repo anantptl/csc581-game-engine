@@ -1,8 +1,6 @@
 // this file was restructred from a file that had extensive AI assistance
 
 #include "GameServer.h"
-#include "../ComponentSystems.hpp"
-#include "../EntityComponentBridge.hpp"
 
 GameServer::GameServer() : running_(false) {}
 
@@ -13,9 +11,7 @@ GameServer::~GameServer() {
 }
 
 bool GameServer::initialize() {
-    // Initialize the component system
-    ComponentSystemManager::initialize();
-    std::cout << "Component system initialized for game server" << std::endl;
+
 
     int pullPort = 5555;
     int pubPort = 5556;
@@ -64,9 +60,6 @@ void GameServer::run() {
 
         serverNetworkManager.serverPollIncoming(/*maxMessages=*/1024);
 
-        // Update component systems
-        ComponentSystemManager::update(dt);
-
         updateGame(dt);
         serverEntityManager.processDestructions();
         serverNetworkManager.broadcastStateUpdate();
@@ -84,9 +77,6 @@ void GameServer::run() {
 
 void GameServer::stop() {
     running_ = false;
-    // Shutdown component system
-    ComponentSystemManager::shutdown();
-    std::cout << "Component system shutdown for game server" << std::endl;
 }
 
 void GameServer::updateGame(float dt) {

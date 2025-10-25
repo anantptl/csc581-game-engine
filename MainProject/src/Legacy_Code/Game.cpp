@@ -1,10 +1,10 @@
 // this file was created with minor AI Assistance
 
 #include "Game.h"
-#include "Client_Files/JobSystem.h"
-#include "ComponentSystems.hpp"
-#include "Engine.h"
-#include "EntityComponentBridge.hpp"
+#include "../Client_Files/JobSystem.h"
+#include "../ComponentSystems.hpp"
+#include "../Engine.h"
+#include "../EntityComponentBridge.hpp"
 #include <chrono>
 #include <ctime>
 #include <iostream>

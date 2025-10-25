@@ -14,8 +14,6 @@
 #include <unistd.h> // getpid
 #endif
 #include "Client_Files/network_manager.h"
-#include "ComponentSystems.hpp"
-#include "EntityComponentBridge.hpp"
 #include "Server_Files/Server_Object_Manager.h"
 #include "debug_system.h"
 #include "server_entry.h"
@@ -98,11 +96,6 @@ void PeerGame::firstWord() {
 }
 
 int PeerGame::init() {
-    // Initialize the component system
-    ComponentSystemManager::initialize();
-    std::cout << "Component system initialized for peer-to-peer game"
-              << std::endl;
-
     brickTextureID_ = entityManager.loadTexture(windowManager.getRenderer(),
                                                 "../media/brick.png", 1);
     spriteTextureID_ =
@@ -135,15 +128,6 @@ int PeerGame::init() {
                 platform->setPhysicsApplied(false);
                 platforms.push_back(platform);
                 platform->localOnly = true;
-
-                // Convert to component system
-                EntityComponentBridge::convertEntityToComponents(platformID,
-                                                                 *platform);
-                EntityComponentBridge::addRenderComponent(
-                    platformID, brickTextureID_, true);
-                EntityComponentBridge::addTransformComponent(
-                    platformID, {platformPosition.x, platformPosition.y},
-                    platformScaling);
             }
         }
 
@@ -157,14 +141,6 @@ int PeerGame::init() {
                 100.0f; // Move right at 100 px/s
             movingPlatform->localOnly = true;
             platforms.push_back(movingPlatform);
-
-            // Convert to component system
-            EntityComponentBridge::convertEntityToComponents(movingPlatformID,
-                                                             *movingPlatform);
-            EntityComponentBridge::addRenderComponent(movingPlatformID,
-                                                      brickTextureID_, true);
-            EntityComponentBridge::addTransformComponent(
-                movingPlatformID, {600.0f, 300.0f}, {3.0f, 3.0f});
         }
     }
 
@@ -179,15 +155,6 @@ int PeerGame::init() {
         catEntity->gravityApplied = true;
         catEntity->velocity->direction = {0.0f, 0.0f};
         spawnedEntities.push_back(catID);
-
-        // Convert to component system
-        EntityComponentBridge::convertEntityToComponents(catID, *catEntity);
-        EntityComponentBridge::addPhysicsComponent(catID, 1.0f, true);
-        EntityComponentBridge::addRenderComponent(catID, spriteTextureID_,
-                                                  true);
-        EntityComponentBridge::addNetworkComponent(catID, clientId_, false);
-        EntityComponentBridge::addTransformComponent(catID, {50.0f, 50.0f},
-                                                     {1.0f, 1.0f});
     }
 
     currentTime = std::chrono::steady_clock::now();
@@ -202,9 +169,6 @@ int PeerGame::init() {
 void PeerGame::update(float dtSeconds) {
 
     inputHandler inputManager;
-
-    // Update component systems
-    ComponentSystemManager::update(dtSeconds);
 
     std::vector<EntityID> activeEntities = entityManager.getActiveEntities();
 
@@ -320,27 +284,6 @@ void PeerGame::update(float dtSeconds) {
 
     lastTime = currentTime;
 
-    // COMMENTED OUT SPAWN MECHANICS DUE TO THIS NOT PARTICULARLY BEING
-    // HELPFUL/BUGGED WHEN WORKING
-
-    // if (inputManager.keyPressed(SPAWN) && myEntityId_.isValid()) {
-    //     Entity *myEntity = entityManager.getEntity(myEntityId_);
-    //     if (myEntity) {
-    //         OrderedPair spawnPos = {myEntity->position->x,
-    //                                 myEntity->position->y - 100.0f};
-    //         NetCreate create{};
-    //         create.clientId = clientId_;
-    //         create.posX     = spawnPos.x;
-    //         create.posY     = spawnPos.y;
-    //         create.scaleX   = 1.0f;
-    //         create.scaleY   = 1.0f;
-    //         create.textureId = spriteTextureID_;
-    //
-    //         networkManager_.queueCreate(create);
-    //
-    //     }
-    // }
-
     // VERIFY THIS IS CONNECTED TO SERVER
     if (clientId_ != -1 && myLocalId_.isValid() && myServerId_.isValid()) {
 
@@ -380,10 +323,6 @@ void PeerGame::end() {
         networkManager_.queueKillServer();
         serverThread_.join();
     }
-
-    // Shutdown component system
-    ComponentSystemManager::shutdown();
-    std::cout << "Component system shutdown for peer-to-peer game" << std::endl;
 }
 
 void PeerGame::destroyOtherClientState() {
@@ -439,20 +378,6 @@ void PeerGame::applyServerState(const ServerState &state) {
                 entity = entityManager.getEntity(localId);
                 sid2lid_[skey] = localId;
                 lid2sid_[pack(localId)] = ed.entityid;
-
-                // Convert to component system
-                if (entity) {
-                    EntityComponentBridge::convertEntityToComponents(localId,
-                                                                     *entity);
-                    EntityComponentBridge::addRenderComponent(
-                        localId,
-                        ed.textureid >= 0 ? ed.textureid : spriteTextureID_,
-                        true);
-                    EntityComponentBridge::addNetworkComponent(
-                        localId, ed.clientId, false);
-                    EntityComponentBridge::addTransformComponent(
-                        localId, ed.position, ed.scaling);
-                }
             }
         }
 
