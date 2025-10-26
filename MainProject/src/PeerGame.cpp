@@ -17,6 +17,11 @@
 #include "Server_Files/Server_Object_Manager.h"
 #include "debug_system.h"
 #include "server_entry.h"
+#include "camera_manager.h"
+
+static CameraManager* g_CameraManager = nullptr;
+float startX = 1500.0f;
+float startY = 750.0f;
 
 static inline uint64_t pack(const EntityID &id) {
     return (uint64_t)id.index | ((uint64_t)id.generation << 32);
@@ -163,6 +168,8 @@ int PeerGame::init() {
     lastScaleTime = 0;
     lastConstantScaleTime = 0;
 
+    g_CameraManager = new CameraManager(windowManager.getWindowWidth(), windowManager.getWindowHeight());
+
     return 0;
 }
 
@@ -261,6 +268,11 @@ void PeerGame::update(float dtSeconds) {
             entity->velocity->direction.y = -moveSpeed;
         } else if (inputManager.keyPressed(DOWN)) {
             entity->velocity->direction.y = moveSpeed;
+        }
+
+        if (entityID == catID) {
+            g_CameraManager->update(entity->position->x, entity->position->y, dtSeconds);
+            g_CameraManager->apply(windowManager.getRenderer());
         }
     }
 
