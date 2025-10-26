@@ -1,5 +1,5 @@
-#include "ComponentEntity.hpp"
-#include "ComponentManager.hpp"
+#include "../ComponentEntity.hpp"
+#include "../ComponentManager.hpp"
 
 // External reference
 extern ComponentManager &componentManager;

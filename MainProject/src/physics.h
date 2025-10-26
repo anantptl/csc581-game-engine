@@ -42,14 +42,14 @@ struct Projection {
 };
 
 /**
- * @class Physics
+ * @class PhysicsData
  * @brief Static class providing physics simulation and collision detection
  *
  * Handles gravity simulation, collision detection between bounding boxes,
  * and collision resolution. All methods are static for easy access throughout
  * the application.
  */
-class Physics {
+class PhysicsData {
   public:
     /**
      * @brief Sets the global gravity strength

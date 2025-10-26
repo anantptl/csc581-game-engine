@@ -201,7 +201,7 @@ void PeerGame::update(float dtSeconds) {
                 if (!A->physicsApplied && !B->physicsApplied)
                     return;
 
-                CollisionInfo info = Physics::checkCollision(*A, *B);
+                CollisionInfo info = PhysicsData::checkCollision(*A, *B);
                 if (info.colliding) {
                     std::lock_guard<std::mutex> lock(contactMutex);
                     contacts.push_back({A, B, info});
@@ -219,8 +219,8 @@ void PeerGame::update(float dtSeconds) {
         collisionJobs.push_back([&c]() {
             if (!c.A->physicsApplied && !c.B->physicsApplied)
                 return;
-            Physics::resolveCollision(*c.A, *c.B, c.M);
-            Physics::positionalCorrection(*c.A, *c.B, c.M);
+            PhysicsData::resolveCollision(*c.A, *c.B, c.M);
+            PhysicsData::positionalCorrection(*c.A, *c.B, c.M);
         });
     }
     jobSystem.runJobs(collisionJobs);
@@ -231,7 +231,7 @@ void PeerGame::update(float dtSeconds) {
         movingPlatform = entityManager.getEntity(movingPlatformID);
 
         if (moveRight &&
-            movingPlatform->position->x + movingPlatform->hitbox.w >=
+            movingPlatform->position->x + movingPlatform->textureBox.w >=
                 rightLimit) {
             movingPlatform->position->x += -2.0f; // Move left
             moveRight = false;
@@ -245,7 +245,7 @@ void PeerGame::update(float dtSeconds) {
         } else {
             movingPlatform->position->x += -2.0f; // Move left at 2 px/s
         }
-        Physics::updateWorldVertices(*movingPlatform);
+        PhysicsData::updateWorldVertices(*movingPlatform);
     }
 
     // for all physics applied objects, apply movement

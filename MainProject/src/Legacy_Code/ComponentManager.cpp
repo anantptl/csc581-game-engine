@@ -1,6 +1,6 @@
-#include "ComponentManager.hpp"
-#include "Client_Files/entity_manager.h"
-#include "physics.h"
+#include "../ComponentManager.hpp"
+#include "../Client_Files/entity_manager.h"
+#include "../physics.h"
 #include <algorithm>
 
 ComponentManager &componentManager = ComponentManager::getInstance();
@@ -144,7 +144,7 @@ void ComponentManager::updatePhysicsComponents(float deltaTime) {
             bool gravityApplied =
                 getComponent<bool>(entityId, ComponentType::GRAVITY_APPLIED);
             if (gravityApplied) {
-                Physics::applyGravity(*entity, deltaTime);
+                PhysicsData::applyGravity(*entity, deltaTime);
             }
         }
 

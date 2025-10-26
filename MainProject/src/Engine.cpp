@@ -51,9 +51,6 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
     entityManager.init(entityCap, textureCap);
     END_TIMER("Engine::entityManagerInit");
 
-    START_TIMER("Engine::jobSystemInit");
-    jobSystem.initialize(std::thread::hardware_concurrency());
-    END_TIMER("Engine::jobSystemInit");
 
     START_TIMER("Engine::gameInit");
     if (game_->init() != 0) {
@@ -123,7 +120,7 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
             if (!entity || !entity->physicsApplied)
                 continue;
 
-            Physics::applyGravity(*entity, dt);
+            PhysicsData::applyGravity(*entity, dt);
         }
 
         game_->update(dt);

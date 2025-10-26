@@ -1,7 +1,7 @@
 #pragma once
 #include "ComponentManager.hpp"
-#include "ComponentTypes.hpp"
-#include "entity.h"
+#include "../ComponentTypes.hpp"
+#include "../entity.h"
 #include <SDL3/SDL.h>
 #include <vector>
 

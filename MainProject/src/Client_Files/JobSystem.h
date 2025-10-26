@@ -29,10 +29,13 @@ class JobSystem {
      * @brief Get the global JobSystem instance.
      * @return Reference to the singleton instance.
      */
-    static JobSystem &getInstance() {
+    static JobSystem& getInstance() {
         static JobSystem instance;
+        static std::once_flag flag;
+        std::call_once(flag, [&]{ instance.initialize(std::thread::hardware_concurrency()); });
         return instance;
     }
+
 
     /**
      * @brief Deleted copy constructor to enforce singleton semantics.

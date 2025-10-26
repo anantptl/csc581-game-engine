@@ -5,7 +5,11 @@
 #include <vector>
 #include "data_structs.h"
 #include <mutex>
+#include <unordered_map>
 #include <utility>
+#include <typeindex>
+#include "Component.h"
+
 
 /**
  * @class Entity
@@ -34,15 +38,27 @@ class Entity {
      * Frees memory allocated for position, scaling, velocity, and acceleration.
      * Note: Texture memory is managed separately by the EntityManager.
      */
-    ~Entity() = default;
+    ~Entity();
 
     // Deep copy
-    Entity(const Entity& other);
-    Entity& operator=(const Entity& other);
+    // Entity(const Entity& other);
+    // Entity& operator=(const Entity& other);
+    //
+    // // Move
+    // Entity(Entity&& other) noexcept;
+    // Entity& operator=(Entity&& other) noexcept;
 
-    // Move
-    Entity(Entity&& other) noexcept;
-    Entity& operator=(Entity&& other) noexcept;
+    // Add a new component of type T
+    template<typename T, typename... Args>
+    T* addComponent(Args&&... args);
+
+    // Retrieve an existing component of type T
+    template<typename T>
+    T* getComponent();
+
+    // THIS IS FOR COMPONENT UPDATES, NOT PHYSICS, RENDERING, ETC
+    void update(float dt);
+
 
     int ownerClientId = -1;
     mutable std::mutex mtx;
@@ -68,7 +84,7 @@ class Entity {
 
     /** @brief Collision detection rectangle used by SDL rendering and physics
      */
-    SDL_FRect hitbox;
+    SDL_FRect textureBox;
 
     /** @brief POLYGON: List of points used for collision detection. Points are
      * organized in clockwise order By default, four points will be generated in
@@ -145,8 +161,32 @@ class Entity {
     void setGravityApplied(bool gravity);
 
   private:
+    // cloning of objects if someone wants to do this
     template<typename T>
     static std::unique_ptr<T> clone_uptr(const std::unique_ptr<T>& p) {
         return p ? std::make_unique<T>(*p) : nullptr;
     }
+
+    std::unordered_map<std::type_index, std::unique_ptr<Component>> components;
 };
+
+// Template Definitions - must be in header to allow for proper 'template' behavior.
+// otherwise, a template for every object type is required if declared in the cpp
+
+template<typename T, typename... Args>
+T* Entity::addComponent(Args&&... args) {
+    auto type = std::type_index(typeid(T));
+    auto comp = std::make_unique<T>(std::forward<Args>(args)...);
+    comp->setOwner(this);
+    T* ptr = comp.get();
+    components[type] = std::move(comp);
+    ptr->start();
+    return ptr;
+}
+
+template<typename T>
+T* Entity::getComponent() {
+    auto it = components.find(std::type_index(typeid(T)));
+    if (it == components.end()) return nullptr;
+    return static_cast<T*>(it->second.get());
+}

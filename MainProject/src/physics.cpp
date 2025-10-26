@@ -43,9 +43,9 @@ static inline SDL_FPoint cross(SDL_FPoint v, float s) {
     return {s * v.y, -s * v.x};
 }
 
-int Physics::gravityWeight = 200;
+int PhysicsData::gravityWeight = 200;
 
-void Physics::applyGravity(Entity &e, float dt) {
+void PhysicsData::applyGravity(Entity &e, float dt) {
     if (!e.physicsApplied || e.inverseMass <= 0.0f || !e.gravityApplied)
         return;
 
@@ -73,7 +73,7 @@ void Physics::applyGravity(Entity &e, float dt) {
 //     e.acceleration->direction = {0.0f, 0.0f};
 // }
 
-void Physics::updateWorldVertices(Entity &e) {
+void PhysicsData::updateWorldVertices(Entity &e) {
     if (e.shape != SHAPE_POLYGON || e.verticesStable.empty())
         return;
 
@@ -98,7 +98,7 @@ void Physics::updateWorldVertices(Entity &e) {
     }
 }
 
-CollisionInfo Physics::checkCollision(const Entity &a, const Entity &b) {
+CollisionInfo PhysicsData::checkCollision(const Entity &a, const Entity &b) {
     int ellipseToPolyRes = 32;
 
     const bool swapped = (a.shape > b.shape);
@@ -136,7 +136,7 @@ CollisionInfo Physics::checkCollision(const Entity &a, const Entity &b) {
     return info;
 }
 
-std::vector<SDL_FPoint> Physics::approximateEllipse(FloatPair center,
+std::vector<SDL_FPoint> PhysicsData::approximateEllipse(FloatPair center,
                                                     FloatPair radii,
                                                     float rotation,
                                                     int segments) {
@@ -154,7 +154,7 @@ std::vector<SDL_FPoint> Physics::approximateEllipse(FloatPair center,
     return points;
 }
 
-Projection Physics::projectPolygon(const std::vector<SDL_FPoint> &vertices,
+Projection PhysicsData::projectPolygon(const std::vector<SDL_FPoint> &vertices,
                                    SDL_FPoint axis) {
     float min = std::numeric_limits<float>::infinity();
     float max = -std::numeric_limits<float>::infinity();
@@ -169,7 +169,7 @@ Projection Physics::projectPolygon(const std::vector<SDL_FPoint> &vertices,
     return {min, max};
 }
 
-bool Physics::overlap(const Projection &a, const Projection &b) {
+bool PhysicsData::overlap(const Projection &a, const Projection &b) {
     return !(a.max < b.min || b.max < a.min);
 }
 
@@ -213,7 +213,7 @@ static int bestFaceIndexCW(const std::vector<SDL_FPoint> &poly,
     return best;
 }
 
-CollisionInfo Physics::satPolygonPolygon(const std::vector<SDL_FPoint> &A,
+CollisionInfo PhysicsData::satPolygonPolygon(const std::vector<SDL_FPoint> &A,
                                          const std::vector<SDL_FPoint> &B) {
     CollisionInfo M{false, {0, 0}, 0.0f, 0};
 
@@ -319,7 +319,7 @@ static SDL_FPoint closestOnSeg(SDL_FPoint A, SDL_FPoint B, SDL_FPoint P) {
     return add(A, mul(AB, t));
 }
 
-CollisionInfo Physics::satPolygonCircle(const std::vector<SDL_FPoint> &poly,
+CollisionInfo PhysicsData::satPolygonCircle(const std::vector<SDL_FPoint> &poly,
                                         FloatPair center, float radius) {
     CollisionInfo M{false, {0, 0}, 0.0f, 0};
     SDL_FPoint C{center.x, center.y};
@@ -380,7 +380,7 @@ CollisionInfo Physics::satPolygonCircle(const std::vector<SDL_FPoint> &poly,
     return M;
 }
 
-CollisionInfo Physics::satCircleCircle(FloatPair posA, float rA, FloatPair posB,
+CollisionInfo PhysicsData::satCircleCircle(FloatPair posA, float rA, FloatPair posB,
                                        float rB) {
     CollisionInfo M{false, {0, 0}, 0.0f, 0};
     SDL_FPoint A{posA.x, posA.y}, B{posB.x, posB.y};
@@ -402,7 +402,7 @@ CollisionInfo Physics::satCircleCircle(FloatPair posA, float rA, FloatPair posB,
 static inline float mixRestitution(float a, float b) { return std::max(a, b); }
 static inline float mixFriction(float a, float b) { return std::sqrt(a * b); }
 
-void Physics::resolveCollision(Entity &entityA, Entity &entityB,
+void PhysicsData::resolveCollision(Entity &entityA, Entity &entityB,
                                const CollisionInfo &collision) {
     if (!collision.colliding || collision.contactCount == 0 ||
         (entityA.inverseMass + entityB.inverseMass <= 0.0f)) {
@@ -515,7 +515,7 @@ void Physics::resolveCollision(Entity &entityA, Entity &entityB,
     }
 }
 
-void Physics::positionalCorrection(Entity &A, Entity &B,
+void PhysicsData::positionalCorrection(Entity &A, Entity &B,
                                    const CollisionInfo &M) {
     if (!M.colliding)
         return;

@@ -255,12 +255,12 @@ void EntityManager::setEntityTexture(Entity *entity, int textureID) {
     Texture *texture = getTexture(textureID);
     if (texture && entity) {
         entity->texture = texture;
-        entity->hitbox.w = texture->srcRect.w /
+        entity->textureBox.w = texture->srcRect.w /
                            entity->texture->framesInTexture *
                            entity->scaling->x;
-        entity->hitbox.h = texture->srcRect.h * entity->scaling->y;
-        entity->hitbox.x = entity->position->x;
-        entity->hitbox.y = entity->position->y;
+        entity->textureBox.h = texture->srcRect.h * entity->scaling->y;
+        entity->textureBox.x = entity->position->x;
+        entity->textureBox.y = entity->position->y;
     }
 }
 
@@ -298,8 +298,8 @@ void EntityManager::updateEntities(float deltaTime) {
                 entity->verticesStable[i].y + entity->position->y;
         }
 
-        entity->hitbox.x = entity->position->x;
-        entity->hitbox.y = entity->position->y;
+        entity->textureBox.x = entity->position->x;
+        entity->textureBox.y = entity->position->y;
 
         if (entity->texture && entity->texture->framesInTexture > 1) {
             if (frameCounter % ANIMATION_DELAY == 0) {

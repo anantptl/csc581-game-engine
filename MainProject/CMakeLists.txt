@@ -202,6 +202,10 @@ add_executable(peer2peer
   src/PeerGameFiles/LocalMapManager.h
   src/camera_manager.cpp
   src/camera_manager.h
+        src/Component.cpp
+        src/Component.h
+        src/engineComponents.cpp
+        src/engineComponents.h
 )
 
 ## Link libraries for server (SDL needed for physics/entity code, but no rendering)

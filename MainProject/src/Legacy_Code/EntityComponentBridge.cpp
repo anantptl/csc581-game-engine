@@ -1,5 +1,5 @@
-#include "EntityComponentBridge.hpp"
-#include "Client_Files/entity_manager.h"
+#include "../EntityComponentBridge.hpp"
+#include "../Client_Files/entity_manager.h"
 #include "ComponentManager.hpp"
 #include <iostream>
 
