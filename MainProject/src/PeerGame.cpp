@@ -19,7 +19,7 @@
 #include "server_entry.h"
 #include "camera_manager.h"
 
-static CameraManager* g_CameraManager = nullptr;
+CameraManager* g_CameraManager = nullptr;
 float startX = 1500.0f;
 float startY = 750.0f;
 
@@ -272,7 +272,6 @@ void PeerGame::update(float dtSeconds) {
 
         if (entityID == catID) {
             g_CameraManager->update(entity->position->x, entity->position->y, dtSeconds);
-            g_CameraManager->apply(windowManager.getRenderer());
         }
     }
 

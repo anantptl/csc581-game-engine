@@ -23,15 +23,38 @@ void CameraManager::update(float targetWorldX, float targetWorldY, float deltaTi
     m_CameraY = linearInterp(m_CameraY, targetY, m_SmoothSpeed * deltaTime);
 }
 
-void CameraManager::apply(SDL_Renderer* renderer) {
-    SDL_Rect viewport = { -static_cast<int>(m_CameraX), -static_cast<int>(m_CameraY), m_ScreenWidth, m_ScreenHeight };
-    SDL_SetRenderViewport(renderer, &viewport);
-}
+// void CameraManager::apply(SDL_Renderer* renderer) {
+//     // SDL_Rect viewport = { -static_cast<int>(m_CameraX), -static_cast<int>(m_CameraY), m_ScreenWidth, m_ScreenHeight };
+//     // SDL_SetRenderViewport(renderer, &viewport);
+// }
 
-void CameraManager::reset(SDL_Renderer* renderer) {
-    SDL_Rect viewport = { 0, 0, m_ScreenWidth, m_ScreenHeight };
-    SDL_SetRenderViewport(renderer, &viewport);
-}
+// void CameraManager::reset(SDL_Renderer* renderer) {
+//     // SDL_Rect viewport = { 0, 0, m_ScreenWidth, m_ScreenHeight };
+//     // SDL_SetRenderViewport(renderer, &viewport);
+// }
+
+// void CameraManager::renderTexture(SDL_Renderer* renderer, SDL_Texture* texture, float worldX, float worldY, const SDL_FRect* srcRect) {
+//     SDL_FPoint screenPos = worldToScreen(worldX, worldY);
+//     SDL_FRect destRect = {
+//         screenPos.x,
+//         screenPos.y,
+//         m_ScreenWidth,
+//         m_ScreenHeight
+//     };
+//     SDL_RenderTexture(renderer, texture, srcRect, &destRect);
+// }
+
+// void CameraManager::renderTextureTwo(SDL_Renderer* renderer, SDL_Texture* texture, float worldX, float worldY, int width, int height, const SDL_FRect* srcRect) {
+//     SDL_FPoint screenPos = worldToScreen(worldX, worldY);
+//     SDL_FRect destRect = {
+//         screenPos.x,
+//         screenPos.y,
+//         width,
+//         height
+//     };
+//     SDL_RenderTexture(renderer, texture, srcRect, &destRect);
+// }
+
 
 SDL_FPoint CameraManager::screenToWorld(int screenX, int screenY) {
     return {

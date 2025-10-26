@@ -44,14 +44,18 @@ class CameraManager {
          */
         void update(float targetWorldX, float targetWorldY, float deltaTime);
 
-        /**
-         * @brief Applies the camera's translation to the renderer.
-         * * This should be called *before* rendering any world objects (like players,
-         * tiles, enemies). It sets the renderer's translation so that all
-         * subsequent draw calls are offset by the camera's position.
-         * @param renderer The SDL renderer to apply the translation to.
-         */
-        void apply(SDL_Renderer* renderer);
+        // /**
+        //  * @brief Applies the camera's translation to the renderer.
+        //  * * This should be called *before* rendering any world objects (like players,
+        //  * tiles, enemies). It sets the renderer's translation so that all
+        //  * subsequent draw calls are offset by the camera's position.
+        //  * @param renderer The SDL renderer to apply the translation to.
+        //  */
+        // void apply(SDL_Renderer* renderer);
+
+        // void renderTexture(SDL_Renderer* renderer, SDL_Texture* texture, float worldX, float worldY, const SDL_FRect* srcRect = nullptr);
+
+        // void renderTextureTwo(SDL_Renderer* renderer, SDL_Texture* texture, float worldX, float worldY, int width, int height, const SDL_FRect* srcRect = nullptr);
 
         /**
          * @brief Resets the renderer's translation back to (0,0).

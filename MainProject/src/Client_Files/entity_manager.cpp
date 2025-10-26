@@ -4,9 +4,16 @@
 #include "../data_structs.h"
 #include "../debug_system.h"
 #include "../entity.h"
+#include "../camera_manager.h"
 #include <SDL3_image/SDL_image.h>
 #include <iostream>
 #include <sstream>
+
+// extern Camera Manager (apatel29)
+// Why extern? I did not really see an easy way to get the camera manager from the game itself (Game/PeerGame.cpp) without a lot of refactoring
+// So I found that extern is the easiest way to get the needed information into here
+// Feel free to move this around and edit it as long as it maintains the functionality
+extern CameraManager* g_CameraManager;
 
 EntityManager::EntityManager() : frameCounter(0), entityPool_(10000) {
     DEBUG_LOG("EntityManager", "Constructor called");
@@ -328,16 +335,58 @@ void EntityManager::renderEntities(SDL_Renderer *renderer) {
             srcRect.w = frameWidth;
         }
 
+        SDL_FPoint screenPos = g_CameraManager->worldToScreen(entity->position->x, entity->position->y);
+
         halfX = srcRect.w * entity->scaling->x / 2;
         halfY = srcRect.h * entity->scaling->y / 2;
+
+        // Old rendering (Commented just in case something goes horribly wrong with the camera system)
+        // SDL_FRect dstRect = {
+        //     entity->position->x - halfX, entity->position->y - halfY,
+        //     srcRect.w * entity->scaling->x, srcRect.h * entity->scaling->y};
+        
+        // Updated destRect to account for the camera system
         SDL_FRect dstRect = {
-            entity->position->x - halfX, entity->position->y - halfY,
-            srcRect.w * entity->scaling->x, srcRect.h * entity->scaling->y};
+            screenPos.x - halfX,
+            screenPos.y - halfY,
+            srcRect.w * entity->scaling->x,
+            srcRect.h * entity->scaling->y
+        };
 
         SDL_RenderTexture(renderer, entity->texture->texture, &srcRect,
                           &dstRect);
     }
 }
+
+// Keeping old code in case there are some catastrophic errors from the new camera system
+// Delete this code if it is not needed anymore
+
+// void EntityManager::renderDebug(SDL_Renderer *renderer) {
+//     std::vector<EntityID> activeIds = entityPool_.getActiveEntities();
+//     std::vector<SDL_FPoint> currentPoints = {};
+
+//     SDL_SetRenderDrawColor(renderer, 255, 255, 0, 255);
+
+//     for (EntityID id : activeIds) {
+//         Entity *entity = entityPool_.getEntity(id);
+//         if (!entity || !entity->texture)
+//             continue;
+//         currentPoints = entity->vertices;
+//         SDL_FPoint Current = {currentPoints[0]};
+//         SDL_FPoint Next = {currentPoints[1]};
+//         for (int i = 0; i < entity->vertices.size() - 1; i++) {
+//             Current = currentPoints[i];
+//             Next = currentPoints[i + 1];
+//             SDL_RenderLine(renderer, Current.x, Current.y, Next.x, Next.y);
+//         }
+//         SDL_RenderLine(
+//             renderer, 
+//             currentPoints[currentPoints.size() - 1].x,
+//             currentPoints[currentPoints.size() - 1].y,
+//             currentPoints[0].x, currentPoints[0].y
+//         );
+//     }
+// }
 
 void EntityManager::renderDebug(SDL_Renderer *renderer) {
     std::vector<EntityID> activeIds = entityPool_.getActiveEntities();
@@ -350,15 +399,19 @@ void EntityManager::renderDebug(SDL_Renderer *renderer) {
         if (!entity || !entity->texture)
             continue;
         currentPoints = entity->vertices;
-        SDL_FPoint Current = {currentPoints[0]};
-        SDL_FPoint Next = {currentPoints[1]};
-        for (int i = 0; i < entity->vertices.size() - 1; i++) {
-            Current = currentPoints[i];
-            Next = currentPoints[i + 1];
-            SDL_RenderLine(renderer, Current.x, Current.y, Next.x, Next.y);
+        SDL_FPoint screenA;
+        SDL_FPoint screenB;
+        for (int i = 0; i < currentPoints.size() - 1; i++) {
+            // Get points A and B
+            screenA = g_CameraManager->worldToScreen(currentPoints[i].x, currentPoints[i].y);
+            screenB = g_CameraManager->worldToScreen(currentPoints[i + 1].x, currentPoints[i + 1].y);
+            // Draw line from point A to B
+            SDL_RenderLine(renderer, screenA.x, screenA.y, screenB.x, screenB.y);
         }
-        SDL_RenderLine(renderer, currentPoints[currentPoints.size() - 1].x,
-                       currentPoints[currentPoints.size() - 1].y,
-                       currentPoints[0].x, currentPoints[0].y);
+        // Get the first and last points
+        SDL_FPoint screenLast = g_CameraManager->worldToScreen(currentPoints.back().x, currentPoints.back().y);
+        SDL_FPoint screenFirst = g_CameraManager->worldToScreen(currentPoints.front().x, currentPoints.front().y);
+        // Render a line between the first and last point, closing the geometry
+        SDL_RenderLine(renderer, screenLast.x, screenLast.y, screenFirst.x, screenFirst.y);
     }
 }
