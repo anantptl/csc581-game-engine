@@ -1,16 +1,18 @@
 // this file was restructred from a file that had extensive AI assistance
 
-#include "NetworkedGame.h"
-#include "Client_Files/JobSystem.h"
-#include "Engine.h"
+#include "../NetworkedGame.h"
+#include "../Client_Files/JobSystem.h"
+#include "../Engine.h"
 #include <chrono>
 #include <iostream>
 #include <random>
 #if defined(__linux__) || defined(__APPLE__)
 #include <unistd.h> // getpid
 #endif
-#include "Client_Files/network_manager.h"
-#include "debug_system.h"
+#include "../Client_Files/network_manager.h"
+#include "../ComponentSystems.hpp"
+#include "../EntityComponentBridge.hpp"
+#include "../debug_system.h"
 
 static inline uint64_t pack(const EntityID &id) {
     return (uint64_t)id.index | ((uint64_t)id.generation << 32);
@@ -56,6 +58,10 @@ void NetworkedGame::firstWord() {
 }
 
 int NetworkedGame::init() {
+    // Initialize the component system
+    ComponentSystemManager::initialize();
+    std::cout << "Component system initialized for networked game" << std::endl;
+
     brickTextureID_ = entityManager.loadTexture(windowManager.getRenderer(),
                                                 "../media/brick.png", 1);
     spriteTextureID_ =
@@ -88,6 +94,15 @@ int NetworkedGame::init() {
                 platform->setPhysicsApplied(false);
                 platforms.push_back(platform);
                 platform->localOnly = true;
+
+                // Convert to component system
+                EntityComponentBridge::convertEntityToComponents(platformID,
+                                                                 *platform);
+                EntityComponentBridge::addRenderComponent(
+                    platformID, brickTextureID_, true);
+                EntityComponentBridge::addTransformComponent(
+                    platformID, {platformPosition.x, platformPosition.y},
+                    platformScaling);
             }
         }
 
@@ -101,6 +116,14 @@ int NetworkedGame::init() {
                 100.0f; // Move right at 100 px/s
             movingPlatform->localOnly = true;
             platforms.push_back(movingPlatform);
+
+            // Convert to component system
+            EntityComponentBridge::convertEntityToComponents(movingPlatformID,
+                                                             *movingPlatform);
+            EntityComponentBridge::addRenderComponent(movingPlatformID,
+                                                      brickTextureID_, true);
+            EntityComponentBridge::addTransformComponent(
+                movingPlatformID, {600.0f, 300.0f}, {3.0f, 3.0f});
         }
     }
 
@@ -115,6 +138,15 @@ int NetworkedGame::init() {
         catEntity->gravityApplied = true;
         catEntity->velocity->direction = {0.0f, 0.0f};
         spawnedEntities.push_back(catID);
+
+        // Convert to component system
+        EntityComponentBridge::convertEntityToComponents(catID, *catEntity);
+        EntityComponentBridge::addPhysicsComponent(catID, 1.0f, true);
+        EntityComponentBridge::addRenderComponent(catID, spriteTextureID_,
+                                                  true);
+        EntityComponentBridge::addNetworkComponent(catID, clientId_, false);
+        EntityComponentBridge::addTransformComponent(catID, {50.0f, 50.0f},
+                                                     {1.0f, 1.0f});
     }
 
     currentTime = std::chrono::steady_clock::now();
@@ -133,6 +165,9 @@ void NetworkedGame::update(float dtSeconds) {
     deltaTime = std::chrono::duration<float>(currentTime - lastTime).count();
 
     inputHandler inputManager;
+
+    // Update component systems
+    ComponentSystemManager::update(dtSeconds);
 
     std::vector<EntityID> activeEntities = entityManager.getActiveEntities();
 
@@ -302,6 +337,10 @@ void NetworkedGame::end() {
     netDestroy.id.generation = myServerId_.generation;
     netDestroy.id.index = myServerId_.index;
     networkManager_.queueDestroy(netDestroy);
+
+    // Shutdown component system
+    ComponentSystemManager::shutdown();
+    std::cout << "Component system shutdown for networked game" << std::endl;
 }
 
 void NetworkedGame::applyServerState(const ServerState &state) {
@@ -347,6 +386,20 @@ void NetworkedGame::applyServerState(const ServerState &state) {
                 entity = entityManager.getEntity(localId);
                 sid2lid_[skey] = localId;
                 lid2sid_[pack(localId)] = ed.entityid;
+
+                // Convert to component system
+                if (entity) {
+                    EntityComponentBridge::convertEntityToComponents(localId,
+                                                                     *entity);
+                    EntityComponentBridge::addRenderComponent(
+                        localId,
+                        ed.textureid >= 0 ? ed.textureid : spriteTextureID_,
+                        true);
+                    EntityComponentBridge::addNetworkComponent(
+                        localId, ed.clientId, false);
+                    EntityComponentBridge::addTransformComponent(
+                        localId, ed.position, ed.scaling);
+                }
             }
         }
 

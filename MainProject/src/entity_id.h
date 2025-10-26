@@ -3,6 +3,7 @@
 #pragma once
 #include <cstddef>
 #include <cstdint>
+#include <iostream>
 
 /**
  * @struct EntityID
@@ -75,3 +76,15 @@ struct EntityID {
  * @brief Invalid EntityID constant
  */
 const EntityID INVALID_ENTITY_ID = EntityID(0, 0);
+
+/**
+ * @brief Stream operator for EntityID
+ * @param os Output stream
+ * @param id EntityID to output
+ * @return Reference to output stream
+ */
+inline std::ostream &operator<<(std::ostream &os, const EntityID &id) {
+    os << "EntityID(" << id.index << ", " << static_cast<int>(id.generation)
+       << ")";
+    return os;
+}

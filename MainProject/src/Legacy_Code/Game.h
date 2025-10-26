@@ -1,9 +1,9 @@
 // this file was created with minor AI Assistance
 
 #pragma once
-#include "IGame.h"
-#include "entity.h"
-#include "entity_id.h"
+#include "../IGame.h"
+#include "../entity.h"
+#include "../entity_id.h"
 #include <SDL3/SDL.h>
 #include <chrono>
 #include <cstddef>
@@ -44,6 +44,11 @@ class TheGame : public IGame {
      * Render the current game state to the active render target.
      */
     void render() override;
+
+    /**
+     * Clean up resources and end the game.
+     */
+    void end() override;
 
     /**
      * Get the entity ID for the player character ("cat").

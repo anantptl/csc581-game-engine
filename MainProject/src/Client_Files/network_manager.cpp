@@ -173,6 +173,8 @@ void NetworkManager::runClient() {
 }
 
 void NetworkManager::clientLoop() {
+    constexpr float timeoutInSeconds = 5.0f;
+    auto lastTick = std::chrono::steady_clock::now();
     while (running_) {
         // flush outbound (PUSH)
         {
@@ -190,14 +192,22 @@ void NetworkManager::clientLoop() {
                 outQueue_.pop();
             }
         }
+        // compute delta time
+        auto now = std::chrono::steady_clock::now();
+        float dt = std::chrono::duration<float>(now - lastTick).count();
+        lastTick = now;
 
+        timeSinceLastUpdate += dt;
+
+        // ---- existing send / recv logic ----
+        bool gotState = false;
         // poll for STATE (SUB)
         zmq::message_t topic;
 
         // check for state updates - grab message header
         if (subSocket_->recv(topic, zmq::recv_flags::dontwait)) {
 
-            // look for messages with "STATE"
+            // filter for messages with "STATE"
             if (std::string_view((char *)topic.data(), topic.size()) ==
                 "STATE") {
 
@@ -205,7 +215,7 @@ void NetworkManager::clientLoop() {
                 zmq::message_t payload;
                 // now, grab actual meat of contents
                 if (subSocket_->recv(payload, zmq::recv_flags::none)) {
-
+                    gotState = true;
                     // verify that contents arrived OK
                     if (payload.size() >= sizeof(StateHeader)) {
                         const auto *sh = reinterpret_cast<const StateHeader *>(
@@ -238,6 +248,18 @@ void NetworkManager::clientLoop() {
                 while (subSocket_->recv(junk, zmq::recv_flags::dontwait)) {
                 }
             }
+        }
+
+        if (gotState)
+        {
+            timeSinceLastUpdate  = 0.0f;
+            if (!serverAlive)
+            {
+                serverAlive = true;
+            }
+        } else if (timeSinceLastUpdate > timeoutInSeconds)
+        {
+            serverAlive = false;
         }
 
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
@@ -321,7 +343,7 @@ void NetworkManager::queueKillServer()
 
 bool NetworkManager::receiveStateUpdate(ServerState &out) {
     std::scoped_lock lk(stateMutex_);
-    if (lastState_.empty())
+    if (!serverAlive)
         return false;
     out.timestamp = lastStateTsMs_;
     out.entities.clear();

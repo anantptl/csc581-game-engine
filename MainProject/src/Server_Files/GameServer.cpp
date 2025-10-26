@@ -12,6 +12,7 @@ GameServer::~GameServer() {
 
 bool GameServer::initialize() {
 
+
     int pullPort = 5555;
     int pubPort = 5556;
 
@@ -38,8 +39,7 @@ bool GameServer::initialize() {
 
     Server_Object_Manager::createStaticPlatforms(0);
 
-    movingPlatform_ =
-        Server_Object_Manager::createMovingPlatform(0);
+    movingPlatform_ = Server_Object_Manager::createMovingPlatform(0);
 
     running_ = true;
     std::cout << "Game server initialized successfully" << std::endl;
@@ -59,6 +59,7 @@ void GameServer::run() {
         dt = std::min(dt, 0.25f); // clamp
 
         serverNetworkManager.serverPollIncoming(/*maxMessages=*/1024);
+
         updateGame(dt);
         serverEntityManager.processDestructions();
         serverNetworkManager.broadcastStateUpdate();
@@ -67,16 +68,16 @@ void GameServer::run() {
 
         // Aim for ~60 Hz
         auto target = std::chrono::milliseconds(16);
-        auto elapsed = clock::now() - last;  // time spent this frame
+        auto elapsed = clock::now() - last; // time spent this frame
         if (elapsed < target) {
             std::this_thread::sleep_for(target - elapsed);
         }
     }
-
 }
 
-
-void GameServer::stop() { running_ = false; }
+void GameServer::stop() {
+    running_ = false;
+}
 
 void GameServer::updateGame(float dt) {
 
@@ -127,7 +128,8 @@ void GameServer::updateGame(float dt) {
     //         CollisionInfo collisionInfo =
     //             Physics::checkCollision(*baseEntity, *checkingEntity);
     //         if (collisionInfo.colliding) {
-    //             contacts.push_back({baseEntity, checkingEntity, collisionInfo});
+    //             contacts.push_back({baseEntity, checkingEntity,
+    //             collisionInfo});
     //         }
     //     }
     // }

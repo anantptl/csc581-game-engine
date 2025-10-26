@@ -284,27 +284,6 @@ void PeerGame::update(float dtSeconds) {
 
     lastTime = currentTime;
 
-    // COMMENTED OUT SPAWN MECHANICS DUE TO THIS NOT PARTICULARLY BEING
-    // HELPFUL/BUGGED WHEN WORKING
-
-    // if (inputManager.keyPressed(SPAWN) && myEntityId_.isValid()) {
-    //     Entity *myEntity = entityManager.getEntity(myEntityId_);
-    //     if (myEntity) {
-    //         OrderedPair spawnPos = {myEntity->position->x,
-    //                                 myEntity->position->y - 100.0f};
-    //         NetCreate create{};
-    //         create.clientId = clientId_;
-    //         create.posX     = spawnPos.x;
-    //         create.posY     = spawnPos.y;
-    //         create.scaleX   = 1.0f;
-    //         create.scaleY   = 1.0f;
-    //         create.textureId = spriteTextureID_;
-    //
-    //         networkManager_.queueCreate(create);
-    //
-    //     }
-    // }
-
     // VERIFY THIS IS CONNECTED TO SERVER
     if (clientId_ != -1 && myLocalId_.isValid() && myServerId_.isValid()) {
 
@@ -325,6 +304,8 @@ void PeerGame::update(float dtSeconds) {
     ServerState serverState;
     if (networkManager_.receiveStateUpdate(serverState)) {
         applyServerState(serverState);
+    } else {
+        destroyOtherClientState();
     }
     entityManager.processDestructions();
 }
@@ -341,6 +322,16 @@ void PeerGame::end() {
     if (serverThread_.joinable()) {
         networkManager_.queueKillServer();
         serverThread_.join();
+    }
+}
+
+void PeerGame::destroyOtherClientState() {
+    std::vector<EntityID> entities = entityManager.getActiveEntities();
+    for (EntityID entityID : entities) {
+        Entity *entity = entityManager.getEntity(entityID);
+        if (entity && entity->ownerClientId != clientId_ && entity->ownerClientId > 0) {
+            entityManager.destroyEntity(entityID);
+        }
     }
 }
 

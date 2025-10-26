@@ -1,8 +1,10 @@
 // this file was created with minor AI Assistance
 
 #include "Game.h"
-#include "Client_Files/JobSystem.h"
-#include "Engine.h"
+#include "../Client_Files/JobSystem.h"
+#include "../ComponentSystems.hpp"
+#include "../Engine.h"
+#include "../EntityComponentBridge.hpp"
 #include <chrono>
 #include <ctime>
 #include <iostream>
@@ -16,6 +18,11 @@ void TheGame::firstWord() {
 }
 
 int TheGame::init() {
+    // Initialize the component system
+    ComponentSystemManager::initialize();
+    std::cout << "Component system initialized for single-player game"
+              << std::endl;
+
     brickTextureID = entityManager.loadTexture(windowManager.getRenderer(),
                                                "../media/brick.png", 1);
     spriteTextureID =
@@ -46,6 +53,15 @@ int TheGame::init() {
         if (platform) {
             platform->setPhysicsApplied(false);
             platforms.push_back(platform);
+
+            // Convert to component system
+            EntityComponentBridge::convertEntityToComponents(platformID,
+                                                             *platform);
+            EntityComponentBridge::addRenderComponent(platformID,
+                                                      brickTextureID, true);
+            EntityComponentBridge::addTransformComponent(
+                platformID, {platformPosition.x, platformPosition.y},
+                platformScaling);
         }
     }
 
@@ -58,6 +74,14 @@ int TheGame::init() {
         movingPlatform->velocity->direction.x =
             100.0f; // Move right at 100 px/s
         platforms.push_back(movingPlatform);
+
+        // Convert to component system
+        EntityComponentBridge::convertEntityToComponents(movingPlatformID,
+                                                         *movingPlatform);
+        EntityComponentBridge::addRenderComponent(movingPlatformID,
+                                                  brickTextureID, true);
+        EntityComponentBridge::addTransformComponent(
+            movingPlatformID, {600.0f, 300.0f}, {3.0f, 3.0f});
     }
 
     // the player cat entity
@@ -71,6 +95,13 @@ int TheGame::init() {
         catEntity->gravityApplied = true;
         catEntity->velocity->direction = {0.0f, 0.0f};
         spawnedEntities.push_back(catID);
+
+        // Convert to component system
+        EntityComponentBridge::convertEntityToComponents(catID, *catEntity);
+        EntityComponentBridge::addPhysicsComponent(catID, 1.0f, true);
+        EntityComponentBridge::addRenderComponent(catID, spriteTextureID, true);
+        EntityComponentBridge::addTransformComponent(catID, {50.0f, 50.0f},
+                                                     {1.0f, 1.0f});
     }
 
     currentTime = std::chrono::steady_clock::now();
@@ -89,6 +120,9 @@ void TheGame::update(float dtSeconds) {
     deltaTime = std::chrono::duration<float>(currentTime - lastTime).count();
 
     inputHandler inputManager;
+
+    // Update component systems
+    ComponentSystemManager::update(dtSeconds);
 
     std::vector<EntityID> activeEntities = entityManager.getActiveEntities();
 
@@ -195,3 +229,10 @@ void TheGame::update(float dtSeconds) {
 void TheGame::fixedUpdate(float dtSeconds) {}
 
 void TheGame::render() {}
+
+void TheGame::end() {
+    // Shutdown component system
+    ComponentSystemManager::shutdown();
+    std::cout << "Component system shutdown for single-player game"
+              << std::endl;
+}

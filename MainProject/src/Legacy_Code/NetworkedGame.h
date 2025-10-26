@@ -1,9 +1,9 @@
 // this file was restructred from a file that had extensive AI assistance
 
 #pragma once
-#include "IGame.h"
-#include "entity.h"
-#include "entity_id.h"
+#include "../IGame.h"
+#include "../entity.h"
+#include "../entity_id.h"
 #include <SDL3/SDL.h>
 #include <chrono>
 #include <cstddef>
@@ -11,7 +11,7 @@
 #include <unordered_set>
 #include <vector>
 
-#include "Client_Files/network_manager.h"
+#include "../Client_Files/network_manager.h"
 
 /**
  * \brief Class responsible for running a networked game loop.
