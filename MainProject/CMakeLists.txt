@@ -146,6 +146,8 @@ pkg_check_modules(CPPZMQ REQUIRED cppzmq)
 #  src/ComponentEntity.cpp
 #  src/EntityComponentBridge.hpp
 #  src/EntityComponentBridge.cpp
+#  src/camera_manager.cpp
+#  src/camera_manager.h
 #)
 
 add_executable(peer2peer
@@ -198,6 +200,8 @@ add_executable(peer2peer
   src/server_entry.h
   src/PeerGameFiles/LocalMapManager.cpp
   src/PeerGameFiles/LocalMapManager.h
+  src/camera_manager.cpp
+  src/camera_manager.h
 )
 
 ## Link libraries for server (SDL needed for physics/entity code, but no rendering)
