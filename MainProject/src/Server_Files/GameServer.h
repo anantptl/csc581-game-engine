@@ -87,7 +87,7 @@ class GameServer {
 
     /**
      * @brief Advance server-side simulation for one frame.
-     * @param dt Delta time in seconds since the previous update.
+     * @param deltaTime Delta time in seconds since the previous update.
      */
-    void updateGame(float dt);
+    void updateGame(float deltaTime);
 };

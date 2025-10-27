@@ -9,6 +9,7 @@
 #include <queue>
 #include <string>
 #include <thread>
+#include <unordered_map>
 #include <vector>
 #include <zmq.hpp>
 
@@ -75,6 +76,7 @@ class Server_Networking {
      * @brief Broadcasts state update to all connected clients
      */
     void broadcastStateUpdate();
+    void broadcastNewOwnership();
 
 
     /**
@@ -150,6 +152,9 @@ class Server_Networking {
     void destroyEntityOnServer(EntityID id);
     /** @} */
 
+    std::unordered_map<int, float>& getLiveClients();
+    void updateLiveClientFreshness(float deltaTime);
+
   private:
     /** @brief ZeroMQ context for network communication */
     zmq::context_t context_;
@@ -189,6 +194,8 @@ class Server_Networking {
     std::map<EntityID, NetStruct> serverEntities_;
     /** @brief Map of client ID to their entity ID */
     std::map<int, EntityID> clientToEntityMap_;
+    /** @brief list of clients that are alive - used for server transfers on shutdown */
+    std::unordered_map<int, float>* liveClients_;
 
     // ----- Client thread & outbound queue -----
     struct OutMsg {
@@ -254,4 +261,5 @@ class Server_Networking {
      * @param count Number of records
      */
     void handleDeltaBatch(int clientId, const uint8_t *payload, int count);
+
 };

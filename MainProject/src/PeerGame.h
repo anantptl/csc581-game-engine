@@ -8,9 +8,14 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
-
-#include "Client_Files/network_manager.h"
-
+#include "Client_Files/JobSystem.h"
+#include "Engine.h"
+#include "server_entry.h"
+#include "PeerGameFiles/PeerGameServerHandling.h"
+#include "Server_Files/Server_Object_Manager.h"
+#include "debug_system.h"
+#include "server_entry.h"
+#include "camera_manager.h"
 /**
  * \class PeerGame
  * \brief Game mode that runs as a networked peer and synchronizes state with
@@ -61,8 +66,8 @@ class PeerGame : public IGame {
 
   private:
     // Members in PeerGame
-
     std::thread serverThread_;
+    std::thread pollThread_;
     /** \brief This client's numeric identifier assigned by the server. */
     int clientId_ = -1;
     /** \brief Timestamp (ms since epoch) of the last applied server state. */
@@ -104,7 +109,6 @@ class PeerGame : public IGame {
     FloatPair initialSpawn_ = {300.0f, 100.0f};
 
     /** \brief True if connected to the network session. */
-    std::atomic<bool> networkConnected_{false};
     /** \brief Main run state for the game loop. */
     bool running = true;
 
@@ -129,5 +133,5 @@ class PeerGame : public IGame {
     /** \brief Local id of the cat entity controlled by this client. */
     EntityID catID;
     /** \brief Network manager responsible for messaging and state sync. */
-    NetworkManager networkManager_;
 };
+

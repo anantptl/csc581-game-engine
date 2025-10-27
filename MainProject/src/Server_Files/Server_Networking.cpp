@@ -7,6 +7,7 @@
 #include <cstring>
 #include <iostream>
 #include <mutex>
+#include <random>
 #include <sstream>
 
 #include "Server_Object_Manager.h"
@@ -15,7 +16,8 @@
 Server_Networking::Server_Networking()
     : pullSocket_(nullptr), pushSocket_(nullptr), pubSocket_(nullptr),
       subSocket_(nullptr), clientId_(-1), isServer_(false), isConnected_(false),
-      running_(false) {
+      running_(false), liveClients_(new std::unordered_map<int, float>)
+{
     DEBUG_LOG("Server_Networking", "Constructor called");
 }
 
@@ -169,6 +171,12 @@ void Server_Networking::handleMoveBatch(int clientId, const uint8_t *payload,
         auto eData = entity->getComponent<EntityData>();
         if (eData->ownerClientId != static_cast<int>(clientId)) {
             continue; // ignore tampered updates
+        } else
+        {
+            if (liveClients_->find(clientId) == liveClients_->end())
+            {
+                liveClients_->insert(std::pair<int, float>(clientId, 0.0f));
+            }
         }
 
         auto pData = entity->getComponent<PhysicsData>();
@@ -198,7 +206,7 @@ void Server_Networking::handleCreate(int clientId, const uint8_t *payload,
 
         EntityID entityId = serverEntityManager.createEntity(
             c->position, c->scaling, c->textureId,
-            clientId // NEW: mark ownership
+            clientId
         );
 
         Entity *entity = serverEntityManager.getEntity(entityId);
@@ -289,6 +297,45 @@ void Server_Networking::broadcastStateUpdate() {
     pubSocket_->send(payload, zmq::send_flags::none);
 }
 
+void Server_Networking::broadcastNewOwnership()
+{
+    if (liveClients_->empty())
+        return;
+    // pack StateHeader + N * StateEntity into one frame, plus a topic frame
+    StateHeader sh{};
+    sh.timestampMs =
+        (uint64_t)std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::system_clock::now().time_since_epoch())
+            .count();
+    sh.entityCount = 0;
+
+    zmq::message_t topic("OWN", 3);
+    pubSocket_->send(topic, zmq::send_flags::sndmore);
+
+    zmq::message_t payload(sizeof(StateHeader) +
+                           sizeof(int));
+    std::memcpy(payload.data(), &sh, sizeof(StateHeader));
+
+    auto *out = reinterpret_cast<int *>(
+        static_cast<uint8_t *>(payload.data()) + sizeof(StateHeader));
+
+    size_t k = 0;
+
+    //get a random key.
+    static std::mt19937 rng(std::random_device{}());
+    std::uniform_int_distribution<size_t> dist(0, liveClients_->size() - 1);
+
+    // Pick a random offset
+    size_t randomIndex = dist(rng);
+
+    // Advance an iterator to that offset
+    auto it = liveClients_->begin();
+    std::advance(it, randomIndex);
+
+    out[0] = it->first;
+    pubSocket_->send(payload, zmq::send_flags::none);
+}
+
 bool Server_Networking::receiveStateUpdate(ServerState &out) {
     std::scoped_lock lk(stateMutex_);
     if (lastState_.empty())
@@ -342,4 +389,17 @@ std::vector<NetStruct> Server_Networking::getAllEntities() const {
         entities.push_back(pair.second);
     }
     return entities;
+}
+
+void Server_Networking::updateLiveClientFreshness(float deltaTime)
+{
+    for (auto &pair : *liveClients_)
+    {
+        pair.second += deltaTime;
+    }
+}
+
+std::unordered_map<int, float>& Server_Networking::getLiveClients()
+{
+    return *liveClients_;
 }

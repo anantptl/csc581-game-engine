@@ -8,6 +8,8 @@
 #include <iostream>
 #include <sstream>
 
+#include "Server_Object_Manager.h"
+
 ServerEntityManager::ServerEntityManager()
     : frameCounter(0), entityPool_(10000) {
     DEBUG_LOG("ServerEntityManager", "Constructor called");
@@ -263,6 +265,26 @@ void ServerEntityManager::setEntityTexture(Entity *entity, int textureID) {
 
 void ServerEntityManager::updateEntities(float deltaTime) {
     frameCounter++;
+
+    //need reference to mod this
+    std::unordered_map<int, float>* liveClients = &serverNetworkManager.getLiveClients();
+
+    for (auto& [id, freshness] : *liveClients)
+    {
+        freshness += deltaTime;
+    }
+
+
+    //TODO: this should be made configurable
+    float timeToLive = 5.0f;
+
+    for (auto it = liveClients->begin(); it != liveClients->end(); )
+    {
+        if (it->second > timeToLive)
+            it = liveClients->erase(it); // erase returns the next valid iterator
+        else
+            ++it;
+    }
 
     std::vector<EntityID> activeIds = entityPool_.getActiveEntities();
 

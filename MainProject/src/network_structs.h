@@ -19,7 +19,9 @@ enum class MsgType : uint16_t {
     /** Batch of delta updates (e.g., damage/heal). */
     DELTA_BATCH = 4,
     /** Server kill command */
-    KILL = 5
+    KILL = 5,
+    /** Server Ownership Command */
+    OWN = 6
 };
 
 /**
