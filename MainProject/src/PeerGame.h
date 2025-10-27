@@ -40,6 +40,8 @@ class PeerGame : public IGame {
     /** \brief Shutdown and release resources. */
     void end() override;
 
+    void destroyOtherClientState();
+
     /**
      * \brief Apply authoritative state received from the server.
      * \param state Latest server state snapshot.
@@ -52,7 +54,7 @@ class PeerGame : public IGame {
      * \param entityData Serialized entity data used for construction.
      * \return Pointer to the created entity, or nullptr on failure.
      */
-    Entity *createLocalEntity(const EntityData &entityData) const;
+    Entity *createLocalEntity(const NetStruct &entityData) const;
 
     /** \brief Get the local cat entity id (used by networking). */
     EntityID getCatID() const { return catID; }

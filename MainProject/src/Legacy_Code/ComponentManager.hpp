@@ -1,6 +1,6 @@
 #pragma once
 #include "ComponentTypes.hpp"
-#include "entity.h"
+#include "../entity.h"
 #include <map>
 #include <mutex>
 #include <vector>

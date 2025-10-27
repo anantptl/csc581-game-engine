@@ -1,6 +1,6 @@
 #pragma once
-#include "ComponentTypes.hpp"
-#include "entity_id.h"
+#include "../ComponentTypes.hpp"
+#include "../entity_id.h"
 #include <string>
 
 // Forward declaration

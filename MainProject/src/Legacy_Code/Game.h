@@ -1,9 +1,9 @@
 // this file was created with minor AI Assistance
 
 #pragma once
-#include "IGame.h"
-#include "entity.h"
-#include "entity_id.h"
+#include "../IGame.h"
+#include "../entity.h"
+#include "../entity_id.h"
 #include <SDL3/SDL.h>
 #include <chrono>
 #include <cstddef>

@@ -2,8 +2,8 @@
 #include "ComponentManager.hpp"
 #include "ComponentSystems.hpp"
 #include "ComponentTypes.hpp"
-#include "entity.h"
-#include "entity_id.h"
+#include "../entity.h"
+#include "../entity_id.h"
 
 /**
  * @file EntityComponentBridge.hpp

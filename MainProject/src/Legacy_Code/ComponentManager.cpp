@@ -5,6 +5,7 @@
 
 ComponentManager &componentManager = ComponentManager::getInstance();
 
+// Global entity manager reference for component system
 
 void ComponentManager::initialize() {
     std::lock_guard<std::mutex> lock(accessMutex_);

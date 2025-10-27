@@ -1,13 +1,20 @@
 // this file was created with minor AI Assistance
 
 #include "Game.h"
-#include "Client_Files/JobSystem.h"
-#include "ComponentSystems.hpp"
-#include "Engine.h"
-#include "EntityComponentBridge.hpp"
+#include "../Client_Files/JobSystem.h"
+#include "../ComponentSystems.hpp"
+#include "../Engine.h"
+#include "../EntityComponentBridge.hpp"
+#include "camera_manager.h"
 #include <chrono>
 #include <ctime>
 #include <iostream>
+
+// Create Camera System
+// CameraManager camera(1920, 1080);
+static CameraManager* g_CameraManager = nullptr;
+float startX = 1500.0f;
+float startY = 750.0f;
 
 void TheGame::firstWord() {
     config.setGravityWeight(500); // pixels per second squared
@@ -112,6 +119,8 @@ int TheGame::init() {
     lastScaleTime = 0;
     lastConstantScaleTime = 0;
 
+    g_CameraManager = new CameraManager(windowManager.getWindowWidth(), windowManager.getWindowHeight());
+
     return 0;
 }
 
@@ -212,6 +221,11 @@ void TheGame::update(float dtSeconds) {
             entity->velocity->direction.y = -moveSpeed;
         } else if (inputManager.keyPressed(DOWN)) {
             entity->velocity->direction.y = moveSpeed;
+        }
+
+        if (entityID == catID) {
+            g_CameraManager->update(entity->position->x, entity->position->y, deltaTime);
+            g_CameraManager->apply(windowManager.getRenderer());
         }
     }
 

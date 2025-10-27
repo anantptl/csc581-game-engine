@@ -1,7 +1,7 @@
-#include "ComponentSystems.hpp"
-#include "Client_Files/entity_manager.h"
+#include "../ComponentSystems.hpp"
+#include "../Client_Files/entity_manager.h"
 #include "ComponentManager.hpp"
-#include "physics.h"
+#include "../physics.h"
 
 // External references
 extern EntityManager &entityManager;

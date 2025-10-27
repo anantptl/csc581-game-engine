@@ -35,8 +35,8 @@ int MyGame::init() {
 
     //static platforms
     for(int i = 0; i < 5; i++) {
-        OrderedPair platformScaling = {5.0f, 5.0f};
-        OrderedPair platformPosition = {
+        FloatPair platformScaling = {5.0f, 5.0f};
+        FloatPair platformPosition = {
             i * texture->dstRect.w * platformScaling.x  ,
             windowManager.getWindowHeight()/2 - (texture->dstRect.h * platformScaling.y) + 20.0f
         };

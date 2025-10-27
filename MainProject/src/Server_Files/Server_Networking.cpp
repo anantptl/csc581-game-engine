@@ -158,29 +158,32 @@ void Server_Networking::handleMoveBatch(int clientId, const uint8_t *payload,
         const NetStruct *snap =
             reinterpret_cast<const NetStruct *>(payload) + i;
 
-        Entity *e = serverEntityManager.getEntity(snap->id);
-        if (!e)
+        Entity *entity = serverEntityManager.getEntity(snap->entityid);
+        if (!entity)
         {
-            std::cout << "Entity: " << snap->id.generation << ", " << snap->id.index << " not found on server."
+            std::cout << "Entity: " << snap->entityid.generation << ", " << snap->entityid.index << " not found on server."
             << std::endl;
             continue;
         }
 
-        if (e->ownerClientId != static_cast<int>(clientId)) {
+        auto eData = entity->getComponent<EntityData>();
+        if (eData->ownerClientId != static_cast<int>(clientId)) {
             continue; // ignore tampered updates
         }
 
-        *(e->position) = snap->position;
-        e->velocity->direction = snap->velocity;
+        auto pData = entity->getComponent<PhysicsData>();
+
+        *(pData->position) = snap->position;
+        pData->velocity->direction = snap->velocity;
 
         // Update serverEntities_ copy too
-        auto &slot = serverEntities_[snap->id]; // default-inserts if needed
-        slot.entityid = snap->id;
-        slot.position = *e->position;
-        slot.velocity = e->velocity->direction;
-        slot.isActive = e->isActive;
-        slot.clientId = e->ownerClientId;
-        slot.textureid = e->textureID;
+        auto &slot = serverEntities_[snap->entityid]; // default-inserts if needed
+        slot.entityid = snap->entityid;
+        slot.position = *pData->position;
+        slot.velocity = pData->velocity->direction;
+        slot.isActive = eData->isActive;
+        slot.ownerClientId = eData->ownerClientId;
+        slot.textureId = entity->getComponent<GraphicsData>()->textureID;
     }
 }
 
@@ -188,6 +191,10 @@ void Server_Networking::handleCreate(int clientId, const uint8_t *payload,
                                   int count) {
     for (uint32_t i = 0; i < count; ++i) {
         const NetStruct *c = reinterpret_cast<const NetStruct *>(payload) + i;
+
+        if (serverEntityManager.getTexture(c->textureId) == nullptr) {
+            serverEntityManager.addTexture(c->textureId, c->framesInTexture);
+        }
 
         EntityID entityId = serverEntityManager.createEntity(
             c->position, c->scaling, c->textureId,
@@ -201,14 +208,20 @@ void Server_Networking::handleCreate(int clientId, const uint8_t *payload,
         }
 
         // Track in serverEntities_ and include ownership
-        EntityData data = {
-            entityId,
-            *entity->position,
-            entity->velocity->direction,
-            *entity->scaling,
-            true,
+        auto *pData = entity->getComponent<PhysicsData>();
+        auto *gData = entity->getComponent<GraphicsData>();
+        NetStruct data = {
             clientId,
-            entity->textureID // ADD THIS
+            pData->position->x,
+            pData->position->y,
+            pData->velocity->direction.x,
+            pData->velocity->direction.y,
+            gData->scaling->x,
+            gData->scaling->y,
+            gData->textureID,
+            gData->texture->framesInTexture,
+            pData->physicsApplied,
+            entity->getComponent<EntityData>()->isActive
         };
         addEntity(data);
     }
@@ -218,17 +231,16 @@ void Server_Networking::handleDestroy(int clientId, const uint8_t *payload,
                                    int count) {
     for (uint32_t i = 0; i < count; ++i) {
         const NetStruct *d = reinterpret_cast<const NetStruct *>(payload) + i;
-        Entity *e = serverEntityManager.getEntity(d->id);
-        if (!e)
+        Entity *entity = serverEntityManager.getEntity(d->entityid);
+        if (!entity)
             continue;
 
-        // NEW: enforce ownership
-        if (e->ownerClientId != static_cast<int>(clientId)) {
+        if (entity->getComponent<EntityData>()->ownerClientId != static_cast<int>(clientId)) {
             continue; // reject destroy request
         }
 
-        serverEntityManager.destroyEntity(d->id);
-        removeEntity(d->id);
+        serverEntityManager.destroyEntity(d->entityid);
+        removeEntity(d->entityid);
     }
 }
 
@@ -259,16 +271,19 @@ void Server_Networking::broadcastStateUpdate() {
 
     size_t k = 0;
     for (auto id : ids) {
-        if (Entity *e = serverEntityManager.getEntity(id)) {
-            NetStruct se{};
-            se.id = {id.index, id.generation};
-            se.position = *(e->position);
-            se.velocity = e->velocity->direction;
-            se.ownerClientId = e->ownerClientId;
-            se.isActive = e->isActive;
-            se.textureId = e->textureID;
-            se.scaling = {e->scaling->x, e->scaling->y};
-            out[k++] = se;
+        if (Entity *entity = serverEntityManager.getEntity(id)) {
+            NetStruct netStruct{};
+            auto *pData = entity->getComponent<PhysicsData>();
+            auto *gData = entity->getComponent<GraphicsData>();
+            auto *eData = entity->getComponent<EntityData>();
+            netStruct.entityid = {id.index, id.generation};
+            netStruct.position = *(pData->position);
+            netStruct.velocity = pData->velocity->direction;
+            netStruct.ownerClientId = eData->ownerClientId;
+            netStruct.isActive = eData->isActive;
+            netStruct.textureId = gData->textureID;
+            netStruct.scaling = {gData->scaling->x, gData->scaling->y};
+            out[k++] = netStruct;
         }
     }
     pubSocket_->send(payload, zmq::send_flags::none);
@@ -282,21 +297,21 @@ bool Server_Networking::receiveStateUpdate(ServerState &out) {
     out.entities.clear();
     out.entities.reserve(lastState_.size());
     for (const NetStruct &se : lastState_) {
-        EntityData ed{};
-        ed.entityid.index = se.id.index;
-        ed.entityid.generation = se.id.generation;
+        NetStruct ed{};
+        ed.entityid.index = se.entityid.index;
+        ed.entityid.generation = se.entityid.generation;
         ed.position = se.position;
         ed.velocity = se.velocity;
         ed.isActive = (se.isActive != 0);
-        ed.clientId = se.ownerClientId;
-        ed.textureid = se.textureId;
+        ed.ownerClientId = se.ownerClientId;
+        ed.textureId = se.textureId;
         ed.scaling = se.scaling;
         out.entities.push_back(ed);
     }
     return true;
 }
 
-void Server_Networking::addEntity(const EntityData &entity) {
+void Server_Networking::addEntity(const NetStruct &entity) {
     if (!isServer_)
         return;
 
@@ -304,7 +319,7 @@ void Server_Networking::addEntity(const EntityData &entity) {
     serverEntities_[entity.entityid] = entity;
 }
 
-void Server_Networking::updateEntity(const EntityData &entity) {
+void Server_Networking::updateEntity(const NetStruct &entity) {
     if (!isServer_)
         return;
 
@@ -320,9 +335,9 @@ void Server_Networking::removeEntity(EntityID id) {
     serverEntities_.erase(id);
 }
 
-std::vector<EntityData> Server_Networking::getAllEntities() const {
+std::vector<NetStruct> Server_Networking::getAllEntities() const {
     std::lock_guard<std::mutex> lock(serverDataMutex_);
-    std::vector<EntityData> entities;
+    std::vector<NetStruct> entities;
     for (const auto &pair : serverEntities_) {
         entities.push_back(pair.second);
     }

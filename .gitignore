@@ -1,4 +1,9 @@
+# Workplace folders
+.idea/
+.vs
 .vscode/
+
+# Other ignores
 .DS_Store
 .cache/
 Headers/
@@ -12,4 +17,3 @@ Makefile
 CMakeSettings.json
 .clang-format
 *.zip
-.idea/

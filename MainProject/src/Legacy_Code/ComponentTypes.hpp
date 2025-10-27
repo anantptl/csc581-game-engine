@@ -1,6 +1,6 @@
 #pragma once
-#include "data_structs.h"
-#include "entity_id.h"
+#include "../data_structs.h"
+#include "../entity_id.h"
 #include <SDL3/SDL.h>
 #include <functional>
 #include <string>

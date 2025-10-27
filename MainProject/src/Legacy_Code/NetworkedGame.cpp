@@ -1,18 +1,18 @@
 // this file was restructred from a file that had extensive AI assistance
 
-#include "NetworkedGame.h"
-#include "Client_Files/JobSystem.h"
-#include "Engine.h"
+#include "../NetworkedGame.h"
+#include "../Client_Files/JobSystem.h"
+#include "../Engine.h"
 #include <chrono>
 #include <iostream>
 #include <random>
 #if defined(__linux__) || defined(__APPLE__)
 #include <unistd.h> // getpid
 #endif
-#include "Client_Files/network_manager.h"
+#include "../Client_Files/network_manager.h"
 #include "ComponentSystems.hpp"
-#include "EntityComponentBridge.hpp"
-#include "debug_system.h"
+#include "../EntityComponentBridge.hpp"
+#include "../debug_system.h"
 
 static inline uint64_t pack(const EntityID &id) {
     return (uint64_t)id.index | ((uint64_t)id.generation << 32);
@@ -193,7 +193,7 @@ void NetworkedGame::update(float dtSeconds) {
                 if (!A->physicsApplied && !B->physicsApplied)
                     return;
 
-                CollisionInfo info = Physics::checkCollision(*A, *B);
+                CollisionInfo info = PhysicsData::checkCollision(*A, *B);
                 if (info.colliding) {
                     std::lock_guard<std::mutex> lock(contactMutex);
                     contacts.push_back({A, B, info});
@@ -211,8 +211,8 @@ void NetworkedGame::update(float dtSeconds) {
         collisionJobs.push_back([&c]() {
             if (!c.A->physicsApplied && !c.B->physicsApplied)
                 return;
-            Physics::resolveCollision(*c.A, *c.B, c.M);
-            Physics::positionalCorrection(*c.A, *c.B, c.M);
+            PhysicsData::resolveCollision(*c.A, *c.B, c.M);
+            PhysicsData::positionalCorrection(*c.A, *c.B, c.M);
         });
     }
     jobSystem.runJobs(collisionJobs);
@@ -237,7 +237,7 @@ void NetworkedGame::update(float dtSeconds) {
         } else {
             movingPlatform->position->x += -2.0f; // Move left at 2 px/s
         }
-        Physics::updateWorldVertices(*movingPlatform);
+        PhysicsData::updateWorldVertices(*movingPlatform);
     }
 
     // for all physics applied objects, apply movement
@@ -312,7 +312,7 @@ void NetworkedGame::update(float dtSeconds) {
         if (me) {
             NetStruct snap{};
             snap.ownerClientId = clientId_;
-            snap.id = myServerId_; // IMPORTANT: server ID, not local ID
+            snap.entityid = myServerId_; // IMPORTANT: server ID, not local ID
             snap.position = *(me->position);
             snap.velocity = me->velocity->direction;
 
@@ -334,8 +334,8 @@ void NetworkedGame::render() {}
 
 void NetworkedGame::end() {
     NetStruct netDestroy;
-    netDestroy.id.generation = myServerId_.generation;
-    netDestroy.id.index = myServerId_.index;
+    netDestroy.entityid.generation = myServerId_.generation;
+    netDestroy.entityid.index = myServerId_.index;
     networkManager_.queueDestroy(netDestroy);
 
     // Shutdown component system

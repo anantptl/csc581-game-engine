@@ -1,8 +1,6 @@
 // this file was restructred from a file that had extensive AI assistance
 
 #include "GameServer.h"
-#include "../ComponentSystems.hpp"
-#include "../EntityComponentBridge.hpp"
 
 GameServer::GameServer() : running_(false) {}
 
@@ -13,9 +11,7 @@ GameServer::~GameServer() {
 }
 
 bool GameServer::initialize() {
-    // Initialize the component system
-    ComponentSystemManager::initialize();
-    std::cout << "Component system initialized for game server" << std::endl;
+
 
     int pullPort = 5555;
     int pubPort = 5556;
@@ -64,9 +60,6 @@ void GameServer::run() {
 
         serverNetworkManager.serverPollIncoming(/*maxMessages=*/1024);
 
-        // Update component systems
-        ComponentSystemManager::update(dt);
-
         updateGame(dt);
         serverEntityManager.processDestructions();
         serverNetworkManager.broadcastStateUpdate();
@@ -84,32 +77,36 @@ void GameServer::run() {
 
 void GameServer::stop() {
     running_ = false;
-    // Shutdown component system
-    ComponentSystemManager::shutdown();
-    std::cout << "Component system shutdown for game server" << std::endl;
 }
 
 void GameServer::updateGame(float dt) {
 
     if (movingPlatform_) {
-        if (moveRight_ && movingPlatform_->position->x + 100 >= rightLimit_) {
-            movingPlatform_->position->x -= 2.0f;
+        auto *pDataMPlat = movingPlatform_->getComponent<PhysicsData>();
+        auto *gDataMPlat = movingPlatform_->getComponent<GraphicsData>();
+        if (moveRight_ && pDataMPlat->position->x + 100 >= rightLimit_) {
+            pDataMPlat->position->x -= 2.0f;
             moveRight_ = false;
-        } else if (!moveRight_ && movingPlatform_->position->x <= leftLimit_) {
-            movingPlatform_->position->x += 2.0f;
+        } else if (!moveRight_ && pDataMPlat->position->x <= leftLimit_) {
+            pDataMPlat->position->x += 2.0f;
             moveRight_ = true;
         }
 
         if (moveRight_) {
-            movingPlatform_->position->x += 2.0f;
+            pDataMPlat->position->x += 2.0f;
         } else {
-            movingPlatform_->position->x -= 2.0f;
+            pDataMPlat->position->x -= 2.0f;
         }
 
-        EntityData entityData = {
-            EntityID(movingPlatformID_.index, movingPlatformID_.generation),
-            *movingPlatform_->position, movingPlatform_->velocity->direction,
-            true, -1};
+        NetStruct entityData = { -1,
+            pDataMPlat->position->x, pDataMPlat->position->y,
+            pDataMPlat->velocity->direction.x, pDataMPlat->velocity->direction.y,
+            gDataMPlat->scaling->x, gDataMPlat->scaling->y,
+            gDataMPlat->textureID,
+            1, //hard coded
+            pDataMPlat->physicsApplied,
+            movingPlatform_->getComponent<EntityData>()->isActive,
+            EntityID(movingPlatformID_.index, movingPlatformID_.generation)};
         serverNetworkManager.updateEntity(entityData);
     }
 

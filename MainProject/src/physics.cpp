@@ -6,6 +6,8 @@
 #include <cmath>
 #include <limits>
 
+#include "Legacy_Code/ComponentTypes.hpp"
+
 static inline SDL_FPoint add(SDL_FPoint a, SDL_FPoint b) {
     return {a.x + b.x, a.y + b.y};
 }
@@ -45,14 +47,15 @@ static inline SDL_FPoint cross(SDL_FPoint v, float s) {
 
 int Physics::gravityWeight = 200;
 
-void Physics::applyGravity(Entity &e, float dt) {
-    if (!e.physicsApplied || e.inverseMass <= 0.0f || !e.gravityApplied)
+void Physics::applyGravity(Entity &entity, float dt) {
+    auto *pData = entity.getComponent<PhysicsData>();
+    if (!pData->physicsApplied || pData->inverseMass <= 0.0f || !pData->gravityApplied)
         return;
 
-    if (e.velocity->direction.y < 500) {
-        e.velocity->direction.y += static_cast<float>(gravityWeight) * dt;
-        if (e.velocity->direction.y > 500)
-            e.velocity->direction.y = 500;
+    if (pData->velocity->direction.y < 500) {
+        pData->velocity->direction.y += static_cast<float>(gravityWeight) * dt;
+        if (pData->velocity->direction.y > 500)
+            pData->velocity->direction.y = 500;
     }
 }
 
@@ -73,58 +76,59 @@ void Physics::applyGravity(Entity &e, float dt) {
 //     e.acceleration->direction = {0.0f, 0.0f};
 // }
 
-void Physics::updateWorldVertices(Entity &e) {
-    if (e.shape != SHAPE_POLYGON || e.verticesStable.empty())
+void Physics::updateWorldVertices(Entity &entity) {
+    auto *pData = entity.getComponent<PhysicsData>();
+    if (pData->shape != SHAPE_POLYGON || pData->verticesStable.empty())
         return;
 
     SDL_FPoint c{0, 0};
-    for (auto &v : e.verticesStable) {
+    for (auto &v : pData->verticesStable) {
         c.x += v.x;
         c.y += v.y;
     }
-    float invN = 1.0f / (float)e.verticesStable.size();
+    float invN = 1.0f / (float)pData->verticesStable.size();
     c.x *= invN;
     c.y *= invN;
 
-    const float cs = std::cos(e.rotation);
-    const float sn = std::sin(e.rotation);
+    const float cs = std::cos(pData->rotation);
+    const float sn = std::sin(pData->rotation);
 
-    e.vertices.resize(e.verticesStable.size());
-    for (size_t i = 0; i < e.verticesStable.size(); ++i) {
-        SDL_FPoint local = sub(e.verticesStable[i], c);
+    pData->vertices.resize(pData->verticesStable.size());
+    for (size_t i = 0; i < pData->verticesStable.size(); ++i) {
+        SDL_FPoint local = sub(pData->verticesStable[i], c);
         SDL_FPoint rot = {cs * local.x - sn * local.y,
                           sn * local.x + cs * local.y};
-        e.vertices[i] = {e.position->x + rot.x, e.position->y + rot.y};
+        pData->vertices[i] = {pData->position->x + rot.x, pData->position->y + rot.y};
     }
 }
 
-CollisionInfo Physics::checkCollision(const Entity &a, const Entity &b) {
+CollisionInfo Physics::checkCollision(Entity &a,Entity &b) {
     int ellipseToPolyRes = 32;
-
-    const bool swapped = (a.shape > b.shape);
-    const Entity &A = swapped ? b : a;
-    const Entity &B = swapped ? a : b;
-
+    const bool swapped = (a.getComponent<PhysicsData>()->shape > b.getComponent<PhysicsData>()->shape);
+    Entity &A = swapped ? b : a;
+    Entity &B = swapped ? a : b;
+    auto *pDataA = A.getComponent<PhysicsData>();
+    auto *pDataB = B.getComponent<PhysicsData>();
     std::vector<SDL_FPoint> vertsA =
-        (A.shape == SHAPE_ELLIPSE)
-            ? approximateEllipse(*A.position, A.ellipseRadii, A.rotation,
+        (pDataA->shape == SHAPE_ELLIPSE)
+            ? approximateEllipse(*pDataA->position, *pDataA->ellipseRadii, pDataA->rotation,
                                  ellipseToPolyRes)
-            : A.vertices;
+            : pDataA->vertices;
 
     std::vector<SDL_FPoint> vertsB =
-        (B.shape == SHAPE_ELLIPSE)
-            ? approximateEllipse(*B.position, B.ellipseRadii, B.rotation,
+        (pDataB->shape == SHAPE_ELLIPSE)
+            ? approximateEllipse(*pDataB->position, *pDataB->ellipseRadii, pDataB->rotation,
                                  ellipseToPolyRes)
-            : B.vertices;
+            : pDataB->vertices;
 
     CollisionInfo info{false, {0, 0}, 0};
 
-    if (A.shape == SHAPE_POLYGON && B.shape == SHAPE_POLYGON) {
+    if (pDataA->shape == SHAPE_POLYGON && pDataB->shape == SHAPE_POLYGON) {
         info = satPolygonPolygon(vertsA, vertsB);
-    } else if (A.shape == SHAPE_POLYGON && B.shape == SHAPE_CIRCLE) {
-        info = satPolygonCircle(vertsA, *B.position, B.radius);
-    } else if (A.shape == SHAPE_CIRCLE && B.shape == SHAPE_CIRCLE) {
-        info = satCircleCircle(*A.position, A.radius, *B.position, B.radius);
+    } else if (pDataA->shape == SHAPE_POLYGON && pDataB->shape == SHAPE_CIRCLE) {
+        info = satPolygonCircle(vertsA, *pDataB->position, pDataB->radius);
+    } else if (pDataA->shape == SHAPE_CIRCLE && pDataB->shape == SHAPE_CIRCLE) {
+        info = satCircleCircle(*pDataA->position, pDataA->radius, *pDataB->position, pDataB->radius);
     } else {
         return {false, {0, 0}, 0};
     }
@@ -404,17 +408,20 @@ static inline float mixFriction(float a, float b) { return std::sqrt(a * b); }
 
 void Physics::resolveCollision(Entity &entityA, Entity &entityB,
                                const CollisionInfo &collision) {
+    auto *pDataA = entityA.getComponent<PhysicsData>();
+    auto *pDataB = entityB.getComponent<PhysicsData>();
+
     if (!collision.colliding || collision.contactCount == 0 ||
-        (entityA.inverseMass + entityB.inverseMass <= 0.0f)) {
+        (pDataA->inverseMass + pDataB->inverseMass <= 0.0f)) {
         return;
     }
 
-    std::scoped_lock lk(entityA.mtx, entityB.mtx);
+    std::scoped_lock lk(entityA.getComponent<EntityData>()->mtx, entityB.getComponent<EntityData>()->mtx);
 
-    const float invMassA = entityA.inverseMass;
-    const float invMassB = entityB.inverseMass;
-    const float invInertiaA = entityA.inverseInertia;
-    const float invInertiaB = entityB.inverseInertia;
+    const float invMassA = pDataA->inverseMass;
+    const float invMassB = pDataB->inverseMass;
+    const float invInertiaA = pDataA->inverseInertia;
+    const float invInertiaB = pDataB->inverseInertia;
     const float restitutionThreshold = 1.0f;
 
     for (int contactIndex = 0; contactIndex < collision.contactCount;
@@ -422,16 +429,16 @@ void Physics::resolveCollision(Entity &entityA, Entity &entityB,
         SDL_FPoint contactPoint = collision.contacts[contactIndex];
 
         SDL_FPoint relPosA =
-            sub(contactPoint, {entityA.position->x, entityA.position->y});
+            sub(contactPoint, {pDataA->position->x, pDataA->position->y});
         SDL_FPoint relPosB =
-            sub(contactPoint, {entityB.position->x, entityB.position->y});
+            sub(contactPoint, {pDataB->position->x, pDataB->position->y});
 
         SDL_FPoint velAtContactA =
-            add({entityA.velocity->direction.x, entityA.velocity->direction.y},
-                cross(entityA.angularVelocity, relPosA));
+            add({pDataA->velocity->direction.x, pDataA->velocity->direction.y},
+                cross(pDataA->angularVelocity, relPosA));
         SDL_FPoint velAtContactB =
-            add({entityB.velocity->direction.x, entityB.velocity->direction.y},
-                cross(entityB.angularVelocity, relPosB));
+            add({pDataB->velocity->direction.x, pDataB->velocity->direction.y},
+                cross(pDataB->angularVelocity, relPosB));
 
         SDL_FPoint relativeVelocity = sub(velAtContactB, velAtContactA);
         float normalRelativeVel = dot(relativeVelocity, collision.normal);
@@ -455,28 +462,28 @@ void Physics::resolveCollision(Entity &entityA, Entity &entityB,
 
         SDL_FPoint normalImpulse = mul(collision.normal, normalImpulseMag);
 
-        entityA.velocity->direction = subOrdered(
-            entityA.velocity->direction, mulOrdered(normalImpulse, invMassA));
-        entityA.angularVelocity -= invInertiaA * cross(relPosA, normalImpulse);
+        pDataA->velocity->direction = subOrdered(
+            pDataA->velocity->direction, mulOrdered(normalImpulse, invMassA));
+        pDataA->angularVelocity -= invInertiaA * cross(relPosA, normalImpulse);
 
-        if (!entityB.physicsApplied &&
+        if (!pDataB->physicsApplied &&
             (collision.normal.y > 0.99f || collision.normal.y < -0.99f)) {
-            entityA.velocity->direction.y = 0;
-        } else if (!entityB.physicsApplied && (collision.normal.x < -0.99f ||
+            pDataA->velocity->direction.y = 0;
+        } else if (!pDataB->physicsApplied && (collision.normal.x < -0.99f ||
                                                collision.normal.x > 0.99f)) {
-            entityA.velocity->direction.x = 0;
+            pDataA->velocity->direction.x = 0;
         }
 
-        entityB.velocity->direction = addOrdered(
-            entityB.velocity->direction, mulOrdered(normalImpulse, invMassB));
-        entityB.angularVelocity += invInertiaB * cross(relPosB, normalImpulse);
+        pDataB->velocity->direction = addOrdered(
+            pDataB->velocity->direction, mulOrdered(normalImpulse, invMassB));
+        pDataB->angularVelocity += invInertiaB * cross(relPosB, normalImpulse);
 
         velAtContactA =
-            add({entityA.velocity->direction.x, entityA.velocity->direction.y},
-                cross(entityA.angularVelocity, relPosA));
+            add({pDataA->velocity->direction.x, pDataA->velocity->direction.y},
+                cross(pDataA->angularVelocity, relPosA));
         velAtContactB =
-            add({entityB.velocity->direction.x, entityB.velocity->direction.y},
-                cross(entityB.angularVelocity, relPosB));
+            add({pDataB->velocity->direction.x, pDataB->velocity->direction.y},
+                cross(pDataB->angularVelocity, relPosB));
         relativeVelocity = sub(velAtContactB, velAtContactA);
 
         SDL_FPoint tangent = norm(sub(
@@ -496,22 +503,22 @@ void Physics::resolveCollision(Entity &entityA, Entity &entityB,
         tangentImpulseMag /= (float)collision.contactCount;
 
         float staticFriction =
-            mixFriction(entityA.staticFriction, entityB.staticFriction);
+            mixFriction(pDataA->staticFriction, pDataB->staticFriction);
         SDL_FPoint tangentImpulse;
         if (std::fabs(tangentImpulseMag) <= normalImpulseMag * staticFriction) {
             tangentImpulse = mul(tangent, tangentImpulseMag);
         } else {
             float dynamicFriction =
-                mixFriction(entityA.dynamicFriction, entityB.dynamicFriction);
+                mixFriction(pDataA->dynamicFriction, pDataB->dynamicFriction);
             tangentImpulse = mul(tangent, -normalImpulseMag * dynamicFriction);
         }
 
-        entityA.velocity->direction = subOrdered(
-            entityA.velocity->direction, mulOrdered(tangentImpulse, invMassA));
-        entityA.angularVelocity -= invInertiaA * cross(relPosA, tangentImpulse);
-        entityB.velocity->direction = addOrdered(
-            entityB.velocity->direction, mulOrdered(tangentImpulse, invMassB));
-        entityB.angularVelocity += invInertiaB * cross(relPosB, tangentImpulse);
+        pDataA->velocity->direction = subOrdered(
+            pDataA->velocity->direction, mulOrdered(tangentImpulse, invMassA));
+        pDataA->angularVelocity -= invInertiaA * cross(relPosA, tangentImpulse);
+        pDataB->velocity->direction = addOrdered(
+            pDataB->velocity->direction, mulOrdered(tangentImpulse, invMassB));
+        pDataB->angularVelocity += invInertiaB * cross(relPosB, tangentImpulse);
     }
 }
 
@@ -519,22 +526,26 @@ void Physics::positionalCorrection(Entity &A, Entity &B,
                                    const CollisionInfo &M) {
     if (!M.colliding)
         return;
-    std::scoped_lock lk(A.mtx, B.mtx);
+
+    auto *pDataA = A.getComponent<PhysicsData>();
+    auto *pDataB = B.getComponent<PhysicsData>();
+
+    std::scoped_lock lk(A.getComponent<EntityData>()->mtx, B.getComponent<EntityData>()->mtx);
     const float slop = 0.00003f;
     const float percent = 1.0f;
-    float invMA = A.inverseMass, invMB = B.inverseMass;
+    float invMA = pDataA->inverseMass, invMB = pDataB->inverseMass;
     float invSum = invMA + invMB;
     if (invSum <= 0.0f)
         return;
     float correctionMag =
         std::max(M.penetration - slop, 0.0f) * (percent / invSum);
     SDL_FPoint corr = mul(M.normal, correctionMag);
-    if (A.physicsApplied && invMA > 0.0f) {
-        A.position->x -= corr.x * invMA;
-        A.position->y -= corr.y * invMA;
+    if (pDataA->physicsApplied && invMA > 0.0f) {
+        pDataA->position->x -= corr.x * invMA;
+        pDataA->position->y -= corr.y * invMA;
     }
-    if (B.physicsApplied && invMB > 0.0f) {
-        B.position->x += corr.x * invMB;
-        B.position->y += corr.y * invMB;
+    if (pDataB->physicsApplied && invMB > 0.0f) {
+        pDataB->position->x += corr.x * invMB;
+        pDataB->position->y += corr.y * invMB;
     }
 }
