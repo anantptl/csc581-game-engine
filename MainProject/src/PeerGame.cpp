@@ -302,6 +302,7 @@ void PeerGame::update(float dtSeconds) {
 
         // grab local copy of my object
         Entity *localEntity = entityManager.getEntity(myLocalId_);
+        localEntity->getComponent<EntityData>()->ownerClientId = clientId_;
         if (localEntity) {
             NetStruct snap{};
             snap.ownerClientId = clientId_;
