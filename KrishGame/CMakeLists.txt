@@ -12,61 +12,109 @@ if(NOT CMAKE_CONFIGURATION_TYPES AND NOT CMAKE_BUILD_TYPE)
 endif()
 set_property(CACHE CMAKE_BUILD_TYPE PROPERTY STRINGS Debug Release RelWithDebInfo MinSizeRel)
 
-# Add the engine library directory (sibling to KrishGame)
-set(ENGINE_LIB_DIR ../EngineLib)
-
 find_package(SDL3 REQUIRED)
 find_package(SDL3_image REQUIRED)
 
-# Add the engine library as a subdirectory
-add_subdirectory(${ENGINE_LIB_DIR} GameEngine)
+# Find 0MQ dependencies
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(ZMQ REQUIRED libzmq)
+pkg_check_modules(CPPZMQ REQUIRED cppzmq)
 
-add_executable(krish_game
-    src/main.cpp
-    src/KrishGame.cpp
-    src/KrishGame.h
+# KrishGame P2P executable (based on MainProject's peer2peer)
+add_executable(krish_game_p2p
+  src/main.cpp
+  src/KrishGame.cpp
+  src/KrishGame.h
+  ../MainProject/src/PeerGame.cpp
+  ../MainProject/src/PeerGame.h
+  ../MainProject/src/server_entry.cpp
+  ../MainProject/src/server_entry.h
+  ../MainProject/src/physics.cpp
+  ../MainProject/src/entity.cpp
+  ../MainProject/src/Client_Files/entity_manager.cpp
+  ../MainProject/src/entity_pool.cpp
+  ../MainProject/src/Client_Files/destruction_queue.cpp
+  ../MainProject/src/input.cpp
+  ../MainProject/src/Client_Files/window_manager.cpp
+  ../MainProject/src/Engine.cpp
+  ../MainProject/src/Client_Files/network_manager.cpp
+  ../MainProject/src/Config.cpp
+  ../MainProject/src/Client_Files/Timeline.cpp
+  ../MainProject/src/debug_system.cpp
+  ../MainProject/src/Config.h
+  ../MainProject/src/Client_Files/Timeline.h
+  ../MainProject/src/data_structs.h
+  ../MainProject/src/Engine.h
+  ../MainProject/src/IGame.h
+  ../MainProject/src/entity_id.h
+  ../MainProject/src/entity_pool.h
+  ../MainProject/src/Client_Files/destruction_queue.h
+  ../MainProject/src/Client_Files/network_manager.h
+  ../MainProject/src/debug_system.h
+  ../MainProject/src/Client_Files/JobSystem.cpp
+  ../MainProject/src/Client_Files/JobSystem.h
+  ../MainProject/debug_config.h
+  ../MainProject/src/Client_Files/window_manager.cpp
+  ../MainProject/src/network_structs.h
+  ../MainProject/src/Server_Files/Server_Object_Manager.cpp
+  ../MainProject/src/Server_Files/Server_Object_Manager.h
+  ../MainProject/src/Server_Files/GameServer.cpp
+  ../MainProject/src/Server_Files/GameServer.h
+  ../MainProject/src/Server_Files/Server_Networking.cpp
+  ../MainProject/src/Server_Files/Server_Networking.h
+  ../MainProject/src/Server_Files/ServerRenderer.cpp
+  ../MainProject/src/Server_Files/ServerRenderer.h
+  ../MainProject/src/Server_Files/ServerEntityManager.cpp
+  ../MainProject/src/Server_Files/ServerEntityManager.h
+  ../MainProject/src/Server_Files/ServerJobSystem.cpp
+  ../MainProject/src/Server_Files/ServerJobSystem.h
+  ../MainProject/src/Server_Files/ServerDestructionQueue.cpp
+  ../MainProject/src/Server_Files/ServerDestructionQueue.h
+  ../MainProject/src/server_entry.h
+  ../MainProject/src/PeerGameFiles/LocalMapManager.cpp
+  ../MainProject/src/PeerGameFiles/LocalMapManager.h
+  ../MainProject/src/camera_manager.cpp
+  ../MainProject/src/camera_manager.h
+  ../MainProject/src/Component.cpp
+  ../MainProject/src/Component.h
+  ../MainProject/src/engineComponents.cpp
+  ../MainProject/src/engineComponents.h
 )
 
-target_link_libraries(krish_game PRIVATE GameEngine SDL3::SDL3 SDL3_image::SDL3_image)
+# Link libraries for KrishGame P2P (SDL + 0MQ)
+target_include_directories(krish_game_p2p PRIVATE 
+  ${ZMQ_INCLUDE_DIRS} 
+  ${CPPZMQ_INCLUDE_DIRS}
+  ../MainProject/src
+  ../MainProject
+)
+target_link_directories(krish_game_p2p PRIVATE ${ZMQ_LIBRARY_DIRS})
+target_link_libraries(krish_game_p2p PRIVATE SDL3::SDL3 SDL3_image::SDL3_image ${ZMQ_LIBRARIES})
 
-# Strong debug experience (only when building Debug)
-target_compile_options(krish_game PRIVATE
-  $<$<CONFIG:Debug>:-Og -g3 -fno-omit-frame-pointer -fno-inline>
+# Debug compilation options
+target_compile_options(krish_game_p2p PRIVATE
+  $<$<CONFIG:Debug>:-O0 -g3 -fno-omit-frame-pointer -fno-inline>
 )
 
-# (Optional) helpful defines per config
-target_compile_definitions(krish_game PRIVATE
+# Debug definitions
+target_compile_definitions(krish_game_p2p PRIVATE
   $<$<CONFIG:Debug>:DEBUG=1>
   $<$<CONFIG:Release>:NDEBUG=1>
 )
 
-# KrishGame networked client
-add_executable(client
-    src/client_main.cpp
-)
-target_link_libraries(client PRIVATE GameEngine SDL3::SDL3 SDL3_image::SDL3_image)
+# ThreadSanitizer / AddressSanitizer setup
+# On editors w/ not enough heap --> this causes rendering issues
+option(ENABLE_SANITIZERS "Enable ThreadSanitizer for race detection" OFF)
 
-target_compile_options(client PRIVATE
-  $<$<CONFIG:Debug>:-Og -g3 -fno-omit-frame-pointer -fno-inline>
-)
+if(ENABLE_SANITIZERS AND CMAKE_BUILD_TYPE STREQUAL "Debug" AND NOT WIN32)
+  message(STATUS "Building with ThreadSanitizer enabled")
 
-target_compile_definitions(client PRIVATE
-  $<$<CONFIG:Debug>:DEBUG=1>
-  $<$<CONFIG:Release>:NDEBUG=1>
-)
+  set(SANITIZER_FLAGS
+          -fsanitize=thread
+          -fno-omit-frame-pointer
+          -fno-optimize-sibling-calls
+  )
 
-# KrishGame server (headless)
-add_executable(server
-    src/server_main.cpp
-)
-# ZMQ is already propagated via GameEngine PUBLIC link; include SDL due to shared code usage
-target_link_libraries(server PRIVATE GameEngine SDL3::SDL3 SDL3_image::SDL3_image)
-
-target_compile_options(server PRIVATE
-  $<$<CONFIG:Debug>:-Og -g3 -fno-omit-frame-pointer -fno-inline>
-)
-
-target_compile_definitions(server PRIVATE
-  $<$<CONFIG:Debug>:DEBUG=1>
-  $<$<CONFIG:Release>:NDEBUG=1>
-)
+  target_compile_options(krish_game_p2p PRIVATE ${SANITIZER_FLAGS})
+  target_link_options(krish_game_p2p PRIVATE ${SANITIZER_FLAGS})
+endif()
