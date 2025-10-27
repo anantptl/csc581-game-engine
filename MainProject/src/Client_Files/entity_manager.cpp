@@ -15,12 +15,12 @@
 // Feel free to move this around and edit it as long as it maintains the functionality
 extern CameraManager* g_CameraManager;
 
+#include "../engineComponents.h"
+
 EntityManager::EntityManager() : frameCounter(0), entityPool_(10000) {
-    DEBUG_LOG("EntityManager", "Constructor called");
 }
 
 EntityManager::~EntityManager() {
-    DEBUG_LOG("EntityManager", "Destructor called");
     destructionQueue_.clear();
 
     for (Texture *texture : textures) {
@@ -28,52 +28,29 @@ EntityManager::~EntityManager() {
             SDL_DestroyTexture(texture->texture);
         }
         if (texture) {
-            TRACK_DEALLOCATION("Texture", texture);
             delete texture;
         }
     }
     textures.clear();
-    DEBUG_LOG("EntityManager", "Destructor completed");
 }
 
 void EntityManager::init(int entityCap, int textureCap) {
-    DEBUG_LOG(
-        "EntityManager",
-        "Initializing with entity capacity: " + std::to_string(entityCap) +
-            ", texture capacity: " + std::to_string(textureCap));
-
     entityPool_ = EntityPool(entityCap);
     textures.reserve(textureCap);
-
-    INFO_LOG("EntityManager",
-             "EntityManager initialized with " + std::to_string(entityCap) +
-                 " entity capacity and " + std::to_string(textureCap) +
-                 " texture capacity");
 }
 
 EntityID EntityManager::createEntity(FloatPair position, FloatPair scaling,
                                      int textureID, int clientId) {
-    DEBUG_LOG("EntityManager",
-              "Creating entity at position (" + std::to_string(position.x) +
-                  ", " + std::to_string(position.y) +
-                  ") with textureID: " + std::to_string(textureID));
 
     EntityID id = createEntityHelper(position, scaling, textureID);
     if (!id.isValid()) {
-        ERROR_LOG("EntityManager",
-                  "Failed to create entity - invalid ID returned");
         return INVALID_ENTITY_ID;
     }
 
     Entity *entity = entityPool_.getEntity(id);
-    VALIDATE_POINTER_RETURN(entity, "EntityManager", INVALID_ENTITY_ID);
 
     entity->initializeVariables();
-    TRACK_ENTITY_CREATION("Entity", entity);
 
-    INFO_LOG("EntityManager",
-             "Created entity with ID (index: " + std::to_string(id.index) +
-                 ", generation: " + std::to_string(id.generation) + ")");
     entity->ownerClientId = clientId;
     return id;
 }
@@ -115,6 +92,7 @@ EntityID EntityManager::createEntity(ShapeType shapeType, FloatPair position,
 EntityID EntityManager::createEntityHelper(FloatPair position,
                                            FloatPair scaling, int textureID) {
     EntityID id = entityPool_.createEntity();
+
     if (!id.isValid()) {
         std::cerr << "EntityManager: Failed to create entity in pool"
                   << std::endl;
@@ -122,6 +100,13 @@ EntityID EntityManager::createEntityHelper(FloatPair position,
     }
 
     Entity *entity = entityPool_.getEntity(id);
+
+    entity->addComponent<PhysicsData>();
+    entity->addComponent<EntityData>();
+    entity->addComponent<GraphicsData>();
+    entity->initComponents();
+    auto pData = entity->getComponent<PhysicsData>();
+
     if (!entity) {
         std::cerr
             << "EntityManager: Failed to get entity from pool after creation"
@@ -130,8 +115,8 @@ EntityID EntityManager::createEntityHelper(FloatPair position,
         return INVALID_ENTITY_ID;
     }
 
-    entity->position->x = position.x;
-    entity->position->y = position.y;
+    pData->position->x = position.x;
+    pData->position->y = position.y;
     entity->scaling->x = scaling.x;
     entity->scaling->y = scaling.y;
 
@@ -259,6 +244,7 @@ Texture *EntityManager::getTexture(int textureID) {
 }
 
 void EntityManager::setEntityTexture(Entity *entity, int textureID) {
+    auto pData = entity->getComponent<PhysicsData>();
     Texture *texture = getTexture(textureID);
     if (texture && entity) {
         entity->texture = texture;
@@ -266,8 +252,8 @@ void EntityManager::setEntityTexture(Entity *entity, int textureID) {
                            entity->texture->framesInTexture *
                            entity->scaling->x;
         entity->textureBox.h = texture->srcRect.h * entity->scaling->y;
-        entity->textureBox.x = entity->position->x;
-        entity->textureBox.y = entity->position->y;
+        entity->textureBox.x = pData->position->x;
+        entity->textureBox.y = pData->position->y;
     }
 }
 
@@ -281,32 +267,10 @@ void EntityManager::updateEntities(float deltaTime) {
         if (!entity)
             continue;
 
-        if ((entity->velocity || entity->acceleration) &&
-            entity->physicsApplied) {
-            entity->velocity->direction.x +=
-                entity->acceleration->direction.x * deltaTime;
-            entity->velocity->direction.y +=
-                entity->acceleration->direction.y * deltaTime;
-            // Clear per-frame acceleration to avoid unbounded accumulation
-            entity->acceleration->direction = {0.0f, 0.0f};
-            entity->position->x += entity->velocity->direction.x * deltaTime;
-            entity->position->y += entity->velocity->direction.y * deltaTime;
-        } else if (entity->velocity) {
-            entity->position->x += entity->velocity->direction.x *
-                                   entity->velocity->magnitude * deltaTime;
-            entity->position->y += entity->velocity->direction.y *
-                                   entity->velocity->magnitude * deltaTime;
-        }
+        entity->update(deltaTime);
 
-        for (int i = 0; i < entity->vertices.size(); i++) {
-            entity->vertices[i].x =
-                entity->verticesStable[i].x + entity->position->x;
-            entity->vertices[i].y =
-                entity->verticesStable[i].y + entity->position->y;
-        }
-
-        entity->textureBox.x = entity->position->x;
-        entity->textureBox.y = entity->position->y;
+        entity->textureBox.x = entity->getComponent<PhysicsData>()->position->x;
+        entity->textureBox.y = entity->getComponent<PhysicsData>()->position->y;
 
         if (entity->texture && entity->texture->framesInTexture > 1) {
             if (frameCounter % ANIMATION_DELAY == 0) {
@@ -335,7 +299,10 @@ void EntityManager::renderEntities(SDL_Renderer *renderer) {
             srcRect.w = frameWidth;
         }
 
-        SDL_FPoint screenPos = g_CameraManager->worldToScreen(entity->position->x, entity->position->y);
+        SDL_FPoint screenPos = g_CameraManager->worldToScreen(
+            entity->getComponent<PhysicsData>()->position->x,
+            entity->getComponent<PhysicsData>()->position->y
+        );
 
         halfX = srcRect.w * entity->scaling->x / 2;
         halfY = srcRect.h * entity->scaling->y / 2;
@@ -344,7 +311,7 @@ void EntityManager::renderEntities(SDL_Renderer *renderer) {
         // SDL_FRect dstRect = {
         //     entity->position->x - halfX, entity->position->y - halfY,
         //     srcRect.w * entity->scaling->x, srcRect.h * entity->scaling->y};
-        
+
         // Updated destRect to account for the camera system
         SDL_FRect dstRect = {
             screenPos.x - halfX,
@@ -380,7 +347,7 @@ void EntityManager::renderEntities(SDL_Renderer *renderer) {
 //             SDL_RenderLine(renderer, Current.x, Current.y, Next.x, Next.y);
 //         }
 //         SDL_RenderLine(
-//             renderer, 
+//             renderer,
 //             currentPoints[currentPoints.size() - 1].x,
 //             currentPoints[currentPoints.size() - 1].y,
 //             currentPoints[0].x, currentPoints[0].y
@@ -398,7 +365,7 @@ void EntityManager::renderDebug(SDL_Renderer *renderer) {
         Entity *entity = entityPool_.getEntity(id);
         if (!entity || !entity->texture)
             continue;
-        currentPoints = entity->vertices;
+        currentPoints = entity->getComponent<PhysicsData>()->vertices;
         SDL_FPoint screenA;
         SDL_FPoint screenB;
         for (int i = 0; i < currentPoints.size() - 1; i++) {

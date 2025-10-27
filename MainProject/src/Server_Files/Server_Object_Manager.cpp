@@ -26,15 +26,17 @@ void Server_Object_Manager::createStaticPlatforms(int textureID) {
                 platformScaling; // *() <- this thing goes to the memory
                                  // location of platform->scaling
                                  // and yeets a deep copy into there
-
-            EntityData entityData = {
-                EntityID(platformID.index, platformID.generation),
-                *platform->position,
-                platform->velocity->direction,
-                *platform->scaling,
-                true,
+            auto pData = platform->getComponent<PhysicsData>();
+            NetStruct entityData = {
                 -1,
-                platform->textureID // ADD THIS
+                pData->position->x, pData->position->y,
+                pData->velocity->direction.x, pData->velocity->direction.y,
+                platform->scaling->x, platform->scaling->y,
+                platform->textureID,
+                1, //hard coded
+                pData->physicsApplied,
+                platform->isActive,
+                EntityID(platformID.index, platformID.generation)
             };
             serverNetworkManager.addEntity(entityData);
         }
@@ -50,17 +52,20 @@ Entity *Server_Object_Manager::createMovingPlatform(int textureID) {
     if (movingPlatform_) {
         movingPlatform_->setPhysicsApplied(false);
         movingPlatform_->textureID = textureID;
-        movingPlatform_->velocity->direction.x = 100.0f;
+        movingPlatform_->getComponent<PhysicsData>()->velocity->direction.x = 100.0f;
         *(movingPlatform_->scaling) = {3.0f, 3.0f};
-
-        EntityData entityData = {
-            EntityID(movingPlatformID_.index, movingPlatformID_.generation),
-            *movingPlatform_->position,
-            movingPlatform_->velocity->direction,
-            *movingPlatform_->scaling,
-            true,
+        auto *pData = movingPlatform_->getComponent<PhysicsData>();
+        NetStruct entityData = {
             -1,
-            movingPlatform_->textureID};
+            pData->position->x, pData->position->y,
+            pData->velocity->direction.x, pData->velocity->direction.y,
+            movingPlatform_->scaling->x, movingPlatform_->scaling->y,
+            movingPlatform_->textureID,
+            1, // hard coded
+            pData->physicsApplied,
+            movingPlatform_->isActive,
+            EntityID(movingPlatformID_.index, movingPlatformID_.generation)
+        };
         serverNetworkManager.addEntity(entityData);
     }
 

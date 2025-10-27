@@ -142,7 +142,7 @@ int PeerGame::init() {
         movingPlatform = entityManager.getEntity(movingPlatformID);
         if (movingPlatform) {
             movingPlatform->setPhysicsApplied(false);
-            movingPlatform->velocity->direction.x =
+            movingPlatform->getComponent<PhysicsData>()->velocity->direction.x =
                 100.0f; // Move right at 100 px/s
             movingPlatform->localOnly = true;
             platforms.push_back(movingPlatform);
@@ -155,10 +155,11 @@ int PeerGame::init() {
     myLocalId_ = catID;
     Entity *catEntity = entityManager.getEntity(catID);
     if (catEntity) {
+        auto *pDataCat = catEntity->getComponent<PhysicsData>();
         catEntity->currentFrame = 0;
-        catEntity->physicsApplied = true;
-        catEntity->gravityApplied = true;
-        catEntity->velocity->direction = {0.0f, 0.0f};
+        pDataCat->physicsApplied = true;
+        pDataCat->gravityApplied = true;
+        pDataCat->velocity->direction = {0.0f, 0.0f};
         spawnedEntities.push_back(catID);
     }
 
@@ -198,10 +199,10 @@ void PeerGame::update(float dtSeconds) {
 
                 if (!A || !B)
                     return;
-                if (!A->physicsApplied && !B->physicsApplied)
+                if (!A->getComponent<PhysicsData>()->physicsApplied && !B->getComponent<PhysicsData>()->physicsApplied)
                     return;
 
-                CollisionInfo info = PhysicsData::checkCollision(*A, *B);
+                CollisionInfo info = Physics::checkCollision(*A, *B);
                 if (info.colliding) {
                     std::lock_guard<std::mutex> lock(contactMutex);
                     contacts.push_back({A, B, info});
@@ -217,10 +218,10 @@ void PeerGame::update(float dtSeconds) {
     std::vector<Job> collisionJobs;
     for (auto &c : contacts) {
         collisionJobs.push_back([&c]() {
-            if (!c.A->physicsApplied && !c.B->physicsApplied)
+            if (!c.A->getComponent<PhysicsData>()->physicsApplied && !c.B->getComponent<PhysicsData>()->physicsApplied)
                 return;
-            PhysicsData::resolveCollision(*c.A, *c.B, c.M);
-            PhysicsData::positionalCorrection(*c.A, *c.B, c.M);
+            Physics::resolveCollision(*c.A, *c.B, c.M);
+            Physics::positionalCorrection(*c.A, *c.B, c.M);
         });
     }
     jobSystem.runJobs(collisionJobs);
@@ -229,49 +230,50 @@ void PeerGame::update(float dtSeconds) {
 
     if (!networkConnected_) {
         movingPlatform = entityManager.getEntity(movingPlatformID);
-
+        auto *pDataMovingPlatform = movingPlatform->getComponent<PhysicsData>();
         if (moveRight &&
-            movingPlatform->position->x + movingPlatform->textureBox.w >=
+            pDataMovingPlatform->position->x + movingPlatform->textureBox.w >=
                 rightLimit) {
-            movingPlatform->position->x += -2.0f; // Move left
+            pDataMovingPlatform->position->x += -2.0f; // Move left
             moveRight = false;
-        } else if (!moveRight && movingPlatform->position->x <= leftLimit) {
-            movingPlatform->position->x += 2.0f; // Move right
+        } else if (!moveRight && pDataMovingPlatform->position->x <= leftLimit) {
+            pDataMovingPlatform->position->x += 2.0f; // Move right
             moveRight = true;
         }
 
         if (moveRight) {
-            movingPlatform->position->x += 2.0f; // Move right at 2 px/s
+            pDataMovingPlatform->position->x += 2.0f; // Move right at 2 px/s
         } else {
-            movingPlatform->position->x += -2.0f; // Move left at 2 px/s
+            pDataMovingPlatform->position->x += -2.0f; // Move left at 2 px/s
         }
-        PhysicsData::updateWorldVertices(*movingPlatform);
+        Physics::updateWorldVertices(*movingPlatform);
     }
 
     // for all physics applied objects, apply movement
     // DO NOT BLINDLY USE THIS FOR OBJECT MOVEMENT
     for (EntityID entityID : spawnedEntities) {
         Entity *entity = entityManager.getEntity(entityID);
-        if (!entity || !entity->physicsApplied)
+        auto *pData = entity->getComponent<PhysicsData>();
+        if (!entity || !pData->physicsApplied)
             continue;
         float moveSpeed = 200.0f;
 
         if (inputManager.keyPressed(LEFT)) {
-            entity->velocity->direction.x = -moveSpeed;
+            pData->velocity->direction.x = -moveSpeed;
         } else if (inputManager.keyPressed(RIGHT)) {
-            entity->velocity->direction.x = moveSpeed;
+            pData->velocity->direction.x = moveSpeed;
         } else {
-            entity->velocity->direction.x = 0.0f;
+            pData->velocity->direction.x = 0.0f;
         }
 
         if (inputManager.keyPressed(UP)) {
-            entity->velocity->direction.y = -moveSpeed;
+            pData->velocity->direction.y = -moveSpeed;
         } else if (inputManager.keyPressed(DOWN)) {
-            entity->velocity->direction.y = moveSpeed;
+            pData->velocity->direction.y = moveSpeed;
         }
 
         if (entityID == catID) {
-            g_CameraManager->update(entity->position->x, entity->position->y, dtSeconds);
+            g_CameraManager->update(pData->position->x, pData->position->y, dtSeconds);
         }
     }
 
@@ -299,13 +301,13 @@ void PeerGame::update(float dtSeconds) {
     if (clientId_ != -1 && myLocalId_.isValid() && myServerId_.isValid()) {
 
         // grab local copy of my object
-        Entity *me = entityManager.getEntity(myLocalId_);
-        if (me) {
+        Entity *localEntity = entityManager.getEntity(myLocalId_);
+        if (localEntity) {
             NetStruct snap{};
             snap.ownerClientId = clientId_;
-            snap.id = myServerId_; // IMPORTANT: server ID, not local ID
-            snap.position = *(me->position);
-            snap.velocity = me->velocity->direction;
+            snap.entityid = myServerId_; // IMPORTANT: server ID, not local ID
+            snap.position = *(localEntity->getComponent<PhysicsData>()->position);
+            snap.velocity = localEntity->getComponent<PhysicsData>()->velocity->direction;
 
             std::vector<NetStruct> batch{snap};
             networkManager_.queueMoveBatch(batch);
@@ -327,8 +329,8 @@ void PeerGame::render() {}
 
 void PeerGame::end() {
     NetStruct netDestroy;
-    netDestroy.id.generation = myServerId_.generation;
-    netDestroy.id.index = myServerId_.index;
+    netDestroy.entityid.generation = myServerId_.generation;
+    netDestroy.entityid.index = myServerId_.index;
     networkManager_.queueDestroy(netDestroy);
     if (serverThread_.joinable()) {
         networkManager_.queueKillServer();
@@ -354,7 +356,7 @@ void PeerGame::applyServerState(const ServerState &state) {
     liveServerKeys.clear();
     liveServerKeys.reserve(state.entities.size());
     // iterate through all entities from server
-    for (const EntityData &ed : state.entities) {
+    for (const NetStruct &ed : state.entities) {
         const uint64_t skey = pack(ed.entityid);
         liveServerKeys.insert(pack(ed.entityid));
 
@@ -372,7 +374,7 @@ void PeerGame::applyServerState(const ServerState &state) {
         if (!entity) {
 
             // if this is "my" server-owned player, capture both IDs
-            if (ed.clientId == clientId_ && myServerId_ != ed.entityid) {
+            if (ed.ownerClientId == clientId_ && myServerId_ != ed.entityid) {
                 myServerId_.index = ed.entityid.index;
                 myServerId_.generation = ed.entityid.generation;
                 std::cout << "Bound my localId=" << myLocalId_.index
@@ -384,7 +386,7 @@ void PeerGame::applyServerState(const ServerState &state) {
                 // create a local replica and bind the mapping
                 localId = entityManager.createEntity(
                     ed.position, ed.scaling,
-                    ed.textureid >= 0 ? ed.textureid : spriteTextureID_,
+                    ed.textureId >= 0 ? ed.textureId : spriteTextureID_,
                     /*clientId*/ -1); // replica: server-owned
                 entity = entityManager.getEntity(localId);
                 sid2lid_[skey] = localId;
@@ -394,20 +396,20 @@ void PeerGame::applyServerState(const ServerState &state) {
 
         if (!entity)
             continue;
-
+        auto *pData = entity->getComponent<PhysicsData>();
         // For my entity: don't stomp position; do light reconciliation if
         // desired
-        if (ed.clientId == clientId_) {
+        if (ed.ownerClientId == clientId_) {
             // optional reconciliation if drift is large:
             // float dx = entity->position->x - ed.position.x; etc.
-            entity->velocity->direction.x = ed.velocity.x;
-            entity->velocity->direction.y = ed.velocity.y;
+            pData->velocity->direction.x = ed.velocity.x;
+            pData->velocity->direction.y = ed.velocity.y;
         } else {
             // For others: authoritative server transform
-            entity->position->x = ed.position.x;
-            entity->position->y = ed.position.y;
-            entity->velocity->direction.x = ed.velocity.x;
-            entity->velocity->direction.y = ed.velocity.y;
+            pData->position->x = ed.position.x;
+            pData->position->y = ed.position.y;
+            pData->velocity->direction.x = ed.velocity.x;
+            pData->velocity->direction.y = ed.velocity.y;
         }
     }
     for (auto it = sid2lid_.begin(); it != sid2lid_.end();) {

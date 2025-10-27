@@ -5,10 +5,11 @@
 #include <vector>
 #include "data_structs.h"
 #include <mutex>
-#include <unordered_map>
 #include <utility>
+#include "Component.h"  // must come before PhysicsData.h
+#include <unordered_map>
 #include <typeindex>
-#include "Component.h"
+#include "engineComponents.h"
 
 
 /**
@@ -58,6 +59,8 @@ class Entity {
 
     // THIS IS FOR COMPONENT UPDATES, NOT PHYSICS, RENDERING, ETC
     void update(float dt);
+    //SAME AS ABOVE, FOR COMPONENTS ONLY
+    void initComponents();
 
 
     int ownerClientId = -1;
@@ -66,11 +69,6 @@ class Entity {
     bool localOnly = false;
     bool isActive = true;
 
-    /** enum used to define what shape behaviors will be used to calculate
-     * collision
-     *
-     */
-    ShapeType shape;
 
     /** @brief Pointer to the texture used for rendering this entity */
     Texture *texture;
@@ -86,71 +84,9 @@ class Entity {
      */
     SDL_FRect textureBox;
 
-    /** @brief POLYGON: List of points used for collision detection. Points are
-     * organized in clockwise order By default, four points will be generated in
-     * clockwise order starting from the top right corner of an assumed
-     * rectangle hitbox. It is recommended to start ordering points from the
-     * right of the top most point
-     */
-    std::vector<SDL_FPoint> vertices;
-    // this holds the origional locations of the verticies, do not modify this
-    // one after instantiation or the update code will not accurately move
-    // objects.
-    std::vector<SDL_FPoint> verticesStable;
-
-    /**
-     * @brief CIRCLE: stores the radius of the circle, used for collision
-     * detection and physics calculations
-     */
-    float radius;
-
-    /**
-     * @brief ELLIPSE: Stores the height and width of the ellipse facing up.
-     */
-    float width;
-    float height;
-    FloatPair ellipseRadii;
-
-    /** @brief the object's mass */
-    float mass = 1;
-
-    /**@brief moment of inertia */
-    float inertia;
-
-    /**@brief the object's rotation */
-    float rotation = 1;
-
-    // helpers for math calculations
-    float inverseMass;
-    float inverseInertia;
-
-    // friction logic
-    float angularVelocity = 0.0f; // radians/sec
-    float restitution = 0.1f;     // 0..1 (bounciness)
-    float staticFriction = 0.6f;  // μ_s
-    float dynamicFriction = 0.4f; // μ_k
-
-
-    std::unique_ptr<FloatPair>    size;
-    std::unique_ptr<FloatPair>    position;
     std::unique_ptr<FloatPair>    scaling;
-    std::unique_ptr<Velocity>     velocity;
-    std::unique_ptr<Acceleration> acceleration;
-    std::unique_ptr<Acceleration> angledAcceleration;
 
 
-    /** @brief Flag indicating whether physics simulation is applied to this
-     * entity */
-    bool physicsApplied;
-
-    /** @brief Flag indicating whether gravity is applied to this entity with
-     * gravity related flag */
-    // physics must be applied for this flag to be considered.
-    bool gravityApplied;
-
-    /** @brief Grounded state for platformer logic (false = air, true =
-     * grounded) */
-    bool grounded;
 
     /** @brief this is called after all variables, textures, and assets for this
      * entity is loaded in */
@@ -180,7 +116,7 @@ T* Entity::addComponent(Args&&... args) {
     comp->setOwner(this);
     T* ptr = comp.get();
     components[type] = std::move(comp);
-    ptr->start();
+    ptr->init();
     return ptr;
 }
 

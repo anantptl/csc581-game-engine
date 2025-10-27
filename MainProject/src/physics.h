@@ -42,14 +42,14 @@ struct Projection {
 };
 
 /**
- * @class PhysicsData
+ * @class Physics
  * @brief Static class providing physics simulation and collision detection
  *
  * Handles gravity simulation, collision detection between bounding boxes,
  * and collision resolution. All methods are static for easy access throughout
  * the application.
  */
-class PhysicsData {
+class Physics {
   public:
     /**
      * @brief Sets the global gravity strength
@@ -65,7 +65,7 @@ class PhysicsData {
 
     /**
      * @brief Applies gravity to an entity over time
-     * @param e The entity to apply gravity to
+     * @param entity The entity to apply gravity to
      * @param dt
      *
      * Adds gravitational acceleration to the entity's velocity.
@@ -73,10 +73,10 @@ class PhysicsData {
      */
     /**
      * @brief Applies gravitational acceleration to the entity's velocity
-     * @param e Entity to update
+     * @param entity Entity to update
      * @param dt Delta time in seconds
      */
-    static void applyGravity(Entity &e, float dt);
+    static void applyGravity(Entity &entity, float dt);
 
     /**
      * @brief Integrates accumulated forces and updates velocity/position
@@ -88,13 +88,6 @@ class PhysicsData {
     // Note: Floor-based gravity helper removed from the interface. Use
     // collision and manifold utilities with integration for ground handling.
 
-    /**
-     * @brief Checks if two axis-aligned bounding boxes are intersecting
-     * @param a First bounding box
-     * @param b Second bounding box
-     * @return True if the boxes are intersecting, false otherwise
-     */
-    static bool isAABBIntersecting(const SDL_FRect &a, const SDL_FRect &b);
 
     /**
      * @brief Computes broad- and narrow-phase collision information between
@@ -103,7 +96,7 @@ class PhysicsData {
      * @param b Second entity
      * @return CollisionInfo describing contact state and manifold data
      */
-    static CollisionInfo checkCollision(const Entity &a, const Entity &b);
+    static CollisionInfo checkCollision(Entity &a, Entity &b);
 
     /**
      * @brief Resolves a detected collision between two entities
@@ -116,9 +109,9 @@ class PhysicsData {
 
     /**
      * @brief Updates cached world-space polygon vertices for an entity
-     * @param e Entity whose world vertices should be regenerated
+     * @param entity Entity whose world vertices should be regenerated
      */
-    static void updateWorldVertices(Entity &e);
+    static void updateWorldVertices(Entity &entity);
 
     /**
      * @brief Clips interpenetration along the collision normal

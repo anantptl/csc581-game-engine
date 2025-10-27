@@ -82,24 +82,30 @@ void GameServer::stop() {
 void GameServer::updateGame(float dt) {
 
     if (movingPlatform_) {
-        if (moveRight_ && movingPlatform_->position->x + 100 >= rightLimit_) {
-            movingPlatform_->position->x -= 2.0f;
+        auto *pDataMPlat = movingPlatform_->getComponent<PhysicsData>();
+        if (moveRight_ && pDataMPlat->position->x + 100 >= rightLimit_) {
+            pDataMPlat->position->x -= 2.0f;
             moveRight_ = false;
-        } else if (!moveRight_ && movingPlatform_->position->x <= leftLimit_) {
-            movingPlatform_->position->x += 2.0f;
+        } else if (!moveRight_ && pDataMPlat->position->x <= leftLimit_) {
+            pDataMPlat->position->x += 2.0f;
             moveRight_ = true;
         }
 
         if (moveRight_) {
-            movingPlatform_->position->x += 2.0f;
+            pDataMPlat->position->x += 2.0f;
         } else {
-            movingPlatform_->position->x -= 2.0f;
+            pDataMPlat->position->x -= 2.0f;
         }
 
-        EntityData entityData = {
-            EntityID(movingPlatformID_.index, movingPlatformID_.generation),
-            *movingPlatform_->position, movingPlatform_->velocity->direction,
-            true, -1};
+        NetStruct entityData = { -1,
+            pDataMPlat->position->x, pDataMPlat->position->y,
+            pDataMPlat->velocity->direction.x, pDataMPlat->velocity->direction.y,
+            movingPlatform_->scaling->x, movingPlatform_->scaling->y,
+            movingPlatform_->textureID,
+            1, //hard coded
+            pDataMPlat->physicsApplied,
+            movingPlatform_->isActive,
+            EntityID(movingPlatformID_.index, movingPlatformID_.generation)};
         serverNetworkManager.updateEntity(entityData);
     }
 

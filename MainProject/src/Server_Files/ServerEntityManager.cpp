@@ -38,6 +38,9 @@ void ServerEntityManager::init(int entityCap, int textureCap) {
 
     entityPool_ = EntityPool(entityCap);
     textures.reserve(textureCap);
+    for (int i = 0; i < textureCap; i++) {
+        textures.emplace_back(nullptr);
+    }
 
     INFO_LOG("ServerEntityManager",
              "ServerEntityManager initialized with " +
@@ -132,13 +135,21 @@ EntityID ServerEntityManager::createEntityHelper(FloatPair position,
         entityPool_.destroyEntity(id);
         return INVALID_ENTITY_ID;
     }
+    entity->addComponent<PhysicsData>();
+    entity->addComponent<EntityData>();
+    entity->addComponent<GraphicsData>();
+    entity->initComponents();
+    auto *pData = entity->getComponent<PhysicsData>();
 
-    entity->position->x = position.x;
-    entity->position->y = position.y;
+    pData->position->x = position.x;
+    pData->position->y = position.y;
     entity->scaling->x = scaling.x;
     entity->scaling->y = scaling.y;
 
     entity->textureID = textureID;
+
+    entity->texture = getTexture(textureID);
+
 
     std::cout << "ServerEntityManager: Created entity with ID (index: "
               << id.index << ", generation: " << id.generation << ")"
@@ -236,6 +247,7 @@ Texture *ServerEntityManager::getTexture(int textureID) {
 }
 
 void ServerEntityManager::setEntityTexture(Entity *entity, int textureID) {
+    auto pData = entity->getComponent<PhysicsData>();
     Texture *texture = getTexture(textureID);
     if (texture && entity) {
         entity->texture = texture;
@@ -243,8 +255,8 @@ void ServerEntityManager::setEntityTexture(Entity *entity, int textureID) {
                            entity->texture->framesInTexture *
                            entity->scaling->x;
         entity->textureBox.h = texture->srcRect.h * entity->scaling->y;
-        entity->textureBox.x = entity->position->x;
-        entity->textureBox.y = entity->position->y;
+        entity->textureBox.x = pData->position->x;
+        entity->textureBox.y = pData->position->y;
     }
 }
 
@@ -258,31 +270,16 @@ void ServerEntityManager::updateEntities(float deltaTime) {
         if (!entity)
             continue;
 
-        if ((entity->velocity || entity->acceleration) &&
-            entity->physicsApplied) {
-            entity->velocity->direction.x +=
-                entity->acceleration->direction.x * deltaTime;
-            entity->velocity->direction.y +=
-                entity->acceleration->direction.y * deltaTime;
-            // Clear per-frame acceleration to avoid unbounded accumulation
-            entity->acceleration->direction = {0.0f, 0.0f};
-            entity->position->x += entity->velocity->direction.x * deltaTime;
-            entity->position->y += entity->velocity->direction.y * deltaTime;
-        } else if (entity->velocity) {
-            entity->position->x += entity->velocity->direction.x *
-                                   entity->velocity->magnitude * deltaTime;
-            entity->position->y += entity->velocity->direction.y *
-                                   entity->velocity->magnitude * deltaTime;
-        }
+        entity->update(deltaTime);
 
-        for (int i = 0; i < entity->vertices.size(); i++) {
-            entity->vertices[i].x =
-                entity->verticesStable[i].x + entity->position->x;
-            entity->vertices[i].y =
-                entity->verticesStable[i].y + entity->position->y;
-        }
-
-        entity->textureBox.x = entity->position->x;
-        entity->textureBox.y = entity->position->y;
+        entity->textureBox.x = entity->getComponent<PhysicsData>()->position->x;
+        entity->textureBox.y = entity->getComponent<PhysicsData>()->position->y;
     }
+}
+
+void ServerEntityManager::addTexture(int textureID, int framesInTexture) {
+    textures[textureID] = new Texture();
+    Texture *texture = textures[textureID];
+    texture->framesInTexture = framesInTexture;
+    texture->texture = nullptr;
 }

@@ -105,7 +105,7 @@ static bool probeServer(zmq::context_t &ctx, const std::string &host,
 
         // Drain the payload frame (we don't care what's inside)
         zmq::message_t payload;
-        probe.recv(payload, zmq::recv_flags::dontwait);
+        //probe.recv(payload, zmq::recv_flags::dontwait);
         return true;
     } catch (...) {
         return false;
@@ -349,23 +349,23 @@ bool NetworkManager::receiveStateUpdate(ServerState &out) {
     out.entities.clear();
     out.entities.reserve(lastState_.size());
     for (const NetStruct &se : lastState_) {
-        EntityData ed{};
-        ed.entityid.index = se.id.index;
-        ed.entityid.generation = se.id.generation;
+        NetStruct ed{};
+        ed.entityid.index = se.entityid.index;
+        ed.entityid.generation = se.entityid.generation;
         ed.position = se.position;
         ed.velocity = se.velocity;
         ed.isActive = (se.isActive != 0);
-        ed.clientId = se.ownerClientId;
-        ed.textureid = se.textureId;
+        ed.ownerClientId = se.ownerClientId;
+        ed.textureId = se.textureId;
         ed.scaling = se.scaling;
         out.entities.push_back(ed);
     }
     return true;
 }
 
-std::vector<EntityData> NetworkManager::getAllEntities() const {
+std::vector<NetStruct> NetworkManager::getAllEntities() const {
     std::lock_guard<std::mutex> lock(serverDataMutex_);
-    std::vector<EntityData> entities;
+    std::vector<NetStruct> entities;
     for (const auto &pair : serverEntities_) {
         entities.push_back(pair.second);
     }

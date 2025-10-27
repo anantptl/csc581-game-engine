@@ -108,13 +108,13 @@ class Server_Networking {
      * @brief Adds a new entity to the server's entity list
      * @param entity EntityData containing entity information
      */
-    void addEntity(const EntityData &entity);
+    void addEntity(const NetStruct &entity);
 
     /**
      * @brief Updates an existing entity in the server's entity list
      * @param entity EntityData containing updated entity information
      */
-    void updateEntity(const EntityData &entity);
+    void updateEntity(const NetStruct &entity);
 
     /**
      * @brief Removes an entity from the server's entity list
@@ -126,7 +126,7 @@ class Server_Networking {
      * @brief Gets all entities managed by the server
      * @return Vector of EntityData containing all server entities
      */
-    std::vector<EntityData> getAllEntities() const;
+    std::vector<NetStruct> getAllEntities() const;
     /** @} */
 
     /**
@@ -186,7 +186,7 @@ class Server_Networking {
     std::atomic<bool> running_;
 
     /** @brief Map of entity ID to entity data for server state management */
-    std::map<EntityID, EntityData> serverEntities_;
+    std::map<EntityID, NetStruct> serverEntities_;
     /** @brief Map of client ID to their entity ID */
     std::map<int, EntityID> clientToEntityMap_;
 

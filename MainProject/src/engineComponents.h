@@ -19,7 +19,6 @@ struct PhysicsData: public Component {
     // movement calculation variables
     std::unique_ptr<FloatPair>    size;
     std::unique_ptr<FloatPair>    position;
-    std::unique_ptr<FloatPair>    scaling;
     std::unique_ptr<Velocity>     velocity;
     std::unique_ptr<Acceleration> acceleration;
     std::unique_ptr<Acceleration> angledAcceleration;
@@ -43,7 +42,16 @@ struct PhysicsData: public Component {
     std::unique_ptr<FloatPair> ellipseRadii;
 
     //polygons
+    /** @brief POLYGON: List of points used for collision detection. Points are
+     * organized in clockwise order By default, four points will be generated in
+     * clockwise order starting from the top right corner of an assumed
+     * rectangle hitbox. It is recommended to start ordering points from the
+     * right of the top most point
+     */
     std::vector<SDL_FPoint> vertices;
+    // this holds the origional locations of the verticies, do not modify this
+    // one after instantiation or the update code will not accurately move
+    // objects.
     std::vector<SDL_FPoint> verticesStable;
 
     // flags
@@ -51,9 +59,9 @@ struct PhysicsData: public Component {
     bool gravityApplied = false;
 
     void init() override;
-    void update(float dt) override;
+    void update(float deltaTime) override;
     void onDestroy() override;
-    std::string getName() const override{return "Physics";};
+    [[nodiscard]] std::string getName() const override{return "Physics";};
 };
 
 struct EntityData: public Component {
@@ -65,7 +73,7 @@ struct EntityData: public Component {
     void init() override;
     void update(float dt) override;
     void onDestroy() override;
-    std::string getName() const override{return "Entity";};
+    [[nodiscard]] std::string getName() const override{return "Entity";};
 };
 
 struct GraphicsData: public Component {
@@ -73,10 +81,11 @@ struct GraphicsData: public Component {
     int textureId = -1;
     int currentFrame = 0;
     SDL_FRect textureBox = {0, 0, 0, 0};
+    std::unique_ptr<FloatPair>    scaling;
 
     void init() override;
     void update(float dt) override;
     void onDestroy() override;
-    std::string getName() const override{return "Graphics";};
+    [[nodiscard]] std::string getName() const override{return "Graphics";};
 };
 

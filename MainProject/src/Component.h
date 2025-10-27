@@ -1,10 +1,10 @@
 #pragma once
 #include <string>
 
-class GameObject;
+class Entity;
 
 /**
- * @brief Base class for all components that can be attached to a GameObject.
+ * @brief Base class for all components that can be attached to an Entity.
  */
 class Component {
 public:
@@ -20,8 +20,8 @@ public:
     virtual std::string getName() const = 0;
 
     // Assigns the owning entity
-    void setOwner(GameObject* owner) { owner_ = owner; }
+    void setOwner(Entity* owner) { owner_ = owner; }
 
 protected:
-    GameObject* owner_ = nullptr;
+    Entity* owner_ = nullptr;
 };

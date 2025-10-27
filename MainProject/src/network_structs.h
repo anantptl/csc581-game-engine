@@ -52,31 +52,6 @@ struct ClientMovement {
 };
 
 /**
- * **NETWORKING**
- * @struct EntityData
- * @brief Structure for entity data to be sent over network
- */
-struct EntityData {
-    EntityID entityid;
-    FloatPair position;
-    FloatPair velocity;
-    FloatPair scaling;
-    bool isActive;
-    int clientId; /**< -1 for server-controlled entities */
-    int textureid;
-};
-
-/**
- * **NETWORKING**
- * @struct ServerState
- * @brief Structure for server state data
- */
-struct ServerState {
-    std::vector<EntityData> entities;
-    uint64_t timestamp;
-};
-
-/**
  * @struct NetStruct
  * @brief Payload for CREATE requests.
  */
@@ -98,8 +73,18 @@ struct NetStruct {
     /** Whether the entity is active (0 = no, 1 = yes). */
     uint8_t isActive;
     /** EntityID of the object */
-    EntityID id;
+    EntityID entityid;
 
+};
+
+/**
+ * **NETWORKING**
+ * @struct ServerState
+ * @brief Structure for server state data
+ */
+struct ServerState {
+    std::vector<NetStruct> entities;
+    uint64_t timestamp;
 };
 
 /**

@@ -7,49 +7,24 @@
 #include <ostream>
 
 #include "data_structs.h"
-
+#include "physics.h"
 
 
 Entity::Entity()
     : ownerClientId(-1)
     , localOnly(false)
     , isActive(true)
-    , shape()   // or whatever your engine’s default shape is
     , texture(nullptr)
     , textureID(-1)
     , currentFrame(0)
     , textureBox{0, 0, 0, 0}
-    , radius(0.0f)
-    , width(0.0f)
-    , height(0.0f)
-    , ellipseRadii{0.0f, 0.0f}
-    , mass(1.0f)
-    , inertia(0.0f)
-    , rotation(0.0f)
-    , inverseMass(0.0f)
-    , inverseInertia(0.0f)
-    , angularVelocity(0.0f)
-    , restitution(0.1f)
-    , staticFriction(0.6f)
-    , dynamicFriction(0.4f)
-    , size(std::make_unique<FloatPair>())
-    , position(std::make_unique<FloatPair>())
     , scaling(std::make_unique<FloatPair>())
-    , velocity(std::make_unique<Velocity>())
-    , acceleration(std::make_unique<Acceleration>())
-    , angledAcceleration(std::make_unique<Acceleration>())
-    , physicsApplied(false)
-    , gravityApplied(false)
-    , grounded(false)
 {
-    textureBox = SDL_FRect{position->x, position->y, 0.0f, 0.0f};
-    grounded = false;
     currentFrame = 0;
     texture = nullptr;
-    physicsApplied = false;
-    textureBox = SDL_FRect{position->x, position->y, 0.0f, 0.0f};
     scaling->x = 1.0f;
     scaling->y = 1.0f;
+    textureBox = {0.0f, 0.0f, 0.0f, 0.0f};
 }
 
 // Entity::Entity(const Entity& other)
@@ -242,27 +217,33 @@ Entity::~Entity() {
 
 
 void Entity::initializeVariables() {
-    if (mass <= 0.0f) {
-        inverseMass = 0.0f;
-        inertia = std::numeric_limits<float>::infinity();
-        inverseInertia = 0.0f;
+
+    auto pData = this->getComponent<PhysicsData>();
+    auto gData = this->getComponent<GraphicsData>();
+    auto eData = this->getComponent<EntityData>();
+
+
+    if (pData->mass <= 0.0f) {
+        pData->inverseMass = 0.0f;
+        pData->inertia = std::numeric_limits<float>::infinity();
+        pData->inverseInertia = 0.0f;
         return;
     }
 
-    inverseMass = 1.0f / mass;
+    pData->inverseMass = 1.0f / pData->mass;
 
-    switch (shape) {
+    switch (pData->shape) {
 
     case SHAPE_CIRCLE: {
-        inertia = 0.5f * mass * radius * radius;
+        pData->inertia = 0.5f * pData->mass * pData->radius * pData->radius;
         break;
     }
 
     case SHAPE_ELLIPSE: {
-        const float a = width * 0.5f;
-        const float b = height * 0.5f;
-        inertia = 0.25f * mass * (a * a + b * b);
-        ellipseRadii = {a, b};
+        const float a = pData->width * 0.5f;
+        const float b = pData->height * 0.5f;
+        pData->inertia = 0.25f * pData->mass * (a * a + b * b);
+        pData->ellipseRadii = std::make_unique<FloatPair>(FloatPair{a, b});;
         break;
     }
 
@@ -274,50 +255,59 @@ void Entity::initializeVariables() {
     }
     default: {
         float maxRadiusSq = 0.0f;
-        if (vertices.empty()) {
+        if (pData->vertices.empty()) {
             SDL_FPoint topRight = {textureBox.w / 2, -textureBox.h / 2};
             SDL_FPoint bottomRight = {textureBox.w / 2, textureBox.h / 2};
             SDL_FPoint bottomLeft = {-textureBox.w / 2, textureBox.h / 2};
             SDL_FPoint topLeft = {-textureBox.w / 2, -textureBox.h / 2};
 
-            vertices.push_back(topRight);
-            vertices.push_back(topLeft);
-            vertices.push_back(bottomLeft);
-            vertices.push_back(bottomRight);
+            pData->vertices.push_back(topRight);
+            pData->vertices.push_back(topLeft);
+            pData->vertices.push_back(bottomLeft);
+            pData->vertices.push_back(bottomRight);
         }
-        for (auto &v : vertices) {
+        for (auto &v : pData->vertices) {
             float d2 = v.x * v.x + v.y * v.y;
             if (d2 > maxRadiusSq)
                 maxRadiusSq = d2;
         }
 
-        verticesStable = vertices;
+        pData->verticesStable = pData->vertices;
 
-        shape = SHAPE_POLYGON;
+        pData->shape = SHAPE_POLYGON;
 
-        inertia = 0.5f * mass * maxRadiusSq;
+        pData->inertia = 0.5f * pData->mass * maxRadiusSq;
         break;
     }
     }
 
-    inverseInertia =
-        (inertia == 0.0f || !std::isfinite(inertia)) ? 0.0f : 1.0f / inertia;
+    pData->inverseInertia =
+        (pData->inertia == 0.0f || !std::isfinite(pData->inertia)) ? 0.0f : 1.0f / pData->inertia;
 }
 
 void Entity::setPhysicsApplied(bool physics) {
-    physicsApplied = physics;
-    if (physicsApplied) {
-        this->mass = std::numeric_limits<float>::infinity();
-        this->inverseMass = 0;
-        this->inverseInertia = 0;
-        this->inertia = std::numeric_limits<float>::infinity();
+    auto *pData = this->getComponent<PhysicsData>();
+    pData->physicsApplied = physics;
+    if (pData->physicsApplied) {
+        pData->mass = std::numeric_limits<float>::infinity();
+        pData->inverseMass = 0;
+        pData->inverseInertia = 0;
+        pData->inertia = std::numeric_limits<float>::infinity();
     }
 }
 
-void Entity::setGravityApplied(bool gravity) {}
+void Entity::setGravityApplied(bool gravity) {
+    auto *pData = this->getComponent<PhysicsData>();
+    pData->physicsApplied = gravity;
+}
 
 
 void Entity::update(float dt) {
     for (auto& [_, component] : components)
         component->update(dt);
+}
+
+void Entity::initComponents() {
+    for (auto& [_, component] : components)
+        component->init();
 }

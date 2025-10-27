@@ -312,7 +312,7 @@ void NetworkedGame::update(float dtSeconds) {
         if (me) {
             NetStruct snap{};
             snap.ownerClientId = clientId_;
-            snap.id = myServerId_; // IMPORTANT: server ID, not local ID
+            snap.entityid = myServerId_; // IMPORTANT: server ID, not local ID
             snap.position = *(me->position);
             snap.velocity = me->velocity->direction;
 
@@ -334,8 +334,8 @@ void NetworkedGame::render() {}
 
 void NetworkedGame::end() {
     NetStruct netDestroy;
-    netDestroy.id.generation = myServerId_.generation;
-    netDestroy.id.index = myServerId_.index;
+    netDestroy.entityid.generation = myServerId_.generation;
+    netDestroy.entityid.index = myServerId_.index;
     networkManager_.queueDestroy(netDestroy);
 
     // Shutdown component system

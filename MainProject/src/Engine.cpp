@@ -117,10 +117,10 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
             entityManager.getActiveEntities();
         for (EntityID entityID : activeEntities) {
             Entity *entity = entityManager.getEntity(entityID);
-            if (!entity || !entity->physicsApplied)
+            if (!entity || !entity->getComponent<PhysicsData>()->physicsApplied)
                 continue;
 
-            PhysicsData::applyGravity(*entity, dt);
+            Physics::applyGravity(*entity, dt);
         }
 
         game_->update(dt);

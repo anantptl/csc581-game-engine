@@ -179,6 +179,8 @@ class ServerEntityManager {
      */
     void renderDebug(SDL_Renderer *renderer);
 
+    void addTexture(int textureID, int framesInTextre);
+
     /**
      * @brief Gets all active EntityIDs (for iteration)
      * @return Vector of all active EntityIDs
