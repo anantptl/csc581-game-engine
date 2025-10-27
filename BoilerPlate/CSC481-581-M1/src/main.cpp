@@ -35,6 +35,8 @@ int main(int argc, char *argv[]) {
         SDL_Quit();
         return 1;
     }
+    SDL_SetWindowResizable(window, true);
+    SDL_SetWindowBordered(window, true);
 
     // Load the texture from the assets folder
     AppState state;

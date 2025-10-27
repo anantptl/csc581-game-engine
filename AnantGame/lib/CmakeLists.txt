@@ -1,0 +1,78 @@
+# Builds the engine into a library
+
+# Set a minimum CMake version
+cmake_minimum_required(VERSION 3.10)
+project(GameEngine CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+# Find SDL3 dependencies
+find_package(SDL3 REQUIRED)
+find_package(SDL3_image REQUIRED)
+
+# Find 0MQ dependencies
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(ZMQ REQUIRED libzmq)
+pkg_check_modules(CPPZMQ REQUIRED cppzmq)
+
+# Create a library for the engine
+add_library(GameEngine STATIC
+    # Entity files
+    ${GAME_ENGINE_SOURCE_DIR}/entity.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/entity_manager.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/entity_pool.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/destruction_queue.cpp
+
+    # Helper files
+    ${GAME_ENGINE_SOURCE_DIR}/input.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/physics.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/window_manager.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/Engine.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/Game.h
+    ${GAME_ENGINE_SOURCE_DIR}/Config.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/Timeline.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/debug_system.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/JobSystem.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/window_manager.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/NetworkedGame.cpp
+
+    # Networking files
+    ${GAME_ENGINE_SOURCE_DIR}/network_manager.cpp
+
+    # Server-specific files
+    ${GAME_ENGINE_SOURCE_DIR}/Server_Files/GameServer.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/Server_Files/GameServer.h
+    ${GAME_ENGINE_SOURCE_DIR}/Server_Files/Server_Object_Manager.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/Server_Files/Server_Object_Manager.h
+    ${GAME_ENGINE_SOURCE_DIR}/Server_Files/Server_Networking.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/Server_Files/Server_Networking.h
+    ${GAME_ENGINE_SOURCE_DIR}/Server_Files/ServerRenderer.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/Server_Files/ServerRenderer.h
+    ${GAME_ENGINE_SOURCE_DIR}/Server_Files/ServerEntityManager.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/Server_Files/ServerEntityManager.h
+    ${GAME_ENGINE_SOURCE_DIR}/Server_Files/ServerJobSystem.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/Server_Files/ServerJobSystem.h
+    ${GAME_ENGINE_SOURCE_DIR}/Server_Files/ServerDestructionQueue.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/Server_Files/ServerDestructionQueue.h
+)
+
+# Public include directories
+target_include_directories(GameEngine
+    PUBLIC
+        ${GAME_ENGINE_SOURCE_DIR}
+        ${GAME_ENGINE_SOURCE_DIR}/..
+        ${ZMQ_INCLUDE_DIRS}
+        ${CPPZMQ_INCLUDE_DIRS}
+)
+
+# Link the engine against dependencies
+target_link_libraries(GameEngine
+    PUBLIC
+        SDL3::SDL3
+        SDL3_image::SDL3_image
+        ${ZMQ_LIBRARIES}
+        ${CPPZMQ_LIBRARIES}
+)
+
+target_link_directories(GameEngine PUBLIC ${ZMQ_LIBRARY_DIRS})

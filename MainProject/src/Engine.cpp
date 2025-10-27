@@ -1,86 +1,178 @@
-#include <chrono>
-#include <thread>
-#include <algorithm>
-#include <iostream>
+// this file was created with minor AI Assistance
+
 #include "Engine.h"
+#include "debug_system.h"
+#include "entity_id.h"
+#include <algorithm>
+#include <chrono>
+#include <cstdlib>
+#include <iostream>
+#include <thread>
 
-// Constructor for the game, also makes the engine own everything
-Engine::Engine(std::unique_ptr<IGame> game)
-    : game_(std::move(game)) {}
+Engine::Engine(std::unique_ptr<IGame> game) : game_(std::move(game)) {
+    DEBUG_LOG("Engine", "Constructor called");
+}
 
-void Engine::run(double targetFps, double maxRunSeconds) {
+int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
+                int textureCap) {
     using clock = std::chrono::high_resolution_clock;
     using secondsd = std::chrono::duration<double>;
 
-    //frame cap will be set to the provided targetFps
+    DEBUG_LOG("Engine", "Starting engine run with targetFps=" +
+                            std::to_string(targetFps) +
+                            ", maxRunSeconds=" + std::to_string(maxRunSeconds) +
+                            ", entityCap=" + std::to_string(entityCap) +
+                            ", textureCap=" + std::to_string(textureCap));
+
+    int code = 0;
+
+    START_TIMER("Engine::firstWord");
+    game_->firstWord();
+    END_TIMER("Engine::firstWord");
+
+    if (!SDL_Init(SDL_INIT_VIDEO)) {
+        ERROR_LOG("Engine", "SDL Init failed: " + std::string(SDL_GetError()));
+        return 1;
+    }
+    INFO_LOG("Engine", "SDL initialized successfully");
+
+    if (!windowManager.createWindow("Gravity Demo with Sprite")) {
+        ERROR_LOG("Engine", "Failed to create window");
+        SDL_Quit();
+        return 1;
+    }
+    INFO_LOG("Engine", "Window created successfully");
+
     const bool capFrames = (targetFps > 0.0);
 
-    // if capFrames is set, calculate the targetDt between frames to attempt to match framerate cap
     const double targetDt = capFrames ? (1.0 / targetFps) : 0.0;
 
-    game_->init();
+    START_TIMER("Engine::entityManagerInit");
+    entityManager.init(entityCap, textureCap);
+    END_TIMER("Engine::entityManagerInit");
 
-    //set start time and vars
+
+    START_TIMER("Engine::gameInit");
+    if (game_->init() != 0) {
+        ERROR_LOG("Engine", "Game initialization failed");
+        return 1;
+    }
+    END_TIMER("Engine::gameInit");
+    INFO_LOG("Engine", "Game initialized successfully");
+
     auto start = clock::now();
 
-    //time since last frame
-    auto prev  = start;
+    auto prev = start;
 
-    // Accumulator for delta time
+    gameTimeline_.reset();
     double acc = 0.0;
 
-    // frame counter
     int frames = 0;
 
-    // FPS timer attempt
     double fpsTimer = 0.0;
 
-    // Main loop
     while (running_) {
 
-        // Get current time
         auto now = clock::now();
+        auto frameStart = now;
 
-        // Calculate delta time
-        double dt = secondsd(now - prev).count();
-        prev = now;
-
-        // Clamp dt (avoids spiral of death if system hangs)
-        dt = std::min(dt, 0.25);
+        // Scaled, pausable dt from timeline
+        float dt = gameTimeline_.tick();
+        double unclampedDt = dt;
+        dt = static_cast<float>(std::min(unclampedDt, 0.25));
         acc += dt;
 
-        // Run fixed updates as needed
         while (acc >= kFixedTimeStep) {
             game_->fixedUpdate(static_cast<float>(kFixedTimeStep));
             acc -= kFixedTimeStep;
         }
 
-        // Variable-timestep update (one per frame)
-        game_->update(static_cast<float>(dt));
+        while (SDL_PollEvent(&e)) {
+            if (e.type == SDL_EVENT_QUIT) {
+                running_ = false;
+                game_->end();
+            }
+        }
+
+        // Handle timeline controls (with simple debounce via SDL_GetTicks)
+        static Uint32 lastToggle = 0, lastSpeed = 0;
+        Uint32 nowMs = SDL_GetTicks();
+        const Uint32 debounceMs = 150;
+        if (inputManager.keyPressed(PAUSE_TOGGLE) &&
+            nowMs - lastToggle > debounceMs) {
+            gameTimeline_.togglePause();
+            lastToggle = nowMs;
+        }
+        if (nowMs - lastSpeed > debounceMs) {
+            if (inputManager.keyPressed(SPEED_INC)) {
+                gameTimeline_.multiplyScale(2.0f);
+                lastSpeed = nowMs;
+            } else if (inputManager.keyPressed(SPEED_DEC)) {
+                gameTimeline_.multiplyScale(0.5f);
+                lastSpeed = nowMs;
+            }
+        }
+
+        std::vector<EntityID> activeEntities =
+            entityManager.getActiveEntities();
+        for (EntityID entityID : activeEntities) {
+            Entity *entity = entityManager.getEntity(entityID);
+            if (!entity || !entity->physicsApplied)
+                continue;
+
+            PhysicsData::applyGravity(*entity, dt);
+        }
+
+        game_->update(dt);
+
+        entityManager.updateEntities(dt);
 
         game_->render(); // alpha is unused in this version
 
-        // FPS counter logic
+        entityManager.processDestructions();
+
         frames++;
         fpsTimer += dt;
         if (fpsTimer >= 1.0) {
             std::cout << "FPS: " << frames << "\n";
+
             frames = 0;
             fpsTimer -= 1.0;
         }
 
-        // Frame cap
         if (capFrames) {
             auto frameEnd = clock::now();
-            double frameElapsed = secondsd(frameEnd - prev).count();
+            double frameElapsed = secondsd(frameEnd - frameStart).count();
             double toSleep = targetDt - frameElapsed;
             if (toSleep > 0.0) {
-                std::this_thread::sleep_for(std::chrono::duration<double>(toSleep));
+                std::this_thread::sleep_for(
+                    std::chrono::duration<double>(toSleep));
             }
         }
 
-        // Quit if times out
+        SDL_SetRenderDrawColor(
+            windowManager.getRenderer(), config.getBackgroundColor().r,
+            config.getBackgroundColor().g, config.getBackgroundColor().b,
+            config.getBackgroundColor().a);
+        SDL_RenderClear(windowManager.getRenderer());
+
+        entityManager.renderEntities(windowManager.getRenderer());
+
+        entityManager.renderDebug(windowManager.getRenderer());
+
+        // Entity temp =
+        // entityManager.getEntity(entityManager.getActiveEntities()[0]);
+
+        SDL_RenderPresent(windowManager.getRenderer());
+
         double sinceStart = secondsd(clock::now() - start).count();
-        if (sinceStart >= maxRunSeconds) running_ = false;
+        if (sinceStart >= maxRunSeconds)
+            running_ = false;
     }
+
+    // Clean up SDL resources
+    windowManager.cleanup();
+    SDL_Quit();
+    jobSystem.cleanup();
+    return code;
 }
