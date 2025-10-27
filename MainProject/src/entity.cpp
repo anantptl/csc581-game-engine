@@ -10,22 +10,7 @@
 #include "physics.h"
 
 
-Entity::Entity()
-    : ownerClientId(-1)
-    , localOnly(false)
-    , isActive(true)
-    , texture(nullptr)
-    , textureID(-1)
-    , currentFrame(0)
-    , textureBox{0, 0, 0, 0}
-    , scaling(std::make_unique<FloatPair>())
-{
-    currentFrame = 0;
-    texture = nullptr;
-    scaling->x = 1.0f;
-    scaling->y = 1.0f;
-    textureBox = {0.0f, 0.0f, 0.0f, 0.0f};
-}
+Entity::Entity() = default;
 
 // Entity::Entity(const Entity& other)
 // {
@@ -256,6 +241,9 @@ void Entity::initializeVariables() {
     default: {
         float maxRadiusSq = 0.0f;
         if (pData->vertices.empty()) {
+
+            SDL_FRect textureBox = gData->textureBox;
+
             SDL_FPoint topRight = {textureBox.w / 2, -textureBox.h / 2};
             SDL_FPoint bottomRight = {textureBox.w / 2, textureBox.h / 2};
             SDL_FPoint bottomLeft = {-textureBox.w / 2, textureBox.h / 2};
@@ -308,6 +296,8 @@ void Entity::update(float dt) {
 }
 
 void Entity::initComponents() {
-    for (auto& [_, component] : components)
+    for (auto& [_, component] : components) {
         component->init();
+        component->setOwner(this);
+    }
 }

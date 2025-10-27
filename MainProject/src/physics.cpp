@@ -416,7 +416,7 @@ void Physics::resolveCollision(Entity &entityA, Entity &entityB,
         return;
     }
 
-    std::scoped_lock lk(entityA.mtx, entityB.mtx);
+    std::scoped_lock lk(entityA.getComponent<EntityData>()->mtx, entityB.getComponent<EntityData>()->mtx);
 
     const float invMassA = pDataA->inverseMass;
     const float invMassB = pDataB->inverseMass;
@@ -530,7 +530,7 @@ void Physics::positionalCorrection(Entity &A, Entity &B,
     auto *pDataA = A.getComponent<PhysicsData>();
     auto *pDataB = B.getComponent<PhysicsData>();
 
-    std::scoped_lock lk(A.mtx, B.mtx);
+    std::scoped_lock lk(A.getComponent<EntityData>()->mtx, B.getComponent<EntityData>()->mtx);
     const float slop = 0.00003f;
     const float percent = 1.0f;
     float invMA = pDataA->inverseMass, invMB = pDataB->inverseMass;

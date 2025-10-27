@@ -72,7 +72,7 @@ EntityID ServerEntityManager::createEntity(FloatPair position,
     INFO_LOG("ServerEntityManager",
              "Created entity with ID (index: " + std::to_string(id.index) +
                  ", generation: " + std::to_string(id.generation) + ")");
-    entity->ownerClientId = clientId;
+    entity->getComponent<EntityData>()->ownerClientId = clientId;
     return id;
 }
 
@@ -140,15 +140,15 @@ EntityID ServerEntityManager::createEntityHelper(FloatPair position,
     entity->addComponent<GraphicsData>();
     entity->initComponents();
     auto *pData = entity->getComponent<PhysicsData>();
-
+    auto *gData = entity->getComponent<GraphicsData>();
     pData->position->x = position.x;
     pData->position->y = position.y;
-    entity->scaling->x = scaling.x;
-    entity->scaling->y = scaling.y;
+    gData->scaling->x = scaling.x;
+    gData->scaling->y = scaling.y;
 
-    entity->textureID = textureID;
+    gData->textureID = textureID;
 
-    entity->texture = getTexture(textureID);
+    gData->texture = getTexture(textureID);
 
 
     std::cout << "ServerEntityManager: Created entity with ID (index: "
@@ -248,15 +248,16 @@ Texture *ServerEntityManager::getTexture(int textureID) {
 
 void ServerEntityManager::setEntityTexture(Entity *entity, int textureID) {
     auto pData = entity->getComponent<PhysicsData>();
+    auto gData = entity->getComponent<GraphicsData>();
     Texture *texture = getTexture(textureID);
     if (texture && entity) {
-        entity->texture = texture;
-        entity->textureBox.w = texture->srcRect.w /
-                           entity->texture->framesInTexture *
-                           entity->scaling->x;
-        entity->textureBox.h = texture->srcRect.h * entity->scaling->y;
-        entity->textureBox.x = pData->position->x;
-        entity->textureBox.y = pData->position->y;
+        gData->texture = texture;
+        gData->textureBox.w = texture->srcRect.w /
+        gData->texture->framesInTexture *
+        gData->scaling->x;
+        gData->textureBox.h = texture->srcRect.h * gData->scaling->y;
+        gData->textureBox.x = pData->position->x;
+        gData->textureBox.y = pData->position->y;
     }
 }
 
@@ -272,8 +273,7 @@ void ServerEntityManager::updateEntities(float deltaTime) {
 
         entity->update(deltaTime);
 
-        entity->textureBox.x = entity->getComponent<PhysicsData>()->position->x;
-        entity->textureBox.y = entity->getComponent<PhysicsData>()->position->y;
+
     }
 }
 

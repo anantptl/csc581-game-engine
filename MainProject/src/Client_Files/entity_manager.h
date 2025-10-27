@@ -10,9 +10,6 @@
 #include <string>
 #include <vector>
 
-/** @brief Number of frames between animation updates for sprite sheet
- * animations */
-const int ANIMATION_DELAY = 50;
 
 /**
  * @class EntityManager
@@ -212,8 +209,6 @@ class EntityManager {
     /** @brief Vector storing all loaded textures */
     std::vector<Texture *> textures;
 
-    /** @brief Counter for animation timing */
-    int frameCounter;
 
     /** @brief helper used to set up entity variables */
     EntityID createEntityHelper(FloatPair position, FloatPair scaling,

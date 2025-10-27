@@ -17,7 +17,7 @@ extern CameraManager* g_CameraManager;
 
 #include "../engineComponents.h"
 
-EntityManager::EntityManager() : frameCounter(0), entityPool_(10000) {
+EntityManager::EntityManager() : entityPool_(10000) {
 }
 
 EntityManager::~EntityManager() {
@@ -51,7 +51,7 @@ EntityID EntityManager::createEntity(FloatPair position, FloatPair scaling,
 
     entity->initializeVariables();
 
-    entity->ownerClientId = clientId;
+    entity->getComponent<EntityData>()->ownerClientId = clientId;
     return id;
 }
 
@@ -106,6 +106,7 @@ EntityID EntityManager::createEntityHelper(FloatPair position,
     entity->addComponent<GraphicsData>();
     entity->initComponents();
     auto pData = entity->getComponent<PhysicsData>();
+    auto gData = entity->getComponent<GraphicsData>();
 
     if (!entity) {
         std::cerr
@@ -117,12 +118,12 @@ EntityID EntityManager::createEntityHelper(FloatPair position,
 
     pData->position->x = position.x;
     pData->position->y = position.y;
-    entity->scaling->x = scaling.x;
-    entity->scaling->y = scaling.y;
+    gData->scaling->x = scaling.x;
+    gData->scaling->y = scaling.y;
 
     if (textureID >= 0 && textureID < textures.size()) {
         setEntityTexture(entity, textureID);
-        entity->textureID = textureID;
+        gData->textureID = textureID;
     } else if (textureID >= 0) {
         std::cerr << "EntityManager: Invalid textureID " << textureID
                   << " (texture count: " << textures.size() << ")" << std::endl;
@@ -245,20 +246,20 @@ Texture *EntityManager::getTexture(int textureID) {
 
 void EntityManager::setEntityTexture(Entity *entity, int textureID) {
     auto pData = entity->getComponent<PhysicsData>();
+    auto gData = entity->getComponent<GraphicsData>();
     Texture *texture = getTexture(textureID);
     if (texture && entity) {
-        entity->texture = texture;
-        entity->textureBox.w = texture->srcRect.w /
-                           entity->texture->framesInTexture *
-                           entity->scaling->x;
-        entity->textureBox.h = texture->srcRect.h * entity->scaling->y;
-        entity->textureBox.x = pData->position->x;
-        entity->textureBox.y = pData->position->y;
+        gData->texture = texture;
+        gData->textureBox.w = texture->srcRect.w /
+        gData->texture->framesInTexture *
+        gData->scaling->x;
+        gData->textureBox.h = texture->srcRect.h * gData->scaling->y;
+        gData->textureBox.x = pData->position->x;
+        gData->textureBox.y = pData->position->y;
     }
 }
 
 void EntityManager::updateEntities(float deltaTime) {
-    frameCounter++;
 
     std::vector<EntityID> activeIds = entityPool_.getActiveEntities();
 
@@ -268,19 +269,11 @@ void EntityManager::updateEntities(float deltaTime) {
             continue;
 
         entity->update(deltaTime);
-
-        entity->textureBox.x = entity->getComponent<PhysicsData>()->position->x;
-        entity->textureBox.y = entity->getComponent<PhysicsData>()->position->y;
-
-        if (entity->texture && entity->texture->framesInTexture > 1) {
-            if (frameCounter % ANIMATION_DELAY == 0) {
-                entity->currentFrame = (entity->currentFrame + 1) %
-                                       entity->texture->framesInTexture;
-            }
-        }
     }
 }
 
+
+//this may be yeeted into a rendering component later if wanted
 void EntityManager::renderEntities(SDL_Renderer *renderer) {
     std::vector<EntityID> activeIds = entityPool_.getActiveEntities();
 
@@ -289,13 +282,14 @@ void EntityManager::renderEntities(SDL_Renderer *renderer) {
     SDL_FRect srcRect;
     for (EntityID id : activeIds) {
         Entity *entity = this->getEntity(id);
-        if (!entity || !entity->texture)
+        auto *gData = entity->getComponent<GraphicsData>();
+        if (!entity || !gData->texture)
             continue;
 
-        srcRect = entity->texture->srcRect;
-        if (entity->texture->framesInTexture > 1) {
-            float frameWidth = srcRect.w / entity->texture->framesInTexture;
-            srcRect.x = entity->currentFrame * frameWidth;
+        srcRect = gData->texture->srcRect;
+        if (gData->texture->framesInTexture > 1) {
+            float frameWidth = srcRect.w / gData->texture->framesInTexture;
+            srcRect.x = gData->currentFrame * frameWidth;
             srcRect.w = frameWidth;
         }
 
@@ -304,8 +298,8 @@ void EntityManager::renderEntities(SDL_Renderer *renderer) {
             entity->getComponent<PhysicsData>()->position->y
         );
 
-        halfX = srcRect.w * entity->scaling->x / 2;
-        halfY = srcRect.h * entity->scaling->y / 2;
+        halfX = srcRect.w * gData->scaling->x / 2;
+        halfY = srcRect.h * gData->scaling->y / 2;
 
         // Old rendering (Commented just in case something goes horribly wrong with the camera system)
         // SDL_FRect dstRect = {
@@ -316,11 +310,11 @@ void EntityManager::renderEntities(SDL_Renderer *renderer) {
         SDL_FRect dstRect = {
             screenPos.x - halfX,
             screenPos.y - halfY,
-            srcRect.w * entity->scaling->x,
-            srcRect.h * entity->scaling->y
+            srcRect.w * gData->scaling->x,
+            srcRect.h * gData->scaling->y
         };
 
-        SDL_RenderTexture(renderer, entity->texture->texture, &srcRect,
+        SDL_RenderTexture(renderer, gData->texture->texture, &srcRect,
                           &dstRect);
     }
 }
@@ -363,7 +357,8 @@ void EntityManager::renderDebug(SDL_Renderer *renderer) {
 
     for (EntityID id : activeIds) {
         Entity *entity = entityPool_.getEntity(id);
-        if (!entity || !entity->texture)
+        auto *gData = entity->getComponent<GraphicsData>();
+        if (!entity || !gData->texture)
             continue;
         currentPoints = entity->getComponent<PhysicsData>()->vertices;
         SDL_FPoint screenA;

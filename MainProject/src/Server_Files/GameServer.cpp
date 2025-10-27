@@ -83,6 +83,7 @@ void GameServer::updateGame(float dt) {
 
     if (movingPlatform_) {
         auto *pDataMPlat = movingPlatform_->getComponent<PhysicsData>();
+        auto *gDataMPlat = movingPlatform_->getComponent<GraphicsData>();
         if (moveRight_ && pDataMPlat->position->x + 100 >= rightLimit_) {
             pDataMPlat->position->x -= 2.0f;
             moveRight_ = false;
@@ -100,11 +101,11 @@ void GameServer::updateGame(float dt) {
         NetStruct entityData = { -1,
             pDataMPlat->position->x, pDataMPlat->position->y,
             pDataMPlat->velocity->direction.x, pDataMPlat->velocity->direction.y,
-            movingPlatform_->scaling->x, movingPlatform_->scaling->y,
-            movingPlatform_->textureID,
+            gDataMPlat->scaling->x, gDataMPlat->scaling->y,
+            gDataMPlat->textureID,
             1, //hard coded
             pDataMPlat->physicsApplied,
-            movingPlatform_->isActive,
+            movingPlatform_->getComponent<EntityData>()->isActive,
             EntityID(movingPlatformID_.index, movingPlatformID_.generation)};
         serverNetworkManager.updateEntity(entityData);
     }

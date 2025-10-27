@@ -132,7 +132,7 @@ int PeerGame::init() {
             if (platform) {
                 platform->setPhysicsApplied(false);
                 platforms.push_back(platform);
-                platform->localOnly = true;
+                platform->getComponent<EntityData>()->localOnly = true;
             }
         }
 
@@ -144,7 +144,7 @@ int PeerGame::init() {
             movingPlatform->setPhysicsApplied(false);
             movingPlatform->getComponent<PhysicsData>()->velocity->direction.x =
                 100.0f; // Move right at 100 px/s
-            movingPlatform->localOnly = true;
+            movingPlatform->getComponent<EntityData>()->localOnly = true;
             platforms.push_back(movingPlatform);
         }
     }
@@ -156,7 +156,7 @@ int PeerGame::init() {
     Entity *catEntity = entityManager.getEntity(catID);
     if (catEntity) {
         auto *pDataCat = catEntity->getComponent<PhysicsData>();
-        catEntity->currentFrame = 0;
+        catEntity->getComponent<GraphicsData>()->currentFrame = 0;
         pDataCat->physicsApplied = true;
         pDataCat->gravityApplied = true;
         pDataCat->velocity->direction = {0.0f, 0.0f};
@@ -232,7 +232,7 @@ void PeerGame::update(float dtSeconds) {
         movingPlatform = entityManager.getEntity(movingPlatformID);
         auto *pDataMovingPlatform = movingPlatform->getComponent<PhysicsData>();
         if (moveRight &&
-            pDataMovingPlatform->position->x + movingPlatform->textureBox.w >=
+            pDataMovingPlatform->position->x + movingPlatform->getComponent<GraphicsData>()->textureBox.w >=
                 rightLimit) {
             pDataMovingPlatform->position->x += -2.0f; // Move left
             moveRight = false;
@@ -342,7 +342,8 @@ void PeerGame::destroyOtherClientState() {
     std::vector<EntityID> entities = entityManager.getActiveEntities();
     for (EntityID entityID : entities) {
         Entity *entity = entityManager.getEntity(entityID);
-        if (entity && entity->ownerClientId != clientId_ && entity->ownerClientId > 0) {
+        auto *eData = entity->getComponent<EntityData>();
+        if (entity && eData->ownerClientId != clientId_ && eData->ownerClientId > 0) {
             entityManager.destroyEntity(entityID);
         }
     }

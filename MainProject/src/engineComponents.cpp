@@ -1,5 +1,7 @@
 #include "engineComponents.h"
 
+#include "entity.h"
+
 
 void PhysicsData::init() {
     size = std::make_unique<FloatPair>(FloatPair{0.0f, 0.0f});
@@ -43,7 +45,9 @@ void PhysicsData::onDestroy() {
 }
 
 void EntityData::init() {
-
+    ownerClientId = -1;
+    localOnly = false;
+    isActive = true;
 }
 
 void EntityData::update(float dt) {
@@ -55,11 +59,27 @@ void EntityData::onDestroy() {
 }
 
 void GraphicsData::init() {
-
+    texture = nullptr;
+    textureBox = {0.0f, 0.0f, 0.0f, 0.0f};
+    textureID = -1;
+    currentFrame = 0;
+    scaling = std::make_unique<FloatPair>(FloatPair{1.0f, 1.0f});
+    frameCounter = 0;
+    animation_delay = 50;
 }
 
 void GraphicsData::update(float dt) {
+    frameCounter++;
+    textureBox.x = owner_->getComponent<PhysicsData>()->position->x;
+    textureBox.y = owner_->getComponent<PhysicsData>()->position->y;
 
+    if (owner_->getComponent<EntityData>()->ownerClientId > -1) {
+        if (texture && texture->framesInTexture > 1) {
+            if (frameCounter % animation_delay == 0) {
+                currentFrame = (currentFrame + 1) % texture->framesInTexture;
+            }
+        }
+    }
 }
 
 void GraphicsData::onDestroy() {

@@ -158,19 +158,20 @@ void Server_Networking::handleMoveBatch(int clientId, const uint8_t *payload,
         const NetStruct *snap =
             reinterpret_cast<const NetStruct *>(payload) + i;
 
-        Entity *e = serverEntityManager.getEntity(snap->entityid);
-        if (!e)
+        Entity *entity = serverEntityManager.getEntity(snap->entityid);
+        if (!entity)
         {
             std::cout << "Entity: " << snap->entityid.generation << ", " << snap->entityid.index << " not found on server."
             << std::endl;
             continue;
         }
 
-        if (e->ownerClientId != static_cast<int>(clientId)) {
+        auto eData = entity->getComponent<EntityData>();
+        if (eData->ownerClientId != static_cast<int>(clientId)) {
             continue; // ignore tampered updates
         }
 
-        auto pData = e->getComponent<PhysicsData>();
+        auto pData = entity->getComponent<PhysicsData>();
 
         *(pData->position) = snap->position;
         pData->velocity->direction = snap->velocity;
@@ -180,9 +181,9 @@ void Server_Networking::handleMoveBatch(int clientId, const uint8_t *payload,
         slot.entityid = snap->entityid;
         slot.position = *pData->position;
         slot.velocity = pData->velocity->direction;
-        slot.isActive = e->isActive;
-        slot.ownerClientId = e->ownerClientId;
-        slot.textureId = e->textureID;
+        slot.isActive = eData->isActive;
+        slot.ownerClientId = eData->ownerClientId;
+        slot.textureId = entity->getComponent<GraphicsData>()->textureID;
     }
 }
 
@@ -208,18 +209,19 @@ void Server_Networking::handleCreate(int clientId, const uint8_t *payload,
 
         // Track in serverEntities_ and include ownership
         auto *pData = entity->getComponent<PhysicsData>();
+        auto *gData = entity->getComponent<GraphicsData>();
         NetStruct data = {
             clientId,
             pData->position->x,
             pData->position->y,
             pData->velocity->direction.x,
             pData->velocity->direction.y,
-            entity->scaling->x,
-            entity->scaling->y,
-            entity->textureID,
-            entity->texture->framesInTexture,
+            gData->scaling->x,
+            gData->scaling->y,
+            gData->textureID,
+            gData->texture->framesInTexture,
             pData->physicsApplied,
-            entity->isActive
+            entity->getComponent<EntityData>()->isActive
         };
         addEntity(data);
     }
@@ -229,11 +231,11 @@ void Server_Networking::handleDestroy(int clientId, const uint8_t *payload,
                                    int count) {
     for (uint32_t i = 0; i < count; ++i) {
         const NetStruct *d = reinterpret_cast<const NetStruct *>(payload) + i;
-        Entity *e = serverEntityManager.getEntity(d->entityid);
-        if (!e)
+        Entity *entity = serverEntityManager.getEntity(d->entityid);
+        if (!entity)
             continue;
 
-        if (e->ownerClientId != static_cast<int>(clientId)) {
+        if (entity->getComponent<EntityData>()->ownerClientId != static_cast<int>(clientId)) {
             continue; // reject destroy request
         }
 
@@ -272,13 +274,15 @@ void Server_Networking::broadcastStateUpdate() {
         if (Entity *entity = serverEntityManager.getEntity(id)) {
             NetStruct netStruct{};
             auto *pData = entity->getComponent<PhysicsData>();
+            auto *gData = entity->getComponent<GraphicsData>();
+            auto *eData = entity->getComponent<EntityData>();
             netStruct.entityid = {id.index, id.generation};
             netStruct.position = *(pData->position);
             netStruct.velocity = pData->velocity->direction;
-            netStruct.ownerClientId = entity->ownerClientId;
-            netStruct.isActive = entity->isActive;
-            netStruct.textureId = entity->textureID;
-            netStruct.scaling = {entity->scaling->x, entity->scaling->y};
+            netStruct.ownerClientId = eData->ownerClientId;
+            netStruct.isActive = eData->isActive;
+            netStruct.textureId = gData->textureID;
+            netStruct.scaling = {gData->scaling->x, gData->scaling->y};
             out[k++] = netStruct;
         }
     }

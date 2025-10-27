@@ -62,32 +62,6 @@ class Entity {
     //SAME AS ABOVE, FOR COMPONENTS ONLY
     void initComponents();
 
-
-    int ownerClientId = -1;
-    mutable std::mutex mtx;
-
-    bool localOnly = false;
-    bool isActive = true;
-
-
-    /** @brief Pointer to the texture used for rendering this entity */
-    Texture *texture;
-
-    /** @brief stores index of texture in the texture list - this should be
-     * syncronized between server and all clients */
-    int textureID;
-
-    /** @brief Current frame index for sprite sheet animation (0-based) */
-    int currentFrame;
-
-    /** @brief Collision detection rectangle used by SDL rendering and physics
-     */
-    SDL_FRect textureBox;
-
-    std::unique_ptr<FloatPair>    scaling;
-
-
-
     /** @brief this is called after all variables, textures, and assets for this
      * entity is loaded in */
     void initializeVariables();

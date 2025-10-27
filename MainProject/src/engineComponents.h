@@ -78,10 +78,12 @@ struct EntityData: public Component {
 
 struct GraphicsData: public Component {
     Texture *texture = nullptr;
-    int textureId = -1;
+    int textureID = -1;
     int currentFrame = 0;
     SDL_FRect textureBox = {0, 0, 0, 0};
     std::unique_ptr<FloatPair>    scaling;
+    int frameCounter = 0;
+    int animation_delay = 50;
 
     void init() override;
     void update(float dt) override;
