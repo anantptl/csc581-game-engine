@@ -87,6 +87,7 @@ struct NetStruct {
 struct ServerState {
     std::vector<NetStruct> entities;
     uint64_t timestamp;
+    int clientID;
 };
 
 /**
@@ -98,5 +99,6 @@ struct StateHeader {
     uint64_t timestampMs;
     /** Number of entities serialized in the frame. */
     uint32_t entityCount;
+    int clientID;
 };
 

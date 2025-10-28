@@ -8,6 +8,7 @@
 // client_main.cpp (inside PeerGame::firstWord after you set clientId_)
 bool PeerGameServerHandling::startEmbeddedServer(std::thread& serverThread)  {
     try {
+        std::this_thread::sleep_for(std::chrono::milliseconds());
         serverThread = std::thread([] {
             (void)server_entry::serverStart();
         });
@@ -52,9 +53,12 @@ void PeerGameServerHandling::pollingLoop(const char *host, int pull, int pub, in
 {
     while (true)
     {
-        if (tryConnect(host, pull, pub, clientId, 10) && poll_run_)
+        if (tryConnect(host, pull, pub, clientId, 10))
         {
             networkConnected_ = true;
+            poll_run_ = false;
+            break;
+        } else if (!poll_run_) {
             break;
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(800));

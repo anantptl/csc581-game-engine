@@ -9,7 +9,12 @@
 
 int server_entry::serverStart() {
     // Initialize debug system first
-    DebugSystem::initialize();
+    // prevent reinit inside same process
+    if (!DebugSystem::getInstance().initialized_) {
+        DebugSystem::initialize();
+    } else {
+        DebugSystem::info("Server", "Reusing existing DebugSystem instance");
+    }
     INFO_LOG("ServerMain", "Starting game server");
 
     // ENTRY POINT
@@ -24,7 +29,6 @@ int server_entry::serverStart() {
         // EXECUTE SERVER
         INFO_LOG("ServerMain", "Server running. Press Ctrl+C to stop.");
         server.run();
-        server.stop();
         INFO_LOG("ServerMain", "Server stopped.");
 
         // Explicit cleanup before exit

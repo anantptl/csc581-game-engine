@@ -233,7 +233,7 @@ void PeerGame::update(float dtSeconds) {
     for (EntityID entityID : spawnedEntities) {
         Entity *entity = entityManager.getEntity(entityID);
         auto *pData = entity->getComponent<PhysicsData>();
-        if (!entity || !pData->physicsApplied)
+        if (!pData->physicsApplied)
             continue;
         float moveSpeed = 200.0f;
 
@@ -293,16 +293,14 @@ void PeerGame::update(float dtSeconds) {
         // grab local copy of my object
         Entity *localEntity = entityManager.getEntity(myLocalId_);
         localEntity->getComponent<EntityData>()->ownerClientId = clientId_;
-        if (localEntity) {
-            NetStruct snap{};
-            snap.ownerClientId = clientId_;
-            snap.entityid = myServerId_; // IMPORTANT: server ID, not local ID
-            snap.position = *(localEntity->getComponent<PhysicsData>()->position);
-            snap.velocity = localEntity->getComponent<PhysicsData>()->velocity->direction;
+        NetStruct snap{};
+        snap.ownerClientId = clientId_;
+        snap.entityid = myServerId_; // IMPORTANT: server ID, not local ID
+        snap.position = *(localEntity->getComponent<PhysicsData>()->position);
+        snap.velocity = localEntity->getComponent<PhysicsData>()->velocity->direction;
 
-            std::vector<NetStruct> batch{snap};
-            networkManager_.queueMoveBatch(batch);
-        }
+        std::vector<NetStruct> batch{snap};
+        networkManager_.queueMoveBatch(batch);
     }
 
     ServerState serverState;
@@ -317,7 +315,7 @@ void PeerGame::update(float dtSeconds) {
             poll_run_ = true;
             PeerGameServerHandling::startPollingLoop(pollThread_, "127.0.0.1", 5555, 5556, clientId_);
         }
-        if (networkManager_.spawnServer())
+        if (serverState.clientID == clientId_)
         {
             PeerGameServerHandling::startEmbeddedServer(serverThread_);
         }
@@ -337,6 +335,10 @@ void PeerGame::end() {
     if (serverThread_.joinable()) {
         networkManager_.queueKillServer();
         serverThread_.join();
+    }
+    if (pollThread_.joinable()) {
+        poll_run_ = false;
+        pollThread_.join();
     }
 }
 

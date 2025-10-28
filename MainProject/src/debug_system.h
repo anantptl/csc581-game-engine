@@ -250,7 +250,8 @@ class DebugSystem {
      */
     static void shutdown();
     /** @} */
-
+    /** @brief Indicates whether the system is initialized. */
+    std::atomic<bool> initialized_;
   private:
     /**
      * @brief Private constructor for singleton pattern.
@@ -309,8 +310,6 @@ class DebugSystem {
     std::mutex logMutex_;
     /** @brief Mutex protecting initialization. */
     std::mutex initMutex_;
-    /** @brief Indicates whether the system is initialized. */
-    std::atomic<bool> initialized_;
 
     // Memory tracking
     /** @brief Mutex protecting memory tracking structures. */
