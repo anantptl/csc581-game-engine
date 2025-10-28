@@ -10,7 +10,7 @@
 #include <unistd.h> // getpid
 #endif
 #include "../Client_Files/network_manager.h"
-#include "ComponentSystems.hpp"
+#include "../Legacy_Code/ComponentSystems.hpp"
 #include "../EntityComponentBridge.hpp"
 #include "../debug_system.h"
 

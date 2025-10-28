@@ -86,8 +86,8 @@ add_executable(client
  debug_config.h
        src/Client_Files/window_manager.cpp
        src/network_structs.h
-       src/Legacy_Code/NetworkedGame.cpp
-       src/Legacy_Code/NetworkedGame.h
+        src/Server_GameClient_Code/NetworkedGame.cpp
+        src/Server_GameClient_Code/NetworkedGame.h
  src/camera_manager.cpp
  src/camera_manager.h
        src/Component.cpp

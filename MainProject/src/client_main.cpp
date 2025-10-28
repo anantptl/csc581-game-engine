@@ -1,7 +1,7 @@
 // this file was copied from a file that used boilerplate code
 
 #include "Engine.h"
-#include "Legacy_Code/NetworkedGame.h"
+#include "Server_GameClient_Code/NetworkedGame.h"
 #include "debug_system.h"
 #include "Client_Files/network_manager.h"
 #include <memory>
