@@ -318,6 +318,7 @@ void Server_Networking::broadcastStateUpdate() {
             netStruct.position = *(pData->position);
             netStruct.velocity = pData->velocity->direction;
             netStruct.ownerClientId = eData->ownerClientId;
+            netStruct.physicsApplied = pData->physicsApplied;
             netStruct.isActive = eData->isActive;
             netStruct.textureId = gData->textureID;
             netStruct.scaling = {gData->scaling->x, gData->scaling->y};

@@ -37,9 +37,18 @@ bool GameServer::initialize() {
 
     Server_Object_Manager::initialize();
 
+    Server_Object_Manager::createArbitraryStaticPlatform(2, 900, 0, 4, 4);
+
+    Server_Object_Manager::createArbitraryStaticPlatform(3, 0, 200, 2, 2);
+
+    Server_Object_Manager::createDeathBox(900, -140, 1, 1, 4);
+
     Server_Object_Manager::createStaticPlatforms(0);
 
     movingPlatform_ = Server_Object_Manager::createMovingPlatform(0);
+
+    movingPlatform2_ = Server_Object_Manager::createMovingPlatform(0, -400, 400);
+
 
     running_ = true;
     std::cout << "Game server initialized successfully" << std::endl;
@@ -84,7 +93,6 @@ void GameServer::updateGame(float deltaTime) {
     serverNetworkManager.updateLiveClientFreshness(deltaTime);
     if (movingPlatform_) {
         auto *pDataMPlat = movingPlatform_->getComponent<PhysicsData>();
-        auto *gDataMPlat = movingPlatform_->getComponent<GraphicsData>();
         if (moveRight_ && pDataMPlat->position->x + 100 >= rightLimit_) {
             pDataMPlat->position->x -= 2.0f;
             moveRight_ = false;
@@ -97,6 +105,24 @@ void GameServer::updateGame(float deltaTime) {
             pDataMPlat->position->x += 2.0f;
         } else {
             pDataMPlat->position->x -= 2.0f;
+        }
+    }
+
+    if (movingPlatform2_) {
+       auto *pDataMPlat2 = movingPlatform2_->getComponent<PhysicsData>();
+       if (moveUp_ && pDataMPlat2->position->y + 100 <= upLimit_) {
+           pDataMPlat2->position->y += 2.0f;
+           moveUp_ = false;
+       } else if (!moveUp_ && pDataMPlat2->position->y >= downLimit_) {
+           pDataMPlat2->position->y -= 2.0f;
+           moveUp_ = true;
+       }
+
+        if (moveUp_) {
+           pDataMPlat2->position->y -= 2.0f;
+        }
+        else {
+           pDataMPlat2->position->y += 2.0f;
         }
     }
 

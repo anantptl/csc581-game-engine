@@ -29,6 +29,10 @@ class Server_Object_Manager {
      */
     static void createStaticPlatforms(int texture);
 
+    static void createArbitraryStaticPlatform(int textureID, float x, float y, float w, float h);
+
+    static void createDeathBox(float x, float y, float w, float h, int textureID);
+
     /**
      * @brief Create and register a moving platform entity.
      *

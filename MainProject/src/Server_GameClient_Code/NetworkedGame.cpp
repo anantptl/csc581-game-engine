@@ -10,8 +10,6 @@
 #include <unistd.h> // getpid
 #endif
 #include "../Client_Files/network_manager.h"
-// #include "../Legacy_Code/ComponentSystems.hpp"
-// #include "../Legacy_Code/EntityComponentBridge.hpp"
 #include "../debug_system.h"
 
 CameraManager* g_CameraManager = nullptr;
@@ -70,7 +68,16 @@ int NetworkedGame::init() {
         entityManager.loadTexture(windowManager.getRenderer(),
                                   "../media/darkworld_enemy_nyx_awake.png", 8);
 
-    if (brickTextureID_ == -1 || spriteTextureID_ == -1) {
+    mossTextureID_ = entityManager.loadTexture(windowManager.getRenderer(),
+        "../media/darkworld_platform_mossystones_idle.png", 1);
+
+    lanturnTextureID_ = entityManager.loadTexture(windowManager.getRenderer(),
+        "../media/darkworld_platform_lanternbridge_idle.png",1);
+
+    blankTextureID_ = entityManager.loadTexture(windowManager.getRenderer(),"../media/blank.png", 1);
+
+
+    if (brickTextureID_ == -1 || spriteTextureID_ == -1 || mossTextureID_ == -1 || lanturnTextureID_ == -1) {
         std::cerr << "Failed to load textures." << std::endl;
         return 1;
     }
@@ -79,58 +86,9 @@ int NetworkedGame::init() {
 
     Texture *texture = entityManager.getTexture(brickTextureID_);
 
-    if (!networkConnected_) {
-        // static platforms
-        for (int i = 0; i < 5; i++) {
-            FloatPair platformScaling = {5.0f, 5.0f};
-            FloatPair platformPosition = {
-                i * texture->dstRect.w * platformScaling.x,
-                windowManager.getWindowHeight() / 2 -
-                    (texture->dstRect.h * platformScaling.y) + 20.0f};
-            EntityID platformID = entityManager.createEntity(
-                {platformPosition.x, platformPosition.y}, platformScaling,
-                brickTextureID_);
-            Entity *platform = entityManager.getEntity(platformID);
-
-            if (platform) {
-                platform->setPhysicsApplied(false);
-                platforms.push_back(platform);
-                platform->getComponent<EntityData>()->localOnly = true;
-
-                // // Convert to component system
-                // EntityComponentBridge::convertEntityToComponents(platformID,
-                //                                                  *platform);
-                // EntityComponentBridge::addRenderComponent(
-                //     platformID, brickTextureID_, true);
-                // EntityComponentBridge::addTransformComponent(
-                //     platformID, {platformPosition.x, platformPosition.y},
-                //     platformScaling);
-            }
-        }
-
-        // moving platform
-        movingPlatformID = entityManager.createEntity(
-            {600.0f, 300.0f}, {3.0f, 3.0f}, brickTextureID_);
-        movingPlatform = entityManager.getEntity(movingPlatformID);
-        if (movingPlatform) {
-            movingPlatform->setPhysicsApplied(false);
-            movingPlatform->getComponent<PhysicsData>()->velocity->direction.x =
-                100.0f; // Move right at 100 px/s
-            movingPlatform->getComponent<EntityData>()->localOnly = true;
-            platforms.push_back(movingPlatform);
-
-            // // Convert to component system
-            // EntityComponentBridge::convertEntityToComponents(movingPlatformID,
-            //                                                  *movingPlatform);
-            // EntityComponentBridge::addRenderComponent(movingPlatformID,
-            //                                           brickTextureID_, true);
-            // EntityComponentBridge::addTransformComponent(
-            //     movingPlatformID, {600.0f, 300.0f}, {3.0f, 3.0f});
-        }
-    }
 
     // the player cat entity
-    catID = entityManager.createEntity({50, 50.0f}, {1.0f, 1.0f},
+    catID = entityManager.createEntity(initialSpawn_, {1.0f, 1.0f},
                                        spriteTextureID_, 8);
     myLocalId_ = catID;
     Entity *catEntity = entityManager.getEntity(catID);
@@ -141,21 +99,10 @@ int NetworkedGame::init() {
         pDataCat->gravityApplied = true;
         pDataCat->velocity->direction = {0.0f, 0.0f};
         spawnedEntities.push_back(catID);
-
-        // Convert to component system
-        // EntityComponentBridge::convertEntityToComponents(catID, *catEntity);
-        // EntityComponentBridge::addPhysicsComponent(catID, 1.0f, true);
-        // EntityComponentBridge::addRenderComponent(catID, spriteTextureID_,
-        //                                           true);
-        // EntityComponentBridge::addNetworkComponent(catID, clientId_, false);
-        // EntityComponentBridge::addTransformComponent(catID, {50.0f, 50.0f},
-        //                                              {1.0f, 1.0f});
     }
 
     currentTime = std::chrono::steady_clock::now();
     lastTime = currentTime;
-
-    deltaTime = 0.0f;
 
     lastScaleTime = 0;
     lastConstantScaleTime = 0;
@@ -215,6 +162,9 @@ void NetworkedGame::update(float dtSeconds) {
     for (auto &c : contacts) {
         collisionJobs.push_back([&c]() {
             if (!c.A->getComponent<PhysicsData>()->physicsApplied && !c.B->getComponent<PhysicsData>()->physicsApplied)
+                return;
+            else if (c.A->getComponent<EntityData>()->ownerClientId == -2 ||
+                c.B->getComponent<EntityData>()->ownerClientId == -2)
                 return;
             Physics::resolveCollision(*c.A, *c.B, c.M);
             Physics::positionalCorrection(*c.A, *c.B, c.M);
@@ -402,24 +352,11 @@ void NetworkedGame::applyServerState(const ServerState &state) {
                 localId = entityManager.createEntity(
                     ed.position, ed.scaling,
                     ed.textureId >= 0 ? ed.textureId : spriteTextureID_,
-                    /*clientId*/ -1); // replica: server-owned
+                    /*clientId*/ ed.ownerClientId); // replica: server-owned
                 entity = entityManager.getEntity(localId);
                 sid2lid_[skey] = localId;
                 lid2sid_[pack(localId)] = ed.entityid;
 
-                // // Convert to component system
-                // if (entity) {
-                //     EntityComponentBridge::convertEntityToComponents(localId,
-                //                                                      *entity);
-                //     EntityComponentBridge::addRenderComponent(
-                //         localId,
-                //         ed.textureId >= 0 ? ed.textureId : spriteTextureID_,
-                //         true);
-                //     EntityComponentBridge::addNetworkComponent(
-                //         localId, ed.clientId, false);
-                //     EntityComponentBridge::addTransformComponent(
-                //         localId, ed.position, ed.scaling);
-                // }
             }
         }
 

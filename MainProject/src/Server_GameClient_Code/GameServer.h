@@ -68,10 +68,14 @@ class GameServer {
      */
     Entity *movingPlatform_ = nullptr;
 
+    Entity *movingPlatform2_ = nullptr;
+
     /**
      * @brief Direction flag for platform movement; true when moving right.
      */
     bool moveRight_ = true;
+
+    bool moveUp_ = true;
 
     /**
      * @brief Left boundary (inclusive) for platform horizontal movement in
@@ -84,6 +88,10 @@ class GameServer {
      * pixels.
      */
     const int rightLimit_ = 1200;
+
+    const int upLimit_ = 0;
+
+    const int downLimit_ = 1200;
 
     /**
      * @brief Advance server-side simulation for one frame.

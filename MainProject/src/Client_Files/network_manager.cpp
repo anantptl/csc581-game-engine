@@ -392,6 +392,7 @@ bool NetworkManager::receiveStateUpdate(ServerState &out) {
         ed.position = se.position;
         ed.velocity = se.velocity;
         ed.isActive = (se.isActive != 0);
+        ed.physicsApplied = (se.physicsApplied != 0);
         ed.ownerClientId = se.ownerClientId;
         ed.textureId = se.textureId;
         ed.scaling = se.scaling;

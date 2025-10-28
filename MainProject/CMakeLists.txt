@@ -96,6 +96,10 @@ add_executable(client
        src/Component.h
        src/engineComponents.cpp
        src/engineComponents.h
+        src/Server_GameClient_Code/gameComponents.cpp
+        src/Server_GameClient_Code/gameComponents.h
+        src/Server_GameClient_Code/player.cpp
+        src/Server_GameClient_Code/player.h
 )
 
 ## Single player executable (with SDL, no networking)
@@ -196,6 +200,10 @@ add_executable(peer2peer
         src/engineComponents.h
         src/Peer2Peer_GameClient_Files/PeerGameServerHandling.cpp
         src/Peer2Peer_GameClient_Files/PeerGameServerHandling.h
+        src/Server_GameClient_Code/gameComponents.cpp
+        src/Server_GameClient_Code/gameComponents.h
+        src/Server_GameClient_Code/player.cpp
+        src/Server_GameClient_Code/player.h
 )
 
 # Link libraries for server (SDL needed for physics/entity code, but no rendering)

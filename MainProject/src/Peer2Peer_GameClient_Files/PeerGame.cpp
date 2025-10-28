@@ -95,38 +95,6 @@ int PeerGame::init() {
 
     Texture *texture = entityManager.getTexture(brickTextureID_);
 
-    // if (!networkConnected_) {
-    //     // static platforms
-    //     for (int i = 0; i < 5; i++) {
-    //         FloatPair platformScaling = {5.0f, 5.0f};
-    //         FloatPair platformPosition = {
-    //             i * texture->dstRect.w * platformScaling.x,
-    //             windowManager.getWindowHeight() / 2 -
-    //                 (texture->dstRect.h * platformScaling.y) + 20.0f};
-    //         EntityID platformID = entityManager.createEntity(
-    //             {platformPosition.x, platformPosition.y}, platformScaling,
-    //             brickTextureID_);
-    //         Entity *platform = entityManager.getEntity(platformID);
-    //
-    //         if (platform) {
-    //             platform->setPhysicsApplied(false);
-    //             platforms.push_back(platform);
-    //             platform->getComponent<EntityData>()->localOnly = true;
-    //         }
-    //     }
-    //
-    //     // moving platform
-    //     movingPlatformID = entityManager.createEntity(
-    //         {600.0f, 300.0f}, {3.0f, 3.0f}, brickTextureID_);
-    //     movingPlatform = entityManager.getEntity(movingPlatformID);
-    //     if (movingPlatform) {
-    //         movingPlatform->setPhysicsApplied(false);
-    //         movingPlatform->getComponent<PhysicsData>()->velocity->direction.x =
-    //             100.0f; // Move right at 100 px/s
-    //         movingPlatform->getComponent<EntityData>()->localOnly = true;
-    //         platforms.push_back(movingPlatform);
-    //     }
-    // }
 
     // the player cat entity
     catID = entityManager.createEntity(initialSpawn_, {1.0f, 1.0f},
@@ -198,6 +166,9 @@ void PeerGame::update(float dtSeconds) {
     for (auto &c : contacts) {
         collisionJobs.push_back([&c]() {
             if (!c.A->getComponent<PhysicsData>()->physicsApplied && !c.B->getComponent<PhysicsData>()->physicsApplied)
+                return;
+            else if (c.A->getComponent<EntityData>()->ownerClientId == -2 ||
+                c.B->getComponent<EntityData>()->ownerClientId == -2)
                 return;
             Physics::resolveCollision(*c.A, *c.B, c.M);
             Physics::positionalCorrection(*c.A, *c.B, c.M);

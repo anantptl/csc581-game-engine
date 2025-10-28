@@ -1,9 +1,18 @@
-# Entity Component System Usage Guide
+#Milestone Individual Writeup
 
-## Overview
+## Entity Component System Usage Guide
 
-This document outlines the design and implementation of the component system for usage and integration into both
+### Overview
+
+This section outlines the design and implementation of the component system for usage and integration into both
 engine and client code. 
+
+This system is heaviliy inspired by the entity component system used in the Unity game engine. It's a system I am very 
+familiar with, and I have used it in my own projects. I attempted to make it as simple as possible to use, while still
+allowing for the flexibility to use it in a way that is most appropriate for the engine. But, it just ended up being a
+worse Unity Component System - identical use, but worse functionality. unity components allow for arbitrary data to be
+attached to an entity, but this system is designed to inherit from a base class. a property centric system with a
+component wrapper would match unity's component system.
 
 NOTE: this system has not been tested with the current job system. I expect race conditions to exist, but for now,
 no deadlocks have been observed.
@@ -104,3 +113,7 @@ Current Limitations:
 - component removal is not currently supported
 - component ordering is not currently supported
 - it is unknown how our components play with our job system
+
+### In Game Usage
+
+For the in game usage, the three standard engine components were sufficient for the implementation.

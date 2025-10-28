@@ -111,6 +111,13 @@ class NetworkedGame : public IGame {
 
     /** \brief Texture handle for brick assets. */
     int brickTextureID_;
+
+    /** \brief Texture handle for moss brick */
+    int mossTextureID_;
+
+    /** \brief Texture handle for lantern bridge */
+    int lanturnTextureID_;
+
     /** \brief Texture handle for sprite sheet assets. */
     int spriteTextureID_;
 
@@ -148,4 +155,6 @@ class NetworkedGame : public IGame {
     EntityID catID;
     /** \brief Network manager handling socket I/O and protocol details. */
     NetworkManager networkManager_;
+
+    int blankTextureID_;
 };
