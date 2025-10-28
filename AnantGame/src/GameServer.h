@@ -3,7 +3,7 @@
 #pragma once
 #include "entity.h"
 #include "physics.h"
-#include "Server_Files/Server_Object_Manager.h"
+#include "Server_GameClient_Code/Server_Object_Manager.h"
 #include <chrono>
 #include <iostream>
 #include <thread>

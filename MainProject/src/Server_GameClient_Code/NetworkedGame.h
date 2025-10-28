@@ -10,8 +10,8 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
-
 #include "../Client_Files/network_manager.h"
+#include "../camera_manager.h"
 
 /**
  * \brief Class responsible for running a networked game loop.
@@ -67,7 +67,7 @@ class NetworkedGame : public IGame {
      * @param entityData The data describing the entity to create.
      * @return Pointer to the created entity, or nullptr on failure.
      */
-    Entity *createLocalEntity(const EntityData &entityData) const;
+    Entity *createLocalEntity(const NetStruct &entityData) const;
 
     /**
      * \brief Get the local ID of the cat entity (used for

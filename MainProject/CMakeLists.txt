@@ -24,6 +24,8 @@ pkg_check_modules(CPPZMQ REQUIRED cppzmq)
 add_executable(server
         src/Server_GameClient_Code/server_entry.cpp
         src/Server_GameClient_Code/server_entry.h
+        src/Server_GameClient_Code/GameServer.cpp
+        src/Server_GameClient_Code/Server_Object_Manager.cpp
  src/physics.cpp
  src/entity.cpp
  src/entity_pool.cpp
@@ -66,7 +68,7 @@ add_executable(client
  src/input.cpp
        src/Client_Files/window_manager.cpp
  src/Engine.cpp
-       src/Legacy_Code/Game.cpp
+    #    src/Legacy_Code/Game.cpp
        src/Client_Files/network_manager.cpp
  src/Config.cpp
        src/Client_Files/Timeline.cpp

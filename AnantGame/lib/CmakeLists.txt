@@ -46,8 +46,8 @@ add_library(GameEngine STATIC
     # ${GAME_ENGINE_SOURCE_DIR}/Server_Files/GameServer.cpp
     # ${GAME_ENGINE_SOURCE_DIR}/Server_Files/GameServer.h
     ../src/GameServer.cpp
-    ${GAME_ENGINE_SOURCE_DIR}/Server_Files/Server_Object_Manager.cpp
-    ${GAME_ENGINE_SOURCE_DIR}/Server_Files/Server_Object_Manager.h
+    ${GAME_ENGINE_SOURCE_DIR}/Server_GameClient_Code/Server_Object_Manager.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/Server_GameClient_Code/Server_Object_Manager.h
     ${GAME_ENGINE_SOURCE_DIR}/Server_Files/Server_Networking.cpp
     ${GAME_ENGINE_SOURCE_DIR}/Server_Files/Server_Networking.h
     ${GAME_ENGINE_SOURCE_DIR}/Server_Files/ServerRenderer.cpp

@@ -2,9 +2,9 @@
 
 #include "Game.h"
 #include "../Client_Files/JobSystem.h"
-#include "../ComponentSystems.hpp"
+#include "ComponentSystems.hpp"
 #include "../Engine.h"
-#include "../EntityComponentBridge.hpp"
+#include "EntityComponentBridge.hpp"
 #include "camera_manager.h"
 #include <chrono>
 #include <ctime>

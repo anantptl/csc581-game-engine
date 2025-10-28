@@ -1,6 +1,6 @@
 // this file was restructred from a file that had extensive AI assistance
 
-#include "../NetworkedGame.h"
+#include "NetworkedGame.h"
 #include "../Client_Files/JobSystem.h"
 #include "../Engine.h"
 #include <chrono>
@@ -10,9 +10,11 @@
 #include <unistd.h> // getpid
 #endif
 #include "../Client_Files/network_manager.h"
-#include "../Legacy_Code/ComponentSystems.hpp"
-#include "../EntityComponentBridge.hpp"
+// #include "../Legacy_Code/ComponentSystems.hpp"
+// #include "../Legacy_Code/EntityComponentBridge.hpp"
 #include "../debug_system.h"
+
+CameraManager* g_CameraManager = nullptr;
 
 static inline uint64_t pack(const EntityID &id) {
     return (uint64_t)id.index | ((uint64_t)id.generation << 32);
@@ -59,8 +61,8 @@ void NetworkedGame::firstWord() {
 
 int NetworkedGame::init() {
     // Initialize the component system
-    ComponentSystemManager::initialize();
-    std::cout << "Component system initialized for networked game" << std::endl;
+    // ComponentSystemManager::initialize();
+    // std::cout << "Component system initialized for networked game" << std::endl;
 
     brickTextureID_ = entityManager.loadTexture(windowManager.getRenderer(),
                                                 "../media/brick.png", 1);
@@ -93,16 +95,16 @@ int NetworkedGame::init() {
             if (platform) {
                 platform->setPhysicsApplied(false);
                 platforms.push_back(platform);
-                platform->localOnly = true;
+                platform->getComponent<EntityData>()->localOnly = true;
 
-                // Convert to component system
-                EntityComponentBridge::convertEntityToComponents(platformID,
-                                                                 *platform);
-                EntityComponentBridge::addRenderComponent(
-                    platformID, brickTextureID_, true);
-                EntityComponentBridge::addTransformComponent(
-                    platformID, {platformPosition.x, platformPosition.y},
-                    platformScaling);
+                // // Convert to component system
+                // EntityComponentBridge::convertEntityToComponents(platformID,
+                //                                                  *platform);
+                // EntityComponentBridge::addRenderComponent(
+                //     platformID, brickTextureID_, true);
+                // EntityComponentBridge::addTransformComponent(
+                //     platformID, {platformPosition.x, platformPosition.y},
+                //     platformScaling);
             }
         }
 
@@ -112,18 +114,18 @@ int NetworkedGame::init() {
         movingPlatform = entityManager.getEntity(movingPlatformID);
         if (movingPlatform) {
             movingPlatform->setPhysicsApplied(false);
-            movingPlatform->velocity->direction.x =
+            movingPlatform->getComponent<PhysicsData>()->velocity->direction.x =
                 100.0f; // Move right at 100 px/s
-            movingPlatform->localOnly = true;
+            movingPlatform->getComponent<EntityData>()->localOnly = true;
             platforms.push_back(movingPlatform);
 
-            // Convert to component system
-            EntityComponentBridge::convertEntityToComponents(movingPlatformID,
-                                                             *movingPlatform);
-            EntityComponentBridge::addRenderComponent(movingPlatformID,
-                                                      brickTextureID_, true);
-            EntityComponentBridge::addTransformComponent(
-                movingPlatformID, {600.0f, 300.0f}, {3.0f, 3.0f});
+            // // Convert to component system
+            // EntityComponentBridge::convertEntityToComponents(movingPlatformID,
+            //                                                  *movingPlatform);
+            // EntityComponentBridge::addRenderComponent(movingPlatformID,
+            //                                           brickTextureID_, true);
+            // EntityComponentBridge::addTransformComponent(
+            //     movingPlatformID, {600.0f, 300.0f}, {3.0f, 3.0f});
         }
     }
 
@@ -133,20 +135,21 @@ int NetworkedGame::init() {
     myLocalId_ = catID;
     Entity *catEntity = entityManager.getEntity(catID);
     if (catEntity) {
-        catEntity->currentFrame = 0;
-        catEntity->physicsApplied = true;
-        catEntity->gravityApplied = true;
-        catEntity->velocity->direction = {0.0f, 0.0f};
+        auto *pDataCat = catEntity->getComponent<PhysicsData>();
+        catEntity->getComponent<GraphicsData>()->currentFrame = 0;
+        pDataCat->physicsApplied = true;
+        pDataCat->gravityApplied = true;
+        pDataCat->velocity->direction = {0.0f, 0.0f};
         spawnedEntities.push_back(catID);
 
         // Convert to component system
-        EntityComponentBridge::convertEntityToComponents(catID, *catEntity);
-        EntityComponentBridge::addPhysicsComponent(catID, 1.0f, true);
-        EntityComponentBridge::addRenderComponent(catID, spriteTextureID_,
-                                                  true);
-        EntityComponentBridge::addNetworkComponent(catID, clientId_, false);
-        EntityComponentBridge::addTransformComponent(catID, {50.0f, 50.0f},
-                                                     {1.0f, 1.0f});
+        // EntityComponentBridge::convertEntityToComponents(catID, *catEntity);
+        // EntityComponentBridge::addPhysicsComponent(catID, 1.0f, true);
+        // EntityComponentBridge::addRenderComponent(catID, spriteTextureID_,
+        //                                           true);
+        // EntityComponentBridge::addNetworkComponent(catID, clientId_, false);
+        // EntityComponentBridge::addTransformComponent(catID, {50.0f, 50.0f},
+        //                                              {1.0f, 1.0f});
     }
 
     currentTime = std::chrono::steady_clock::now();
@@ -157,17 +160,19 @@ int NetworkedGame::init() {
     lastScaleTime = 0;
     lastConstantScaleTime = 0;
 
+    g_CameraManager = new CameraManager(windowManager.getWindowWidth(), windowManager.getWindowHeight());
+
     return 0;
 }
 
 void NetworkedGame::update(float dtSeconds) {
-    currentTime = std::chrono::steady_clock::now();
-    deltaTime = std::chrono::duration<float>(currentTime - lastTime).count();
+    // currentTime = std::chrono::steady_clock::now();
+    // deltaTime = std::chrono::duration<float>(currentTime - lastTime).count();
 
     inputHandler inputManager;
 
     // Update component systems
-    ComponentSystemManager::update(dtSeconds);
+    // ComponentSystemManager::update(dtSeconds);
 
     std::vector<EntityID> activeEntities = entityManager.getActiveEntities();
 
@@ -190,10 +195,10 @@ void NetworkedGame::update(float dtSeconds) {
 
                 if (!A || !B)
                     return;
-                if (!A->physicsApplied && !B->physicsApplied)
+                if (!A->getComponent<PhysicsData>()->physicsApplied && !B->getComponent<PhysicsData>()->physicsApplied)
                     return;
 
-                CollisionInfo info = PhysicsData::checkCollision(*A, *B);
+                CollisionInfo info = Physics::checkCollision(*A, *B);
                 if (info.colliding) {
                     std::lock_guard<std::mutex> lock(contactMutex);
                     contacts.push_back({A, B, info});
@@ -209,10 +214,10 @@ void NetworkedGame::update(float dtSeconds) {
     std::vector<Job> collisionJobs;
     for (auto &c : contacts) {
         collisionJobs.push_back([&c]() {
-            if (!c.A->physicsApplied && !c.B->physicsApplied)
+            if (!c.A->getComponent<PhysicsData>()->physicsApplied && !c.B->getComponent<PhysicsData>()->physicsApplied)
                 return;
-            PhysicsData::resolveCollision(*c.A, *c.B, c.M);
-            PhysicsData::positionalCorrection(*c.A, *c.B, c.M);
+            Physics::resolveCollision(*c.A, *c.B, c.M);
+            Physics::positionalCorrection(*c.A, *c.B, c.M);
         });
     }
     jobSystem.runJobs(collisionJobs);
@@ -221,45 +226,50 @@ void NetworkedGame::update(float dtSeconds) {
 
     if (!networkConnected_) {
         movingPlatform = entityManager.getEntity(movingPlatformID);
-
+        auto *pDataMovingPlatform = movingPlatform->getComponent<PhysicsData>();
         if (moveRight &&
-            movingPlatform->position->x + movingPlatform->hitbox.w >=
+            pDataMovingPlatform->position->x + movingPlatform->getComponent<GraphicsData>()->textureBox.w >=
                 rightLimit) {
-            movingPlatform->position->x += -2.0f; // Move left
+            pDataMovingPlatform->position->x += -2.0f; // Move left
             moveRight = false;
-        } else if (!moveRight && movingPlatform->position->x <= leftLimit) {
-            movingPlatform->position->x += 2.0f; // Move right
+        } else if (!moveRight && pDataMovingPlatform->position->x <= leftLimit) {
+            pDataMovingPlatform->position->x += 2.0f; // Move right
             moveRight = true;
         }
 
         if (moveRight) {
-            movingPlatform->position->x += 2.0f; // Move right at 2 px/s
+            pDataMovingPlatform->position->x += 2.0f; // Move right at 2 px/s
         } else {
-            movingPlatform->position->x += -2.0f; // Move left at 2 px/s
+            pDataMovingPlatform->position->x += -2.0f; // Move left at 2 px/s
         }
-        PhysicsData::updateWorldVertices(*movingPlatform);
+        Physics::updateWorldVertices(*movingPlatform);
     }
 
     // for all physics applied objects, apply movement
     // DO NOT BLINDLY USE THIS FOR OBJECT MOVEMENT
     for (EntityID entityID : spawnedEntities) {
         Entity *entity = entityManager.getEntity(entityID);
-        if (!entity || !entity->physicsApplied)
+        auto *pData = entity->getComponent<PhysicsData>();
+        if (!entity || !pData->physicsApplied)
             continue;
         float moveSpeed = 200.0f;
 
         if (inputManager.keyPressed(LEFT)) {
-            entity->velocity->direction.x = -moveSpeed;
+            pData->velocity->direction.x = -moveSpeed;
         } else if (inputManager.keyPressed(RIGHT)) {
-            entity->velocity->direction.x = moveSpeed;
+            pData->velocity->direction.x = moveSpeed;
         } else {
-            entity->velocity->direction.x = 0.0f;
+            pData->velocity->direction.x = 0.0f;
         }
 
         if (inputManager.keyPressed(UP)) {
-            entity->velocity->direction.y = -moveSpeed;
+            pData->velocity->direction.y = -moveSpeed;
         } else if (inputManager.keyPressed(DOWN)) {
-            entity->velocity->direction.y = moveSpeed;
+            pData->velocity->direction.y = moveSpeed;
+        }
+
+        if (entityID == catID) {
+            g_CameraManager->update(pData->position->x, pData->position->y, dtSeconds);
         }
     }
 
@@ -275,10 +285,20 @@ void NetworkedGame::update(float dtSeconds) {
         requestedInitialCreate_ = true;
         NetStruct c{};
         c.ownerClientId = clientId_;
-        c.position = initialSpawn_;
+        c.position = *(entityManager.getEntity(catID)->getComponent<PhysicsData>()->position);;
         c.scaling = {1.0f, 1.0f};
         c.textureId = spriteTextureID_;
         networkManager_.queueCreate(c);
+
+        //destroy all old server entities
+        std::vector<EntityID> entities = entityManager.getActiveEntities();
+        for (auto entityID : entities)
+        {
+            if (entityID != catID)
+            {
+                entityManager.destroyEntity(entityID);
+            }
+        }
     }
 
     lastTime = currentTime;
@@ -308,13 +328,13 @@ void NetworkedGame::update(float dtSeconds) {
     if (clientId_ != -1 && myLocalId_.isValid() && myServerId_.isValid()) {
 
         // grab local copy of my object
-        Entity *me = entityManager.getEntity(myLocalId_);
-        if (me) {
+        Entity *localEntity = entityManager.getEntity(myLocalId_);
+        if (localEntity) {
             NetStruct snap{};
             snap.ownerClientId = clientId_;
             snap.entityid = myServerId_; // IMPORTANT: server ID, not local ID
-            snap.position = *(me->position);
-            snap.velocity = me->velocity->direction;
+            snap.position = *(localEntity->getComponent<PhysicsData>()->position);
+            snap.velocity = localEntity->getComponent<PhysicsData>()->velocity->direction;
 
             std::vector<NetStruct> batch{snap};
             networkManager_.queueMoveBatch(batch);
@@ -338,9 +358,9 @@ void NetworkedGame::end() {
     netDestroy.entityid.index = myServerId_.index;
     networkManager_.queueDestroy(netDestroy);
 
-    // Shutdown component system
-    ComponentSystemManager::shutdown();
-    std::cout << "Component system shutdown for networked game" << std::endl;
+    // // Shutdown component system
+    // ComponentSystemManager::shutdown();
+    // std::cout << "Component system shutdown for networked game" << std::endl;
 }
 
 void NetworkedGame::applyServerState(const ServerState &state) {
@@ -351,7 +371,7 @@ void NetworkedGame::applyServerState(const ServerState &state) {
     liveServerKeys.clear();
     liveServerKeys.reserve(state.entities.size());
     // iterate through all entities from server
-    for (const EntityData &ed : state.entities) {
+    for (const NetStruct &ed : state.entities) {
         const uint64_t skey = pack(ed.entityid);
         liveServerKeys.insert(pack(ed.entityid));
 
@@ -369,7 +389,7 @@ void NetworkedGame::applyServerState(const ServerState &state) {
         if (!entity) {
 
             // if this is "my" server-owned player, capture both IDs
-            if (ed.clientId == clientId_ && myServerId_ != ed.entityid) {
+            if (ed.ownerClientId == clientId_ && myServerId_ != ed.entityid) {
                 myServerId_.index = ed.entityid.index;
                 myServerId_.generation = ed.entityid.generation;
                 std::cout << "Bound my localId=" << myLocalId_.index
@@ -381,44 +401,44 @@ void NetworkedGame::applyServerState(const ServerState &state) {
                 // create a local replica and bind the mapping
                 localId = entityManager.createEntity(
                     ed.position, ed.scaling,
-                    ed.textureid >= 0 ? ed.textureid : spriteTextureID_,
+                    ed.textureId >= 0 ? ed.textureId : spriteTextureID_,
                     /*clientId*/ -1); // replica: server-owned
                 entity = entityManager.getEntity(localId);
                 sid2lid_[skey] = localId;
                 lid2sid_[pack(localId)] = ed.entityid;
 
-                // Convert to component system
-                if (entity) {
-                    EntityComponentBridge::convertEntityToComponents(localId,
-                                                                     *entity);
-                    EntityComponentBridge::addRenderComponent(
-                        localId,
-                        ed.textureid >= 0 ? ed.textureid : spriteTextureID_,
-                        true);
-                    EntityComponentBridge::addNetworkComponent(
-                        localId, ed.clientId, false);
-                    EntityComponentBridge::addTransformComponent(
-                        localId, ed.position, ed.scaling);
-                }
+                // // Convert to component system
+                // if (entity) {
+                //     EntityComponentBridge::convertEntityToComponents(localId,
+                //                                                      *entity);
+                //     EntityComponentBridge::addRenderComponent(
+                //         localId,
+                //         ed.textureId >= 0 ? ed.textureId : spriteTextureID_,
+                //         true);
+                //     EntityComponentBridge::addNetworkComponent(
+                //         localId, ed.clientId, false);
+                //     EntityComponentBridge::addTransformComponent(
+                //         localId, ed.position, ed.scaling);
+                // }
             }
         }
 
         if (!entity)
             continue;
-
+        auto *pData = entity->getComponent<PhysicsData>();
         // For my entity: don't stomp position; do light reconciliation if
         // desired
-        if (ed.clientId == clientId_) {
+        if (ed.ownerClientId == clientId_) {
             // optional reconciliation if drift is large:
             // float dx = entity->position->x - ed.position.x; etc.
-            entity->velocity->direction.x = ed.velocity.x;
-            entity->velocity->direction.y = ed.velocity.y;
+            pData->velocity->direction.x = ed.velocity.x;
+            pData->velocity->direction.y = ed.velocity.y;
         } else {
             // For others: authoritative server transform
-            entity->position->x = ed.position.x;
-            entity->position->y = ed.position.y;
-            entity->velocity->direction.x = ed.velocity.x;
-            entity->velocity->direction.y = ed.velocity.y;
+            pData->position->x = ed.position.x;
+            pData->position->y = ed.position.y;
+            pData->velocity->direction.x = ed.velocity.x;
+            pData->velocity->direction.y = ed.velocity.y;
         }
     }
     for (auto it = sid2lid_.begin(); it != sid2lid_.end();) {
