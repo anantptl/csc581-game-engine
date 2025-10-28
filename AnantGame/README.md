@@ -28,3 +28,4 @@ Instead of the side-scrolling boundaries, I implemented a camera system that cen
 2. On Windows, I run this command: `cmake -G "MinGW Makefiles" ..; cmake --build .`. Use the method that best suits your platform.
 3. In once compiled, in your terminal, run `./server.exe`. This launches the headless server where clients can connect to.
 4. In another terminal, run `./client.exe`. This should launch a client where you can then interact with the game.
+5. Fullscreen the game or use the scaling feature (`Q`) to see the camera center the player.
