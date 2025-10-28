@@ -4,7 +4,7 @@
 
 #pragma once
 #include <thread>
-#include "../server_entry.h"
+#include "../Server_GameClient_Code/server_entry.h"
 #include "../Client_Files/network_manager.h"
 
 class PeerGameServerHandling

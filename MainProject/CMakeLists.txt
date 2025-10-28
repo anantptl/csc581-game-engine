@@ -22,8 +22,8 @@ pkg_check_modules(CPPZMQ REQUIRED cppzmq)
 
 # Server executable (headless)
 add_executable(server
- src/server_entry.cpp
- src/server_entry.h
+        src/Server_GameClient_Code/server_entry.cpp
+        src/Server_GameClient_Code/server_entry.h
  src/physics.cpp
  src/entity.cpp
  src/entity_pool.cpp
@@ -46,7 +46,7 @@ add_executable(server
  src/Server_Files/ServerJobSystem.h
  src/Server_Files/ServerDestructionQueue.cpp
  src/Server_Files/ServerDestructionQueue.h
- src/server_main.cpp
+        src/Server_GameClient_Code/server_main.cpp
  src/camera_manager.cpp
  src/camera_manager.h
  src/Component.cpp
@@ -57,7 +57,7 @@ add_executable(server
 
 # Client executable (with SDL)
 add_executable(client
- src/client_main.cpp
+        src/Server_GameClient_Code/client_main.cpp
  src/physics.cpp
  src/entity.cpp
        src/Client_Files/entity_manager.cpp
@@ -137,11 +137,11 @@ add_executable(client
 #)
 
 add_executable(peer2peer
-  src/peer2peer_main.cpp
-  src/PeerGame.cpp
-  src/PeerGame.h
-  src/server_entry.cpp
-  src/server_entry.h
+        src/Peer2Peer_GameClient_Files/peer2peer_main.cpp
+        src/Peer2Peer_GameClient_Files/PeerGame.cpp
+        src/Peer2Peer_GameClient_Files/PeerGame.h
+        src/Server_GameClient_Code/server_entry.cpp
+        src/Server_GameClient_Code/server_entry.h
   src/physics.cpp
   src/entity.cpp
   src/Client_Files/entity_manager.cpp
@@ -183,17 +183,17 @@ add_executable(peer2peer
   src/Server_Files/ServerJobSystem.h
   src/Server_Files/ServerDestructionQueue.cpp
   src/Server_Files/ServerDestructionQueue.h
-  src/server_entry.h
-  src/PeerGameFiles/LocalMapManager.cpp
-  src/PeerGameFiles/LocalMapManager.h
+        src/Server_GameClient_Code/server_entry.h
+        src/Peer2Peer_GameClient_Files/LocalMapManager.cpp
+        src/Peer2Peer_GameClient_Files/LocalMapManager.h
   src/camera_manager.cpp
   src/camera_manager.h
         src/Component.cpp
         src/Component.h
         src/engineComponents.cpp
         src/engineComponents.h
-        src/PeerGameFiles/PeerGameServerHandling.cpp
-        src/PeerGameFiles/PeerGameServerHandling.h
+        src/Peer2Peer_GameClient_Files/PeerGameServerHandling.cpp
+        src/Peer2Peer_GameClient_Files/PeerGameServerHandling.h
 )
 
 # Link libraries for server (SDL needed for physics/entity code, but no rendering)

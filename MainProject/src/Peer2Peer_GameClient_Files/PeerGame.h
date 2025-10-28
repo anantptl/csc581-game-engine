@@ -1,21 +1,21 @@
 // this file was restructred from a file that had extensive AI assistance
 
 #pragma once
-#include "IGame.h"
-#include "entity_id.h"
+#include "../IGame.h"
+#include "../entity_id.h"
 #include <SDL3/SDL.h>
 #include <chrono>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
-#include "Client_Files/JobSystem.h"
-#include "Engine.h"
-#include "server_entry.h"
-#include "PeerGameFiles/PeerGameServerHandling.h"
-#include "Server_GameClient_Code/Server_Object_Manager.h"
-#include "debug_system.h"
-#include "server_entry.h"
-#include "camera_manager.h"
+#include "../Client_Files/JobSystem.h"
+#include "../Engine.h"
+#include "../Server_GameClient_Code/server_entry.h"
+#include "PeerGameServerHandling.h"
+#include "../Server_GameClient_Code/Server_Object_Manager.h"
+#include "../debug_system.h"
+#include "../Server_GameClient_Code/server_entry.h"
+#include "../camera_manager.h"
 /**
  * \class PeerGame
  * \brief Game mode that runs as a networked peer and synchronizes state with

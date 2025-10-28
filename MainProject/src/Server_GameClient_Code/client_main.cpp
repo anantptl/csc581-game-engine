@@ -1,7 +1,9 @@
-#include "Engine.h"
-#include "PeerGame.h"
-#include "debug_system.h"
-#include "Client_Files/network_manager.h"
+// this file was copied from a file that used boilerplate code
+
+#include "../Engine.h"
+#include "NetworkedGame.h"
+#include "../debug_system.h"
+#include "../Client_Files/network_manager.h"
 #include <memory>
 #include <unordered_map>
 
@@ -11,13 +13,13 @@ int main(int argc, char *argv[]) {
     // INFO_LOG("ClientMain", "Starting networked game client");
 
     try {
-        auto game = std::make_unique<PeerGame>();
+        auto game = std::make_unique<NetworkedGame>();
         Engine engine(std::move(game));
 
         INFO_LOG(
             "ClientMain",
             "Running client engine with targetFps=120.0, maxRunSeconds=300.0");
-        int result = engine.run(/*targetFps=*/120.0, /*maxRunSeconds=*/3600.0);
+        int result = engine.run(/*targetFps=*/120.0, /*maxRunSeconds=*/300.0);
 
         INFO_LOG("ClientMain", "Client engine finished with result: " +
                                    std::to_string(result));

@@ -1,7 +1,7 @@
-#include "Server_GameClient_Code/GameServer.h"
-#include "debug_system.h"
-#include "entity.h"
-#include "physics.h"
+#include "GameServer.h"
+#include "../debug_system.h"
+#include "../entity.h"
+#include "../physics.h"
 #include <chrono>
 #include <iostream>
 #include <thread>
