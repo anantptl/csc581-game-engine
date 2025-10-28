@@ -292,6 +292,8 @@ private:
     std::vector<NetStruct>
         lastState_; // raw broadcast payload (server->clients)
 
+    int lastStateClientID_ = -1;
+
     // Scratch buffer used by server when building broadcast
     /** @brief Scratch buffer used to assemble broadcast payloads (server) */
     std::vector<NetStruct> scratchState_;

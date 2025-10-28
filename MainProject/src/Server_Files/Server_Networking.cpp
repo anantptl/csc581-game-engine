@@ -86,38 +86,67 @@ Server_Networking::~Server_Networking() {
 
 bool Server_Networking::initializeServer(int pullPort, int pubPort) {
     DEBUG_LOG("Server_Networking", "Initializing server on ports " +
-                                    std::to_string(pullPort) + " (REP) and " +
+                                    std::to_string(pullPort) + " (PULL) and " +
                                     std::to_string(pubPort) + " (PUB)");
 
-    try {
-        pullPort_ = pullPort;
-        pubPort_ = pubPort;
-        isServer_ = true;
+    auto tryBind = [&](int pPull, int pPub) -> bool {
+        try {
+            // create sockets fresh each attempt
+            pullSocket_ = new zmq::socket_t(context_, zmq::socket_type::pull);
+            pubSocket_  = new zmq::socket_t(context_, zmq::socket_type::pub);
 
-        pullSocket_ = new zmq::socket_t(context_, zmq::socket_type::pull);
-        pullSocket_->set(zmq::sockopt::linger, 0);
-        TRACK_ALLOCATION("zmq::socket_t", sizeof(zmq::socket_t), pullSocket_);
-        pullSocket_->bind("tcp://*:" + std::to_string(pullPort_));
+            pullSocket_->set(zmq::sockopt::linger, 0);
+            pubSocket_->set(zmq::sockopt::linger, 0);
 
-        pubSocket_ = new zmq::socket_t(context_, zmq::socket_type::pub);
-        pubSocket_->set(zmq::sockopt::linger, 0);
-        TRACK_ALLOCATION("zmq::socket_t", sizeof(zmq::socket_t), pubSocket_);
-        pubSocket_->bind("tcp://*:" + std::to_string(pubPort_));
+            // track allocations
+            TRACK_ALLOCATION("zmq::socket_t", sizeof(zmq::socket_t), pullSocket_);
+            TRACK_ALLOCATION("zmq::socket_t", sizeof(zmq::socket_t), pubSocket_);
 
-        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            // try binding to given pair
+            pullSocket_->bind("tcp://*:" + std::to_string(pPull));
+            pubSocket_->bind("tcp://*:" + std::to_string(pPub));
 
-        isConnected_ = true;
-        INFO_LOG("Server_Networking", "Server initialized successfully on ports " +
-                                       std::to_string(pullPort_) +
-                                       " (REP) and " +
-                                       std::to_string(pubPort_) + " (PUB)");
+            pullPort_ = pPull;
+            pubPort_  = pPub;
+            isServer_ = true;
+            isConnected_ = true;
+
+            INFO_LOG("Server_Networking",
+                     "Server bound successfully on ports " +
+                     std::to_string(pullPort_) + " (PULL) and " +
+                     std::to_string(pubPort_) + " (PUB)");
+            return true;
+        }
+        catch (const zmq::error_t& e) {
+            ERROR_LOG("Server_Networking",
+                      "Port bind failed on " +
+                      std::to_string(pPull) + "/" + std::to_string(pPub) +
+                      " -> " + e.what());
+
+            // cleanup sockets before retry
+            if (pullSocket_) { try { pullSocket_->close(); } catch (...) {} delete pullSocket_; pullSocket_ = nullptr; }
+            if (pubSocket_)  { try { pubSocket_->close();  } catch (...) {} delete pubSocket_;  pubSocket_  = nullptr; }
+            return false;
+        }
+    };
+
+    // === Try primary ports (5555, 5556) first ===
+    if (tryBind(pullPort, pubPort))
         return true;
-    } catch (const std::exception &e) {
-        ERROR_LOG("Server_Networking",
-                  "Failed to initialize server: " + std::string(e.what()));
-        return false;
-    }
+
+    // === Fallback to secondary ports (5557, 5558) ===
+    int altPull = 5557;
+    int altPub  = 5558;
+    if (tryBind(altPull, altPub))
+        return true;
+
+    // === If both attempts failed ===
+    ERROR_LOG("Server_Networking",
+              "Failed to initialize server on both primary (5555/5556) "
+              "and fallback (5557/5558) port pairs.");
+    return false;
 }
+
 
 void Server_Networking::serverPollIncoming(uint32_t maxMessages) {
     for (uint32_t i = 0; i < maxMessages; ++i) {
@@ -232,23 +261,6 @@ void Server_Networking::handleMapReset(const uint8_t *payload,
             entity->setPhysicsApplied(true);
             entity->setGravityApplied(true);
         }
-
-        // Track in serverEntities_ and include ownership
-        auto *pData = entity->getComponent<PhysicsData>();
-        auto *gData = entity->getComponent<GraphicsData>();
-        NetStruct data = {
-            -1,
-            pData->position->x,
-            pData->position->y,
-            pData->velocity->direction.x,
-            pData->velocity->direction.y,
-            gData->scaling->x,
-            gData->scaling->y,
-            gData->textureID,
-            gData->texture->framesInTexture,
-            pData->physicsApplied,
-            entity->getComponent<EntityData>()->isActive
-        };
     }
 }
 
@@ -282,6 +294,8 @@ void Server_Networking::broadcastStateUpdate() {
             std::chrono::system_clock::now().time_since_epoch())
             .count();
     sh.entityCount = (uint32_t)ids.size();
+
+    sh.clientID = -1;
 
     zmq::message_t topic("STATE", 5);
     pubSocket_->send(topic, zmq::send_flags::sndmore);
@@ -319,13 +333,29 @@ void Server_Networking::broadcastNewOwnership()
 
     // pack StateHeader + N * StateEntity into one frame, plus a topic frame
     StateHeader sh{};
+
+    //used to store id of new owner
+    //get a random key.
+    static std::mt19937 rng(std::random_device{}());
+    std::uniform_int_distribution<size_t> dist(0, liveClients_->size() - 1);
+
+    // Pick a random offset
+    size_t randomIndex = dist(rng);
+
+    // Advance an iterator to that offset
+    auto it = liveClients_->begin();
+    std::advance(it, randomIndex);
+
+    sh.clientID = it->first;
+
     sh.timestampMs =
         (uint64_t)std::chrono::duration_cast<std::chrono::milliseconds>(
             std::chrono::system_clock::now().time_since_epoch())
             .count();
     sh.entityCount = (uint32_t)ids.size();
 
-    zmq::message_t topic("OWN", 5);
+
+    zmq::message_t topic("OWN", 3);
     pubSocket_->send(topic, zmq::send_flags::sndmore);
 
     zmq::message_t payload(sizeof(StateHeader) +
@@ -353,6 +383,54 @@ void Server_Networking::broadcastNewOwnership()
         }
     }
     pubSocket_->send(payload, zmq::send_flags::none);
+
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+
+    INFO_LOG("Server_Networking", "Stopping server and closing ports...");
+
+    // ensure no other thread is touching sockets
+    running_ = false;
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+
+    auto closeSocket = [&](zmq::socket_t*& sock, const char* name) {
+        if (!sock) return;
+        try {
+            // linger 0 ensures immediate close, no blocking
+            sock->set(zmq::sockopt::linger, 0);
+            sock->close();
+            INFO_LOG("Server_Networking", std::string("Closed ") + name);
+        } catch (const zmq::error_t& e) {
+            WARNING_LOG("Server_Networking",
+                        std::string("Failed to close ") + name + ": " + e.what());
+        } catch (...) {
+            WARNING_LOG("Server_Networking",
+                        std::string("Unknown exception closing ") + name);
+        }
+        delete sock;
+        sock = nullptr;
+    };
+
+    // close in order: PULL -> PUB -> PUSH -> SUB
+    closeSocket(pullSocket_, "PULL");
+    closeSocket(pubSocket_,  "PUB");
+    closeSocket(pushSocket_, "PUSH");
+    closeSocket(subSocket_,  "SUB");
+
+    // optional context teardown (only if you own the context exclusively)
+    try {
+        if (context_.handle() != nullptr) {
+            INFO_LOG("Server_Networking", "Terminating ZeroMQ context...");
+            context_.shutdown();
+            context_.close();
+        }
+    } catch (const zmq::error_t& e) {
+        WARNING_LOG("Server_Networking",
+                    std::string("Context shutdown error: ") + e.what());
+    }
+
+    std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    INFO_LOG("Server_Networking", "All ports closed and context terminated.");
+
 }
 
 

@@ -138,6 +138,8 @@ class NetworkedGame : public IGame {
     /** \brief Current movement direction for platform motion. */
     bool moveRight = true;
 
+    int updateCounter = 0;
+
     /** \brief Pointer to a moving platform entity (owned elsewhere). */
     Entity *movingPlatform;
     /** \brief Entity ID of the moving platform. */

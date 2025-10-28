@@ -144,6 +144,7 @@ bool NetworkManager::initializeClient(const std::string &serverAddress,
         subSocket_->connect("tcp://" + serverAddress_ + ":" +
                             std::to_string(subPort_));
         subSocket_->set(zmq::sockopt::subscribe, "STATE");
+        subSocket_->set(zmq::sockopt::subscribe, "OWN");
         subSocket_->set(zmq::sockopt::conflate, 1);
         subSocket_->set(zmq::sockopt::rcvhwm, 1);
 
@@ -233,6 +234,7 @@ void NetworkManager::clientLoop() {
                             {
                                 std::scoped_lock lk(stateMutex_);
                                 lastStateTsMs_ = sh->timestampMs;
+                                lastStateClientID_ = sh->clientID;
                                 lastState_.assign(
                                     arr,
                                     arr + sh->entityCount); // <- actually
@@ -255,26 +257,31 @@ void NetworkManager::clientLoop() {
                             payload.data());
                         const size_t want =
                             sizeof(StateHeader) +
-                            sizeof(int);
+                            sizeof(NetStruct) * sh->entityCount;
                         if (payload.size() >= want) {
                             const auto *arr =
-                                reinterpret_cast<const int *>(
+                                reinterpret_cast<const NetStruct *>(
                                     static_cast<const uint8_t *>(
                                         payload.data()) +
                                     sizeof(StateHeader));
 
+                            // 🔒 Cache the raw StateEntity array + timestamp
                             {
                                 std::scoped_lock lk(stateMutex_);
-                                if (clientId_ == arr[0])
-                                {
-                                    spawnServer_ = true;
-                                }
+                                lastStateTsMs_ = sh->timestampMs;
+                                lastStateClientID_ = sh->clientID;
+                                lastState_.assign(
+                                    arr,
+                                    arr + sh->entityCount); // <- actually
+                                // writes the cache
                             }
                         }
                     }
                 }
+                serverAlive = false;
             }else {
                 // Drain any stray extra frames quickly
+                gotState = false;
                 zmq::message_t junk;
                 while (subSocket_->recv(junk, zmq::recv_flags::dontwait)) {
                 }
@@ -374,9 +381,8 @@ void NetworkManager::queueKillServer()
 
 bool NetworkManager::receiveStateUpdate(ServerState &out) {
     std::scoped_lock lk(stateMutex_);
-    if (!serverAlive)
-        return false;
     out.timestamp = lastStateTsMs_;
+    out.clientID = lastStateClientID_;
     out.entities.clear();
     out.entities.reserve(lastState_.size());
     for (const NetStruct &se : lastState_) {
@@ -391,15 +397,7 @@ bool NetworkManager::receiveStateUpdate(ServerState &out) {
         ed.scaling = se.scaling;
         out.entities.push_back(ed);
     }
+    if (!serverAlive || out.clientID > -1)
+        return false;
     return true;
-}
-
-bool NetworkManager::spawnServer()
-{
-    if (spawnServer_)
-    {
-        spawnServer_ = false;
-        return true;
-    }
-    return false;
 }

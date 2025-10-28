@@ -93,6 +93,9 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
                 game_->end();
             }
         }
+        if (!running_) {
+            break;
+        }
 
         // Handle timeline controls (with simple debounce via SDL_GetTicks)
         static Uint32 lastToggle = 0, lastSpeed = 0;

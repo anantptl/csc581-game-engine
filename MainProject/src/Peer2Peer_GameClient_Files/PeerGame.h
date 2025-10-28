@@ -119,6 +119,8 @@ class PeerGame : public IGame {
     /** \brief Last time a constant scale action occurred (milliseconds). */
     Uint32 lastConstantScaleTime;
 
+    int updateCounter = 0;
+
     /** \brief Horizontal patrol left bound (world units). */
     const int leftLimit = 400;
     /** \brief Horizontal patrol right bound (world units). */

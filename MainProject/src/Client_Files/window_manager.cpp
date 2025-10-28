@@ -9,7 +9,9 @@ int WindowManager::WindowHeight = 1080;
 int WindowManager::WindowWidth = 1920;
 
 WindowManager::WindowManager()
-    : window(nullptr), renderer(nullptr), currentMode(0) {}
+    : window(nullptr), renderer(nullptr), currentMode(0) {
+
+}
 
 WindowManager::~WindowManager() { cleanup(); }
 
@@ -54,7 +56,8 @@ bool WindowManager::createWindow(const char *title) {
         window = nullptr;
         return false;
     }
-
+    SDL_SetRenderLogicalPresentation(renderer, WindowWidth, WindowHeight,
+                                     SDL_LOGICAL_PRESENTATION_LETTERBOX);
     std::cout << "Driver: " << SDL_GetCurrentVideoDriver() << "\n";
     auto flags = SDL_GetWindowFlags(window);
     std::cout << "Flags: " << std::hex << flags << std::dec << "\n";
