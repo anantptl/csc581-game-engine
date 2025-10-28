@@ -4,7 +4,10 @@
 #include <cmath>
 #include <iostream>
 #include <chrono>
-#include "JobSystem.h"
+#include "Client_Files/JobSystem.h"
+#include "camera_manager.h"
+
+CameraManager* g_CameraManager = nullptr;
 
 void MyGame::firstWord() {
     config.setGravityWeight(500); // pixels per second squared
@@ -16,13 +19,13 @@ void MyGame::firstWord() {
 
 int MyGame::init() {
     brickTextureID = entityManager.loadTexture(
-        windowManager.getRenderer(), "../media/brick.png", 1);
+        windowManager.getRenderer(), "../media/platforms/brick.png", 1);
     spriteTextureID = entityManager.loadTexture(
-        windowManager.getRenderer(), "../media/darkworld_enemy_nyx_awake.png", 8);
+        windowManager.getRenderer(), "../media/enemies/darkworld_enemy_nyx_awake.png", 8);
     playerTextureID = entityManager.loadTexture(
-        windowManager.getRenderer(), "../media/darkworld_character_cainhurst_idle.png", 1);
+        windowManager.getRenderer(), "../media/characters/darkworld_character_cainhurst_idle.png", 1);
     platformTextureID = entityManager.loadTexture(
-        windowManager.getRenderer(), "../media/darkworld_platform_mossystones_idle.png", 1);
+        windowManager.getRenderer(), "../media/platforms/darkworld_platform_mossystones_idle.png", 1);
 
     if (brickTextureID == -1 || spriteTextureID == -1 || playerTextureID == -1 || platformTextureID == -1) {
         std::cerr << "Failed to load textures." << std::endl;
@@ -82,6 +85,8 @@ int MyGame::init() {
     lastScaleTime = 0;
     lastConstantScaleTime = 0;
 
+    g_CameraManager = new CameraManager(windowManager.getWindowWidth(), windowManager.getWindowHeight());
+
     return 0;
 }
 
@@ -106,7 +111,7 @@ void MyGame::update(float dtSeconds) {
         gravityJobs.push_back([&, baseID]() {
             Entity* baseEntity = entityManager.getEntity(baseID);
             if (baseEntity && baseEntity->physicsApplied) {
-                Physics::applyGravity(*baseEntity, deltaTime);
+                PhysicsData::applyGravity(*baseEntity, deltaTime);
             }
         });
     }
@@ -131,7 +136,7 @@ void MyGame::update(float dtSeconds) {
                 if (!A || !B) return;
                 if (!A->physicsApplied && !B->physicsApplied) return;
 
-                CollisionInfo info = Physics::checkCollision(*A, *B);
+                CollisionInfo info = PhysicsData::checkCollision(*A, *B);
                 if (info.colliding) {
                     std::lock_guard<std::mutex> lock(contactMutex);
                     contacts.push_back({A, B, info});
@@ -151,8 +156,8 @@ void MyGame::update(float dtSeconds) {
         {
             if (!c.A->physicsApplied && !c.B->physicsApplied)
                 return;
-            Physics::resolveCollision(*c.A, *c.B, c.M);
-            Physics::positionalCorrection(*c.A, *c.B, c.M);
+            PhysicsData::resolveCollision(*c.A, *c.B, c.M);
+            PhysicsData::positionalCorrection(*c.A, *c.B, c.M);
         });
     }
     jobSystem.runJobs(collisionJobs);
@@ -181,7 +186,7 @@ void MyGame::update(float dtSeconds) {
 
         movingPlatform->position->x = platformCenterX + platformRange * std::sin(totalTIme * platformSpeed);
 
-        Physics::updateWorldVertices(*movingPlatform);
+        PhysicsData::updateWorldVertices(*movingPlatform);
     }
 
 
@@ -207,6 +212,10 @@ void MyGame::update(float dtSeconds) {
             entity->velocity->direction.y = -moveSpeed;
         } else if (inputManager.keyPressed(DOWN)) {
             entity->velocity->direction.y = moveSpeed;
+        }
+
+        if (entityID == playerId) {
+            g_CameraManager->update(entity->position->x, entity->position->y, dtSeconds);
         }
     }
 

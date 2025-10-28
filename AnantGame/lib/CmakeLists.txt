@@ -20,29 +20,32 @@ pkg_check_modules(CPPZMQ REQUIRED cppzmq)
 add_library(GameEngine STATIC
     # Entity files
     ${GAME_ENGINE_SOURCE_DIR}/entity.cpp
-    ${GAME_ENGINE_SOURCE_DIR}/entity_manager.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/Client_Files/entity_manager.cpp
     ${GAME_ENGINE_SOURCE_DIR}/entity_pool.cpp
-    ${GAME_ENGINE_SOURCE_DIR}/destruction_queue.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/Client_Files/destruction_queue.cpp
 
     # Helper files
     ${GAME_ENGINE_SOURCE_DIR}/input.cpp
     ${GAME_ENGINE_SOURCE_DIR}/physics.cpp
-    ${GAME_ENGINE_SOURCE_DIR}/window_manager.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/Client_Files/window_manager.cpp
     ${GAME_ENGINE_SOURCE_DIR}/Engine.cpp
-    ${GAME_ENGINE_SOURCE_DIR}/Game.h
     ${GAME_ENGINE_SOURCE_DIR}/Config.cpp
-    ${GAME_ENGINE_SOURCE_DIR}/Timeline.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/Client_Files/Timeline.cpp
     ${GAME_ENGINE_SOURCE_DIR}/debug_system.cpp
-    ${GAME_ENGINE_SOURCE_DIR}/JobSystem.cpp
-    ${GAME_ENGINE_SOURCE_DIR}/window_manager.cpp
-    ${GAME_ENGINE_SOURCE_DIR}/NetworkedGame.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/Client_Files/JobSystem.cpp
+    # ${GAME_ENGINE_SOURCE_DIR}/NetworkedGame.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/server_entry.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/camera_manager.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/Component.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/engineComponents.cpp
 
     # Networking files
-    ${GAME_ENGINE_SOURCE_DIR}/network_manager.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/Client_Files/network_manager.cpp
 
     # Server-specific files
-    ${GAME_ENGINE_SOURCE_DIR}/Server_Files/GameServer.cpp
-    ${GAME_ENGINE_SOURCE_DIR}/Server_Files/GameServer.h
+    # ${GAME_ENGINE_SOURCE_DIR}/Server_Files/GameServer.cpp
+    # ${GAME_ENGINE_SOURCE_DIR}/Server_Files/GameServer.h
+    ../src/GameServer.cpp
     ${GAME_ENGINE_SOURCE_DIR}/Server_Files/Server_Object_Manager.cpp
     ${GAME_ENGINE_SOURCE_DIR}/Server_Files/Server_Object_Manager.h
     ${GAME_ENGINE_SOURCE_DIR}/Server_Files/Server_Networking.cpp

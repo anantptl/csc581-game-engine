@@ -46,10 +46,10 @@ void Server_Object_Manager::createStaticPlatforms(int textureID) {
     }
 }
 
-Entity *Server_Object_Manager::createMovingPlatform(int textureID) {
+Entity *Server_Object_Manager::createMovingPlatform(int textureID, float startingX, float startingY) {
 
     EntityID movingPlatformID_ = serverEntityManager.createEntity(
-        {600.0f, 300.0f}, {3.0f, 3.0f}, textureID);
+        {startingX, startingY}, {3.0f, 3.0f}, textureID);
 
     Entity *movingPlatform_ = serverEntityManager.getEntity(movingPlatformID_);
     if (movingPlatform_) {

@@ -36,7 +36,7 @@ class Server_Object_Manager {
      * @return Pointer to the created platform entity (owned/managed by the
      * entity system).
      */
-    static Entity *createMovingPlatform(int texture);
+    static Entity *createMovingPlatform(int texture, float startingX = 600.0f, float startingY = 300.0f);
 
   private:
 };
