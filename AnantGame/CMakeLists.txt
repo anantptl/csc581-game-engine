@@ -20,18 +20,18 @@ add_subdirectory(${GAME_ENGINE_LIBRARY_DIR} GameEngine)
 # )
 # target_link_libraries(mygame PRIVATE GameEngine)
 
-# # Server-client game (Pub/Sub)
-# # Headless Server
-# add_executable(server
-#     src/server.cpp
-# )
-# target_link_libraries(server PRIVATE GameEngine)
+# Server-client game (Pub/Sub)
+# Headless Server
+add_executable(server
+    src/server_main.cpp
+)
+target_link_libraries(server PRIVATE GameEngine)
 
-# # Client for client-server
-# add_executable(client
-#     src/client.cpp
-# )
-# target_link_libraries(client PRIVATE GameEngine)
+# Client for client-server
+add_executable(client
+    src/client_main.cpp
+)
+target_link_libraries(client PRIVATE GameEngine)
 
 
 # Peer-to-Peer executable

@@ -1,15 +1,21 @@
 // this file was restructred from a file that had extensive AI assistance
 
 #pragma once
-#include "IGame.h"
-#include "entity_id.h"
 #include <SDL3/SDL.h>
 #include <chrono>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
 
-#include "Client_Files/network_manager.h"
+#include "IGame.h"
+#include "entity_id.h"
+#include "Client_Files/JobSystem.h"
+#include "Engine.h"
+#include "Server_GameClient_Code/server_entry.h"
+#include "Peer2Peer_GameClient_Files/PeerGameServerHandling.h"
+#include "Server_GameClient_Code/Server_Object_Manager.h"
+#include "debug_system.h"
+#include "camera_manager.h"
 
 /**
  * \class PeerGame
@@ -63,6 +69,7 @@ class PeerGame : public IGame {
     // Members in PeerGame
 
     std::thread serverThread_;
+    std::thread pollThread_;
     /** \brief This client's numeric identifier assigned by the server. */
     int clientId_ = -1;
     /** \brief Timestamp (ms since epoch) of the last applied server state. */
@@ -100,14 +107,13 @@ class PeerGame : public IGame {
     /** \brief Texture id for mossy platform sprite (render resource handle) */
     int platformTextureID_;
 
-
     /** \brief Whether an initial create request has been sent. */
     bool requestedInitialCreate_ = false;
     /** \brief Initial spawn position for the player entity. */
     FloatPair initialSpawn_ = {300.0f, 100.0f};
 
     /** \brief True if connected to the network session. */
-    std::atomic<bool> networkConnected_{false};
+    // std::atomic<bool> networkConnected_{false};
     /** \brief Main run state for the game loop. */
     bool running = true;
 

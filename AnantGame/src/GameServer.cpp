@@ -84,7 +84,7 @@ void GameServer::stop() {
 }
 
 void GameServer::updateGame(float dt) {
-
+    serverNetworkManager.updateLiveClientFreshness(dt);
     if (movingPlatform_) {
         auto *pDataMPlat = movingPlatform_->getComponent<PhysicsData>();
         auto *gDataMPlat = movingPlatform_->getComponent<GraphicsData>();
@@ -102,16 +102,16 @@ void GameServer::updateGame(float dt) {
             pDataMPlat->position->x -= 2.0f;
         }
 
-        NetStruct entityData = { -1,
-            pDataMPlat->position->x, pDataMPlat->position->y,
-            pDataMPlat->velocity->direction.x, pDataMPlat->velocity->direction.y,
-            gDataMPlat->scaling->x, gDataMPlat->scaling->y,
-            gDataMPlat->textureID,
-            1, //hard coded
-            pDataMPlat->physicsApplied,
-            movingPlatform_->getComponent<EntityData>()->isActive,
-            EntityID(movingPlatformID_.index, movingPlatformID_.generation)};
-        serverNetworkManager.updateEntity(entityData);
+        // NetStruct entityData = { -1,
+        //     pDataMPlat->position->x, pDataMPlat->position->y,
+        //     pDataMPlat->velocity->direction.x, pDataMPlat->velocity->direction.y,
+        //     gDataMPlat->scaling->x, gDataMPlat->scaling->y,
+        //     gDataMPlat->textureID,
+        //     1, //hard coded
+        //     pDataMPlat->physicsApplied,
+        //     movingPlatform_->getComponent<EntityData>()->isActive,
+        //     EntityID(movingPlatformID_.index, movingPlatformID_.generation)};
+        // serverNetworkManager.updateEntity(entityData);
     }
 
     if (movingPlatformVert_) {
@@ -131,16 +131,16 @@ void GameServer::updateGame(float dt) {
             pDataMPlat->position->y += 2.0f;
         }
 
-        NetStruct entityData = { -1,
-            pDataMPlat->position->x, pDataMPlat->position->y,
-            pDataMPlat->velocity->direction.x, pDataMPlat->velocity->direction.y,
-            gDataMPlat->scaling->x, gDataMPlat->scaling->y,
-            gDataMPlat->textureID,
-            1, //hard coded
-            pDataMPlat->physicsApplied,
-            movingPlatformVert_->getComponent<EntityData>()->isActive,
-            EntityID(movingPlatformVertID_.index, movingPlatformVertID_.generation)};
-        serverNetworkManager.updateEntity(entityData);
+        // NetStruct entityData = { -1,
+        //     pDataMPlat->position->x, pDataMPlat->position->y,
+        //     pDataMPlat->velocity->direction.x, pDataMPlat->velocity->direction.y,
+        //     gDataMPlat->scaling->x, gDataMPlat->scaling->y,
+        //     gDataMPlat->textureID,
+        //     1, //hard coded
+        //     pDataMPlat->physicsApplied,
+        //     movingPlatformVert_->getComponent<EntityData>()->isActive,
+        //     EntityID(movingPlatformVertID_.index, movingPlatformVertID_.generation)};
+        // serverNetworkManager.updateEntity(entityData);
     }
 
     // std::vector<EntityID> activeEntities = entityManager.getActiveEntities();

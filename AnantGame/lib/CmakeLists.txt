@@ -18,46 +18,45 @@ pkg_check_modules(CPPZMQ REQUIRED cppzmq)
 
 # Create a library for the engine
 add_library(GameEngine STATIC
-    # Entity files
-    ${GAME_ENGINE_SOURCE_DIR}/entity.cpp
-    ${GAME_ENGINE_SOURCE_DIR}/Client_Files/entity_manager.cpp
-    ${GAME_ENGINE_SOURCE_DIR}/entity_pool.cpp
-    ${GAME_ENGINE_SOURCE_DIR}/Client_Files/destruction_queue.cpp
 
-    # Helper files
+    # Local Game Files
+    # Local Client-Server
+    ../src/GameServer.cpp
+    ../src/NetworkedGame.cpp
+
+    # General Files
+    ${GAME_ENGINE_SOURCE_DIR}/entity.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/entity_pool.cpp
     ${GAME_ENGINE_SOURCE_DIR}/input.cpp
     ${GAME_ENGINE_SOURCE_DIR}/physics.cpp
-    ${GAME_ENGINE_SOURCE_DIR}/Client_Files/window_manager.cpp
     ${GAME_ENGINE_SOURCE_DIR}/Engine.cpp
     ${GAME_ENGINE_SOURCE_DIR}/Config.cpp
-    ${GAME_ENGINE_SOURCE_DIR}/Client_Files/Timeline.cpp
     ${GAME_ENGINE_SOURCE_DIR}/debug_system.cpp
-    ${GAME_ENGINE_SOURCE_DIR}/Client_Files/JobSystem.cpp
-    # ${GAME_ENGINE_SOURCE_DIR}/NetworkedGame.cpp
-    ${GAME_ENGINE_SOURCE_DIR}/server_entry.cpp
     ${GAME_ENGINE_SOURCE_DIR}/camera_manager.cpp
     ${GAME_ENGINE_SOURCE_DIR}/Component.cpp
     ${GAME_ENGINE_SOURCE_DIR}/engineComponents.cpp
 
-    # Networking files
+    # Client-specfic Files
+    ${GAME_ENGINE_SOURCE_DIR}/Client_Files/entity_manager.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/Client_Files/window_manager.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/Client_Files/Timeline.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/Client_Files/JobSystem.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/Client_Files/destruction_queue.cpp
     ${GAME_ENGINE_SOURCE_DIR}/Client_Files/network_manager.cpp
 
-    # Server-specific files
-    # ${GAME_ENGINE_SOURCE_DIR}/Server_Files/GameServer.cpp
-    # ${GAME_ENGINE_SOURCE_DIR}/Server_Files/GameServer.h
-    ../src/GameServer.cpp
+    # Server-GameClient Files
+    ${GAME_ENGINE_SOURCE_DIR}/Server_GameClient_Code/server_entry.cpp
     ${GAME_ENGINE_SOURCE_DIR}/Server_GameClient_Code/Server_Object_Manager.cpp
-    ${GAME_ENGINE_SOURCE_DIR}/Server_GameClient_Code/Server_Object_Manager.h
+
+    # Peer-to-Peer Files
+    ${GAME_ENGINE_SOURCE_DIR}/Peer2Peer_GameClient_Files/PeerGameServerHandling.cpp
+
+    # Server-specific Files
     ${GAME_ENGINE_SOURCE_DIR}/Server_Files/Server_Networking.cpp
-    ${GAME_ENGINE_SOURCE_DIR}/Server_Files/Server_Networking.h
     ${GAME_ENGINE_SOURCE_DIR}/Server_Files/ServerRenderer.cpp
-    ${GAME_ENGINE_SOURCE_DIR}/Server_Files/ServerRenderer.h
     ${GAME_ENGINE_SOURCE_DIR}/Server_Files/ServerEntityManager.cpp
-    ${GAME_ENGINE_SOURCE_DIR}/Server_Files/ServerEntityManager.h
     ${GAME_ENGINE_SOURCE_DIR}/Server_Files/ServerJobSystem.cpp
-    ${GAME_ENGINE_SOURCE_DIR}/Server_Files/ServerJobSystem.h
     ${GAME_ENGINE_SOURCE_DIR}/Server_Files/ServerDestructionQueue.cpp
-    ${GAME_ENGINE_SOURCE_DIR}/Server_Files/ServerDestructionQueue.h
 )
 
 # Public include directories
