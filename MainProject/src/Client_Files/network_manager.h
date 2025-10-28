@@ -118,6 +118,7 @@ class NetworkManager {
      * @return True if state update received successfully, false otherwise
      */
     bool receiveStateUpdate(ServerState &state);
+    bool spawnServer();
 
     /**
      * @brief Disconnects the client from the server
@@ -262,6 +263,8 @@ private:
     bool isServer_;
     /** @brief Flag indicating if network connection is active */
     bool isConnected_;
+    /** @brief informs client to spawn a server if true */
+    bool spawnServer_ = false;
     /** @brief Atomic flag for controlling thread execution */
     std::atomic<bool> running_;
 

@@ -218,6 +218,8 @@ add_executable(peer2peer
         src/Component.h
         src/engineComponents.cpp
         src/engineComponents.h
+        src/PeerGameFiles/PeerGameServerHandling.cpp
+        src/PeerGameFiles/PeerGameServerHandling.h
 )
 
 ## Link libraries for server (SDL needed for physics/entity code, but no rendering)
@@ -285,7 +287,7 @@ if(ENABLE_SANITIZERS AND CMAKE_BUILD_TYPE STREQUAL "Debug" AND NOT WIN32)
           -fno-optimize-sibling-calls
   )
 
-  foreach(target server client main peer2peer)
+  foreach(target peer2peer)
     target_compile_options(${target} PRIVATE ${SANITIZER_FLAGS})
     target_link_options(${target} PRIVATE ${SANITIZER_FLAGS})
   endforeach()

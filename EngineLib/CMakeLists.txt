@@ -22,8 +22,8 @@ add_library(GameEngine STATIC
     # Config and utilities
     ../MainProject/src/Config.cpp
     ../MainProject/src/Config.h
-    ../MainProject/src/Timeline.cpp
-    ../MainProject/src/Timeline.h
+    ../MainProject/src/Client_Files/Timeline.cpp
+    ../MainProject/src/Client_Files/Timeline.h
 
     # Debug and diagnostics
     ../MainProject/src/debug_system.cpp
@@ -35,40 +35,38 @@ add_library(GameEngine STATIC
     ../MainProject/src/entity_id.h
     ../MainProject/src/entity_pool.cpp
     ../MainProject/src/entity_pool.h
-    ../MainProject/src/destruction_queue.cpp
-    ../MainProject/src/destruction_queue.h
-    ../MainProject/src/entity_manager.cpp
-    ../MainProject/src/entity_manager.h
+    ../MainProject/src/Client_Files/destruction_queue.cpp
+    ../MainProject/src/Client_Files/destruction_queue.h
+    ../MainProject/src/Client_Files/entity_manager.cpp
+    ../MainProject/src/Client_Files/entity_manager.h
 
     # Input and windowing
     ../MainProject/src/input.cpp
     ../MainProject/src/input.h
-    ../MainProject/src/window_manager.cpp
-    ../MainProject/src/window_manager.h
+    ../MainProject/src/Client_Files/window_manager.cpp
+    ../MainProject/src/Client_Files/window_manager.h
 
     # Physics and math
     ../MainProject/src/physics.cpp
     ../MainProject/src/physics.h
-    ../MainProject/src/structs.h
+    ../MainProject/src/data_structs.h
 
     # Job system (thread pool)
-    ../MainProject/src/JobSystem.cpp
-    ../MainProject/src/JobSystem.h
+    ../MainProject/src/Client_Files/JobSystem.cpp
+    ../MainProject/src/Client_Files/JobSystem.h
 
-    # Game implementations (single-player and networked peers)
-    ../MainProject/src/Game.cpp
-    ../MainProject/src/Game.h
-    ../MainProject/src/NetworkedGame.cpp
-    ../MainProject/src/NetworkedGame.h
+    # Game implementations (P2P networking only)
     ../MainProject/src/PeerGame.cpp
     ../MainProject/src/PeerGame.h
 
     # Networking (ZeroMQ based)
-    ../MainProject/src/network_manager.cpp
-    ../MainProject/src/network_manager.h
-    ../MainProject/src/network_protocol.h
+    ../MainProject/src/Client_Files/network_manager.cpp
+    ../MainProject/src/Client_Files/network_manager.h
+    ../MainProject/src/network_structs.h
 
     # Server-side helpers
+    ../MainProject/src/server_entry.cpp
+    ../MainProject/src/server_entry.h
     ../MainProject/src/Server_Files/GameServer.cpp
     ../MainProject/src/Server_Files/GameServer.h
     ../MainProject/src/Server_Files/Server_Object_Manager.cpp

@@ -210,7 +210,6 @@ void NetworkManager::clientLoop() {
             // filter for messages with "STATE"
             if (std::string_view((char *)topic.data(), topic.size()) ==
                 "STATE") {
-
                 // grab payload
                 zmq::message_t payload;
                 // now, grab actual meat of contents
@@ -237,12 +236,44 @@ void NetworkManager::clientLoop() {
                                 lastState_.assign(
                                     arr,
                                     arr + sh->entityCount); // <- actually
-                                                            // writes the cache
+                                // writes the cache
                             }
                         }
                     }
                 }
-            } else {
+
+            } else if (std::string_view((char *)topic.data(), topic.size()) == "OWN")
+            {
+                // grab payload
+                zmq::message_t payload;
+                // now, grab actual meat of contents
+                if (subSocket_->recv(payload, zmq::recv_flags::none)) {
+                    gotState = true;
+                    // verify that contents arrived OK
+                    if (payload.size() >= sizeof(StateHeader)) {
+                        const auto *sh = reinterpret_cast<const StateHeader *>(
+                            payload.data());
+                        const size_t want =
+                            sizeof(StateHeader) +
+                            sizeof(int);
+                        if (payload.size() >= want) {
+                            const auto *arr =
+                                reinterpret_cast<const int *>(
+                                    static_cast<const uint8_t *>(
+                                        payload.data()) +
+                                    sizeof(StateHeader));
+
+                            {
+                                std::scoped_lock lk(stateMutex_);
+                                if (clientId_ == arr[0])
+                                {
+                                    spawnServer_ = true;
+                                }
+                            }
+                        }
+                    }
+                }
+            }else {
                 // Drain any stray extra frames quickly
                 zmq::message_t junk;
                 while (subSocket_->recv(junk, zmq::recv_flags::dontwait)) {
@@ -361,6 +392,16 @@ bool NetworkManager::receiveStateUpdate(ServerState &out) {
         out.entities.push_back(ed);
     }
     return true;
+}
+
+bool NetworkManager::spawnServer()
+{
+    if (spawnServer_)
+    {
+        spawnServer_ = false;
+        return true;
+    }
+    return false;
 }
 
 std::vector<NetStruct> NetworkManager::getAllEntities() const {

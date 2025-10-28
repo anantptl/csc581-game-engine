@@ -77,10 +77,11 @@ void GameServer::run() {
 
 void GameServer::stop() {
     running_ = false;
+    serverNetworkManager.broadcastNewOwnership();
 }
 
-void GameServer::updateGame(float dt) {
-
+void GameServer::updateGame(float deltaTime) {
+    serverNetworkManager.updateLiveClientFreshness(deltaTime);
     if (movingPlatform_) {
         auto *pDataMPlat = movingPlatform_->getComponent<PhysicsData>();
         auto *gDataMPlat = movingPlatform_->getComponent<GraphicsData>();
@@ -110,43 +111,4 @@ void GameServer::updateGame(float dt) {
         serverNetworkManager.updateEntity(entityData);
     }
 
-    // std::vector<EntityID> activeEntities = entityManager.getActiveEntities();
-    // for (EntityID entityID : activeEntities) {
-    //     Entity *entity = entityManager.getEntity(entityID);
-    //     if (entity && entity->physicsApplied) {
-    //         Physics::applyGravity(*entity, dt);
-    //     }
-    // }
-    //
-    // std::vector<Pair> contacts;
-    // for (EntityID baseID : activeEntities) {
-    //     for (EntityID checkingID : activeEntities) {
-    //         if (baseID == checkingID)
-    //             continue;
-    //
-    //         Entity *baseEntity = entityManager.getEntity(baseID);
-    //         Entity *checkingEntity = entityManager.getEntity(checkingID);
-    //
-    //         if (!baseEntity || !checkingEntity)
-    //             continue;
-    //         if (!baseEntity->physicsApplied)
-    //             continue;
-    //
-    //         CollisionInfo collisionInfo =
-    //             Physics::checkCollision(*baseEntity, *checkingEntity);
-    //         if (collisionInfo.colliding) {
-    //             contacts.push_back({baseEntity, checkingEntity,
-    //             collisionInfo});
-    //         }
-    //     }
-    // }
-    //
-    // for (const Pair &c : contacts) {
-    //     if (!c.A->physicsApplied && !c.B->physicsApplied)
-    //         continue;
-    //     Physics::resolveCollision(*c.A, *c.B, c.M);
-    //     Physics::positionalCorrection(*c.A, *c.B, c.M);
-    // }
-    //
-    // entityManager.updateEntities(dt);
 }

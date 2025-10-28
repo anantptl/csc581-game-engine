@@ -1,20 +1,17 @@
 #pragma once
-#include "IGame.h"
-#include "entity.h"
-#include "entity_id.h"
-#include "physics.h"
+#include "../MainProject/src/PeerGame.h"
+#include "../MainProject/src/entity_id.h"
 #include <chrono>
-#include <vector>
 
 /**
  * @class KrishGame
- * @brief Krish's custom game implementation using the game engine
+ * @brief Krish's custom P2P game implementation using the game engine
  *
- * This class implements the IGame interface to create Krish's own game.
- * The engine will call init(), update(), fixedUpdate(), and render()
- * methods to run the game logic.
+ * This class implements the PeerGame interface to create Krish's own P2P
+ * networked game. The engine will call init(), update(), fixedUpdate(), and
+ * render() methods to run the game logic with P2P networking capabilities.
  */
-class KrishGame : public IGame {
+class KrishGame : public PeerGame {
   public:
     /**
      * @brief Early banner/config hook called before engine initialization
@@ -52,34 +49,38 @@ class KrishGame : public IGame {
     void render() override;
 
   private:
-    // Textures
-    int brickTextureID = -1;
-    int spriteTextureID = -1;
+    // KrishGame-specific textures (in addition to PeerGame textures)
     int checkpointTextureID = -1;
 
-    // Entities
-    EntityID movingPlatformID;
-    Entity *movingPlatform = nullptr;
-    std::vector<EntityID> spawnedEntities;
-    EntityID playerID;
+    // KrishGame-specific entities (in addition to PeerGame entities)
     EntityID checkpointID;
     EntityID lastStaticPlatformID;
 
-    // Timing
+    // Spawn points, death zones, and boundaries
+    std::vector<EntityID> spawnPoints;
+    std::vector<EntityID> deathZones;
+    std::vector<EntityID> sideScrollBoundaries;
+    EntityID currentSpawnPoint;
+
+    // KrishGame-specific timing (in addition to PeerGame timing)
     std::chrono::steady_clock::time_point currentTime;
     std::chrono::steady_clock::time_point lastTime;
     float deltaTime = 0.0f;
 
-    // Scaling debounce
-    std::chrono::steady_clock::time_point lastSpawnTime;
-    std::chrono::milliseconds spawnDebounceDelay{200};
+    // KrishGame-specific scaling debounce (in addition to PeerGame debounce)
     std::chrono::steady_clock::time_point lastScaleTime;
     std::chrono::steady_clock::time_point lastConstantScaleTime;
 
-    // Moving platform bounds
+    // Moving platform bounds (KrishGame-specific)
     float leftLimit = 100.0f;
     float rightLimit = 900.0f;
     bool moveRight = true;
 
-    // Uses global job system (no member needed)
+    // KrishGame-specific methods
+    void setupKrishGameEntities();
+    void updateMovingPlatform();
+    void checkWinCondition();
+    void setupSpecialZones();
+    void checkSpecialZoneCollisions();
+    void teleportToSpawnPoint();
 };

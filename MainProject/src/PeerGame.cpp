@@ -4,20 +4,13 @@
 // Created by eh396 on 10/6/25.
 //
 #include "PeerGame.h"
-#include "Client_Files/JobSystem.h"
-#include "Engine.h"
-#include "server_entry.h"
 #include <chrono>
 #include <iostream>
 #include <random>
 #if defined(__linux__) || defined(__APPLE__)
 #include <unistd.h> // getpid
 #endif
-#include "Client_Files/network_manager.h"
-#include "Server_Files/Server_Object_Manager.h"
-#include "debug_system.h"
-#include "server_entry.h"
-#include "camera_manager.h"
+
 
 CameraManager* g_CameraManager = nullptr;
 float startX = 1500.0f;
@@ -42,47 +35,32 @@ static uint32_t generateClientId() {
     return dist(rng);
 }
 
-void PeerGame::firstWord() {
+NetworkManager networkManager_ = NetworkManager();
+bool poll_run_ = false;
+std::atomic<bool> networkConnected_ = false;
+bool isServer = false;
 
+void PeerGame::firstWord() {
     config.setGravityWeight(500); // pixels per second squared
     config.setMaxEntities(10000);
     config.setMaxTextures(100);
     config.setBackgroundColor({0, 0, 255, 255}); // Blue background
     clientId_ = generateClientId();
-    // client_main.cpp (inside PeerGame::firstWord after you set clientId_)
-    auto startEmbeddedServer = [this]() {
-        // Launch the server in a thread. This returns immediately.
-        serverThread_ = std::thread([] {
-            // Note: no arguments; serverStart is static and blocks in
-            // server.run()
-            (void)server_entry::serverStart();
-        });
-    };
+    poll_run_ = false;
+    networkConnected_ = false;
+    isServer = false;
+
 
     // Try to connect with backoff for ~5 seconds total
-    auto tryConnect = [this](const char *host, int pull, int pub) -> bool {
-        constexpr int attempts = 5; // ~5s with 200ms sleep
-        for (int i = 0; i < attempts; ++i) {
-            if (networkManager_.initializeClient(host, pull, pub, clientId_)) {
-                return true;
-            }
-            std::this_thread::sleep_for(std::chrono::milliseconds(200));
-        }
-        return false;
-    };
 
-    // Preferred flow:
     if (!networkConnected_) {
-        // First, try existing server (maybe another peer already launched it)
-        if (!tryConnect("127.0.0.1", 5555, 5556) &&
-            !tryConnect("127.0.0.1", 5557, 5558)) {
+        if (!PeerGameServerHandling::tryConnect("127.0.0.1", 5555, 5556, clientId_, 3) &&
+            !PeerGameServerHandling::tryConnect("127.0.0.1", 5557, 5558, clientId_, 3)) {
 
-            // No server found → spin ours up
-            startEmbeddedServer();
+            PeerGameServerHandling::startEmbeddedServer(serverThread_);
 
-            // Now repeatedly try while it boots/binds/publishes
-            if (!tryConnect("127.0.0.1", 5555, 5556) &&
-                !tryConnect("127.0.0.1", 5557, 5558)) {
+            if (!PeerGameServerHandling::tryConnect("127.0.0.1", 5555, 5556, clientId_, 1) &&
+                !PeerGameServerHandling::tryConnect("127.0.0.1", 5557, 5558, clientId_, 1)) {
 
                 std::cerr << "Failed to initialize network\n";
                 networkConnected_.store(false, std::memory_order_release);
@@ -91,6 +69,7 @@ void PeerGame::firstWord() {
             }
         } else {
             networkConnected_.store(true, std::memory_order_release);
+
         }
     }
 
@@ -116,41 +95,41 @@ int PeerGame::init() {
 
     Texture *texture = entityManager.getTexture(brickTextureID_);
 
-    if (!networkConnected_) {
-        // static platforms
-        for (int i = 0; i < 5; i++) {
-            FloatPair platformScaling = {5.0f, 5.0f};
-            FloatPair platformPosition = {
-                i * texture->dstRect.w * platformScaling.x,
-                windowManager.getWindowHeight() / 2 -
-                    (texture->dstRect.h * platformScaling.y) + 20.0f};
-            EntityID platformID = entityManager.createEntity(
-                {platformPosition.x, platformPosition.y}, platformScaling,
-                brickTextureID_);
-            Entity *platform = entityManager.getEntity(platformID);
-
-            if (platform) {
-                platform->setPhysicsApplied(false);
-                platforms.push_back(platform);
-                platform->getComponent<EntityData>()->localOnly = true;
-            }
-        }
-
-        // moving platform
-        movingPlatformID = entityManager.createEntity(
-            {600.0f, 300.0f}, {3.0f, 3.0f}, brickTextureID_);
-        movingPlatform = entityManager.getEntity(movingPlatformID);
-        if (movingPlatform) {
-            movingPlatform->setPhysicsApplied(false);
-            movingPlatform->getComponent<PhysicsData>()->velocity->direction.x =
-                100.0f; // Move right at 100 px/s
-            movingPlatform->getComponent<EntityData>()->localOnly = true;
-            platforms.push_back(movingPlatform);
-        }
-    }
+    // if (!networkConnected_) {
+    //     // static platforms
+    //     for (int i = 0; i < 5; i++) {
+    //         FloatPair platformScaling = {5.0f, 5.0f};
+    //         FloatPair platformPosition = {
+    //             i * texture->dstRect.w * platformScaling.x,
+    //             windowManager.getWindowHeight() / 2 -
+    //                 (texture->dstRect.h * platformScaling.y) + 20.0f};
+    //         EntityID platformID = entityManager.createEntity(
+    //             {platformPosition.x, platformPosition.y}, platformScaling,
+    //             brickTextureID_);
+    //         Entity *platform = entityManager.getEntity(platformID);
+    //
+    //         if (platform) {
+    //             platform->setPhysicsApplied(false);
+    //             platforms.push_back(platform);
+    //             platform->getComponent<EntityData>()->localOnly = true;
+    //         }
+    //     }
+    //
+    //     // moving platform
+    //     movingPlatformID = entityManager.createEntity(
+    //         {600.0f, 300.0f}, {3.0f, 3.0f}, brickTextureID_);
+    //     movingPlatform = entityManager.getEntity(movingPlatformID);
+    //     if (movingPlatform) {
+    //         movingPlatform->setPhysicsApplied(false);
+    //         movingPlatform->getComponent<PhysicsData>()->velocity->direction.x =
+    //             100.0f; // Move right at 100 px/s
+    //         movingPlatform->getComponent<EntityData>()->localOnly = true;
+    //         platforms.push_back(movingPlatform);
+    //     }
+    // }
 
     // the player cat entity
-    catID = entityManager.createEntity({50, 50.0f}, {1.0f, 1.0f},
+    catID = entityManager.createEntity(initialSpawn_, {1.0f, 1.0f},
                                        spriteTextureID_, 8);
     myLocalId_ = catID;
     Entity *catEntity = entityManager.getEntity(catID);
@@ -228,26 +207,26 @@ void PeerGame::update(float dtSeconds) {
 
     // updates local moving platform if not connected to a server
 
-    if (!networkConnected_) {
-        movingPlatform = entityManager.getEntity(movingPlatformID);
-        auto *pDataMovingPlatform = movingPlatform->getComponent<PhysicsData>();
-        if (moveRight &&
-            pDataMovingPlatform->position->x + movingPlatform->getComponent<GraphicsData>()->textureBox.w >=
-                rightLimit) {
-            pDataMovingPlatform->position->x += -2.0f; // Move left
-            moveRight = false;
-        } else if (!moveRight && pDataMovingPlatform->position->x <= leftLimit) {
-            pDataMovingPlatform->position->x += 2.0f; // Move right
-            moveRight = true;
-        }
-
-        if (moveRight) {
-            pDataMovingPlatform->position->x += 2.0f; // Move right at 2 px/s
-        } else {
-            pDataMovingPlatform->position->x += -2.0f; // Move left at 2 px/s
-        }
-        Physics::updateWorldVertices(*movingPlatform);
-    }
+    // if (!networkConnected_) {
+    //     movingPlatform = entityManager.getEntity(movingPlatformID);
+    //     auto *pDataMovingPlatform = movingPlatform->getComponent<PhysicsData>();
+    //     if (moveRight &&
+    //         pDataMovingPlatform->position->x + movingPlatform->getComponent<GraphicsData>()->textureBox.w >=
+    //             rightLimit) {
+    //         pDataMovingPlatform->position->x += -2.0f; // Move left
+    //         moveRight = false;
+    //     } else if (!moveRight && pDataMovingPlatform->position->x <= leftLimit) {
+    //         pDataMovingPlatform->position->x += 2.0f; // Move right
+    //         moveRight = true;
+    //     }
+    //
+    //     if (moveRight) {
+    //         pDataMovingPlatform->position->x += 2.0f; // Move right at 2 px/s
+    //     } else {
+    //         pDataMovingPlatform->position->x += -2.0f; // Move left at 2 px/s
+    //     }
+    //     Physics::updateWorldVertices(*movingPlatform);
+    // }
 
     // for all physics applied objects, apply movement
     // DO NOT BLINDLY USE THIS FOR OBJECT MOVEMENT
@@ -285,20 +264,31 @@ void PeerGame::update(float dtSeconds) {
         }
     }
 
-    if (!requestedInitialCreate_) {
+    if (!requestedInitialCreate_ && networkConnected_) {
+
         requestedInitialCreate_ = true;
         NetStruct c{};
         c.ownerClientId = clientId_;
-        c.position = initialSpawn_;
+        c.position = *(entityManager.getEntity(catID)->getComponent<PhysicsData>()->position);
         c.scaling = {1.0f, 1.0f};
         c.textureId = spriteTextureID_;
         networkManager_.queueCreate(c);
+
+        //destroy all old server entities
+        std::vector<EntityID> entities = entityManager.getActiveEntities();
+        for (auto entityID : entities)
+        {
+            if (entityID != catID)
+            {
+                entityManager.destroyEntity(entityID);
+            }
+        }
     }
 
     lastTime = currentTime;
 
     // VERIFY THIS IS CONNECTED TO SERVER
-    if (clientId_ != -1 && myLocalId_.isValid() && myServerId_.isValid()) {
+    if (clientId_ != -1 && myLocalId_.isValid() && myServerId_.isValid() && networkConnected_) {
 
         // grab local copy of my object
         Entity *localEntity = entityManager.getEntity(myLocalId_);
@@ -319,7 +309,18 @@ void PeerGame::update(float dtSeconds) {
     if (networkManager_.receiveStateUpdate(serverState)) {
         applyServerState(serverState);
     } else {
+        requestedInitialCreate_ = false;
+        networkConnected_ = false;
         destroyOtherClientState();
+        if (!poll_run_)
+        {
+            poll_run_ = true;
+            PeerGameServerHandling::startPollingLoop(pollThread_, "127.0.0.1", 5555, 5556, clientId_);
+        }
+        if (networkManager_.spawnServer())
+        {
+            PeerGameServerHandling::startEmbeddedServer(serverThread_);
+        }
     }
     entityManager.processDestructions();
 }
@@ -341,6 +342,13 @@ void PeerGame::end() {
 
 void PeerGame::destroyOtherClientState() {
     std::vector<EntityID> entities = entityManager.getActiveEntities();
+    sid2lid_.clear();
+    lid2sid_.clear();
+    liveServerKeys.clear();
+    liveServerKeys.reserve(entities.size());
+    lastStateUpdate_ = 0;
+    myServerId_.index = (uint32_t)-1;
+    myServerId_.generation = (uint32_t)-1;
     for (EntityID entityID : entities) {
         Entity *entity = entityManager.getEntity(entityID);
         auto *eData = entity->getComponent<EntityData>();
@@ -388,8 +396,7 @@ void PeerGame::applyServerState(const ServerState &state) {
                 // create a local replica and bind the mapping
                 localId = entityManager.createEntity(
                     ed.position, ed.scaling,
-                    ed.textureId >= 0 ? ed.textureId : spriteTextureID_,
-                    /*clientId*/ -1); // replica: server-owned
+                    ed.textureId >= 0 ? ed.textureId : spriteTextureID_, ed.ownerClientId);
                 entity = entityManager.getEntity(localId);
                 sid2lid_[skey] = localId;
                 lid2sid_[pack(localId)] = ed.entityid;
