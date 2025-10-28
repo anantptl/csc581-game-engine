@@ -403,12 +403,3 @@ bool NetworkManager::spawnServer()
     }
     return false;
 }
-
-std::vector<NetStruct> NetworkManager::getAllEntities() const {
-    std::lock_guard<std::mutex> lock(serverDataMutex_);
-    std::vector<NetStruct> entities;
-    for (const auto &pair : serverEntities_) {
-        entities.push_back(pair.second);
-    }
-    return entities;
-}

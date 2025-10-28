@@ -60,13 +60,6 @@ class Server_Networking {
     void serverPollIncoming(uint32_t maxMessages);
 
 
-    /**
-     * @brief Receives state update from server
-     * @param state Reference to ServerState to populate with received data
-     * @return True if state update received successfully, false otherwise
-     */
-    bool receiveStateUpdate(ServerState &state);
-
 
     /**
      * @name Server Communication
@@ -76,6 +69,7 @@ class Server_Networking {
      * @brief Broadcasts state update to all connected clients
      */
     void broadcastStateUpdate();
+
     void broadcastNewOwnership();
 
 
@@ -95,62 +89,7 @@ class Server_Networking {
      */
     bool isServer() const { return isServer_; }
 
-    /**
-     * @brief Checks if network connection is active
-     * @return True if connected, false otherwise
-     */
-    bool isConnected() const { return isConnected_; }
-    /** @} */
 
-    /**
-     * @name Entity Management for Server
-     * @{
-     */
-    /**
-     * @brief Adds a new entity to the server's entity list
-     * @param entity EntityData containing entity information
-     */
-    void addEntity(const NetStruct &entity);
-
-    /**
-     * @brief Updates an existing entity in the server's entity list
-     * @param entity EntityData containing updated entity information
-     */
-    void updateEntity(const NetStruct &entity);
-
-    /**
-     * @brief Removes an entity from the server's entity list
-     * @param id EntityID of the entity to remove
-     */
-    void removeEntity(EntityID id);
-
-    /**
-     * @brief Gets all entities managed by the server
-     * @return Vector of EntityData containing all server entities
-     */
-    std::vector<NetStruct> getAllEntities() const;
-    /** @} */
-
-    /**
-     * @name Entity Lifecycle Synchronization
-     * @{
-     */
-    /**
-     * @brief Creates a new entity on the server
-     * @param position Initial position of the entity
-     * @param scaling Scaling factors for the entity
-     * @param textureID Texture ID for the entity
-     * @param framesInTexture Number of frames in the texture
-     */
-    void createEntityOnServer(FloatPair position, FloatPair scaling,
-                              int textureID, int framesInTexture);
-
-    /**
-     * @brief Destroys an entity on the server
-     * @param id EntityID of the entity to destroy
-     */
-    void destroyEntityOnServer(EntityID id);
-    /** @} */
 
     std::unordered_map<int, float>& getLiveClients();
     void updateLiveClientFreshness(float deltaTime);
@@ -190,8 +129,6 @@ class Server_Networking {
     /** @brief Atomic flag for controlling thread execution */
     std::atomic<bool> running_;
 
-    /** @brief Map of entity ID to entity data for server state management */
-    std::map<EntityID, NetStruct> serverEntities_;
     /** @brief Map of client ID to their entity ID */
     std::map<int, EntityID> clientToEntityMap_;
     /** @brief list of clients that are alive - used for server transfers on shutdown */
@@ -245,6 +182,8 @@ class Server_Networking {
      * @param count Number of records
      */
     void handleCreate(int clientId, const uint8_t *payload, int count);
+
+    void handleMapReset(const uint8_t *payload, int count);
 
     /**
      * @brief Handle one or more destroy requests from a client

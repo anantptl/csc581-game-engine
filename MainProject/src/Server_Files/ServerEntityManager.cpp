@@ -8,7 +8,7 @@
 #include <iostream>
 #include <sstream>
 
-#include "Server_Object_Manager.h"
+#include "../Server_GameClient_Code/Server_Object_Manager.h"
 
 ServerEntityManager::ServerEntityManager()
     : frameCounter(0), entityPool_(10000) {

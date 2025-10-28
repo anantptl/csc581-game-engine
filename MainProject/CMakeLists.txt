@@ -22,26 +22,20 @@ pkg_check_modules(CPPZMQ REQUIRED cppzmq)
 
 # Server executable (headless)
 add_executable(server
-       src/server_entry.cpp
-       src/server_entry.h
+ src/server_entry.cpp
+ src/server_entry.h
  src/physics.cpp
  src/entity.cpp
  src/entity_pool.cpp
  src/Config.cpp
-       src/Client_Files/Timeline.cpp
  src/debug_system.cpp
  src/Config.h
-       src/Client_Files/Timeline.h
-       src/data_structs.h
+ src/data_structs.h
  src/IGame.h
  src/entity_id.h
  src/entity_pool.h
  src/debug_system.h
  debug_config.h
- src/Server_Files/Server_Object_Manager.cpp
- src/Server_Files/Server_Object_Manager.h
- src/Server_Files/GameServer.cpp
- src/Server_Files/GameServer.h
  src/Server_Files/Server_Networking.cpp
  src/Server_Files/Server_Networking.h
  src/Server_Files/ServerRenderer.cpp
@@ -52,24 +46,13 @@ add_executable(server
  src/Server_Files/ServerJobSystem.h
  src/Server_Files/ServerDestructionQueue.cpp
  src/Server_Files/ServerDestructionQueue.h
-       src/Client_Files/entity_manager.cpp
-       src/Client_Files/destruction_queue.cpp
- src/ComponentTypes.hpp
- src/ComponentManager.hpp
- src/ComponentManager.cpp
- src/ComponentSystems.hpp
- src/ComponentSystems.cpp
- src/ComponentEntity.hpp
- src/ComponentEntity.cpp
- src/EntityComponentBridge.hpp
- src/EntityComponentBridge.cpp
-       src/server_main.cpp
+ src/server_main.cpp
  src/camera_manager.cpp
  src/camera_manager.h
-       src/Component.cpp
-       src/Component.h
-       src/engineComponents.cpp
-       src/engineComponents.h
+ src/Component.cpp
+ src/Component.h
+ src/engineComponents.cpp
+ src/engineComponents.h
 )
 
 # Client executable (with SDL)
@@ -105,15 +88,6 @@ add_executable(client
        src/network_structs.h
        src/Legacy_Code/NetworkedGame.cpp
        src/Legacy_Code/NetworkedGame.h
- src/ComponentTypes.hpp
- src/ComponentManager.hpp
- src/ComponentManager.cpp
- src/ComponentSystems.hpp
- src/ComponentSystems.cpp
- src/ComponentEntity.hpp
- src/ComponentEntity.cpp
- src/EntityComponentBridge.hpp
- src/EntityComponentBridge.cpp
  src/camera_manager.cpp
  src/camera_manager.h
        src/Component.cpp
@@ -195,10 +169,10 @@ add_executable(peer2peer
   debug_config.h
   src/Client_Files/window_manager.cpp
   src/network_structs.h
-  src/Server_Files/Server_Object_Manager.cpp
-  src/Server_Files/Server_Object_Manager.h
-  src/Server_Files/GameServer.cpp
-  src/Server_Files/GameServer.h
+        src/Server_GameClient_Code/Server_Object_Manager.cpp
+        src/Server_GameClient_Code/Server_Object_Manager.h
+        src/Server_GameClient_Code/GameServer.cpp
+        src/Server_GameClient_Code/GameServer.h
   src/Server_Files/Server_Networking.cpp
   src/Server_Files/Server_Networking.h
   src/Server_Files/ServerRenderer.cpp
@@ -222,15 +196,15 @@ add_executable(peer2peer
         src/PeerGameFiles/PeerGameServerHandling.h
 )
 
-## Link libraries for server (SDL needed for physics/entity code, but no rendering)
-#target_include_directories(server PRIVATE ${ZMQ_INCLUDE_DIRS} ${CPPZMQ_INCLUDE_DIRS})
-#target_link_directories(server PRIVATE ${ZMQ_LIBRARY_DIRS})
-#target_link_libraries(server PRIVATE SDL3::SDL3 SDL3_image::SDL3_image ${ZMQ_LIBRARIES})
-#
-## Link libraries for client (SDL + 0MQ)
-#target_include_directories(client PRIVATE ${ZMQ_INCLUDE_DIRS} ${CPPZMQ_INCLUDE_DIRS})
-#target_link_directories(client PRIVATE ${ZMQ_LIBRARY_DIRS})
-#target_link_libraries(client PRIVATE SDL3::SDL3 SDL3_image::SDL3_image ${ZMQ_LIBRARIES})
+# Link libraries for server (SDL needed for physics/entity code, but no rendering)
+target_include_directories(server PRIVATE ${ZMQ_INCLUDE_DIRS} ${CPPZMQ_INCLUDE_DIRS})
+target_link_directories(server PRIVATE ${ZMQ_LIBRARY_DIRS})
+target_link_libraries(server PRIVATE SDL3::SDL3 SDL3_image::SDL3_image ${ZMQ_LIBRARIES})
+
+# Link libraries for client (SDL + 0MQ)
+target_include_directories(client PRIVATE ${ZMQ_INCLUDE_DIRS} ${CPPZMQ_INCLUDE_DIRS})
+target_link_directories(client PRIVATE ${ZMQ_LIBRARY_DIRS})
+target_link_libraries(client PRIVATE SDL3::SDL3 SDL3_image::SDL3_image ${ZMQ_LIBRARIES})
 
 # Link libraries for peer2peer (SDL + 0MQ)
 target_include_directories(peer2peer PRIVATE ${ZMQ_INCLUDE_DIRS} ${CPPZMQ_INCLUDE_DIRS})
@@ -241,24 +215,24 @@ target_link_libraries(peer2peer PRIVATE SDL3::SDL3 SDL3_image::SDL3_image ${ZMQ_
 # Link libraries for single player (SDL only, no networking)
 #target_link_libraries(main PRIVATE SDL3::SDL3 SDL3_image::SDL3_image)
 
-#target_compile_options(server PRIVATE
-#        $<$<CONFIG:Debug>:-O0 -g3 -fno-omit-frame-pointer -fno-inline>
-#)
-#target_compile_options(client PRIVATE
-#        $<$<CONFIG:Debug>:-O0 -g3 -fno-omit-frame-pointer -fno-inline>
-#)
+target_compile_options(server PRIVATE
+        $<$<CONFIG:Debug>:-O0 -g3 -fno-omit-frame-pointer -fno-inline>
+)
+target_compile_options(client PRIVATE
+        $<$<CONFIG:Debug>:-O0 -g3 -fno-omit-frame-pointer -fno-inline>
+)
 #target_compile_options(main PRIVATE
 #        $<$<CONFIG:Debug>:-O0 -g3 -fno-omit-frame-pointer -fno-inline>
 #)
 #
-#target_compile_definitions(server PRIVATE
-#  $<$<CONFIG:Debug>:DEBUG=1>
-#  $<$<CONFIG:Release>:NDEBUG=1>
-#)
-#target_compile_definitions(client PRIVATE
-#  $<$<CONFIG:Debug>:DEBUG=1>
-#  $<$<CONFIG:Release>:NDEBUG=1>
-#)
+target_compile_definitions(server PRIVATE
+  $<$<CONFIG:Debug>:DEBUG=1>
+  $<$<CONFIG:Release>:NDEBUG=1>
+)
+target_compile_definitions(client PRIVATE
+  $<$<CONFIG:Debug>:DEBUG=1>
+  $<$<CONFIG:Release>:NDEBUG=1>
+)
 #target_compile_definitions(main PRIVATE
 #  $<$<CONFIG:Debug>:DEBUG=1>
 #  $<$<CONFIG:Release>:NDEBUG=1>

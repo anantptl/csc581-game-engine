@@ -12,7 +12,7 @@
 #include "Engine.h"
 #include "server_entry.h"
 #include "PeerGameFiles/PeerGameServerHandling.h"
-#include "Server_Files/Server_Object_Manager.h"
+#include "Server_GameClient_Code/Server_Object_Manager.h"
 #include "debug_system.h"
 #include "server_entry.h"
 #include "camera_manager.h"

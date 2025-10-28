@@ -10,7 +10,7 @@
 #include <random>
 #include <sstream>
 
-#include "Server_Object_Manager.h"
+#include "../Server_GameClient_Code/Server_Object_Manager.h"
 #include "../network_structs.h"
 
 Server_Networking::Server_Networking()
@@ -184,14 +184,6 @@ void Server_Networking::handleMoveBatch(int clientId, const uint8_t *payload,
         *(pData->position) = snap->position;
         pData->velocity->direction = snap->velocity;
 
-        // Update serverEntities_ copy too
-        auto &slot = serverEntities_[snap->entityid]; // default-inserts if needed
-        slot.entityid = snap->entityid;
-        slot.position = *pData->position;
-        slot.velocity = pData->velocity->direction;
-        slot.isActive = eData->isActive;
-        slot.ownerClientId = eData->ownerClientId;
-        slot.textureId = entity->getComponent<GraphicsData>()->textureID;
     }
 }
 
@@ -215,11 +207,37 @@ void Server_Networking::handleCreate(int clientId, const uint8_t *payload,
             entity->setGravityApplied(true);
         }
 
+    }
+}
+
+void Server_Networking::handleMapReset(const uint8_t *payload,
+                                  int count) {
+    for (uint32_t i = 0; i < count; ++i) {
+        const NetStruct *c = reinterpret_cast<const NetStruct *>(payload) + i;
+
+        if (c->ownerClientId > 0)
+            return;
+
+        if (serverEntityManager.getTexture(c->textureId) == nullptr) {
+            serverEntityManager.addTexture(c->textureId, c->framesInTexture);
+        }
+
+        EntityID entityId = serverEntityManager.createEntity(
+            c->position, c->scaling, c->textureId,
+            -1
+        );
+
+        Entity *entity = serverEntityManager.getEntity(entityId);
+        if (entity) {
+            entity->setPhysicsApplied(true);
+            entity->setGravityApplied(true);
+        }
+
         // Track in serverEntities_ and include ownership
         auto *pData = entity->getComponent<PhysicsData>();
         auto *gData = entity->getComponent<GraphicsData>();
         NetStruct data = {
-            clientId,
+            -1,
             pData->position->x,
             pData->position->y,
             pData->velocity->direction.x,
@@ -231,7 +249,6 @@ void Server_Networking::handleCreate(int clientId, const uint8_t *payload,
             pData->physicsApplied,
             entity->getComponent<EntityData>()->isActive
         };
-        addEntity(data);
     }
 }
 
@@ -248,7 +265,6 @@ void Server_Networking::handleDestroy(int clientId, const uint8_t *payload,
         }
 
         serverEntityManager.destroyEntity(d->entityid);
-        removeEntity(d->entityid);
     }
 }
 
@@ -299,97 +315,46 @@ void Server_Networking::broadcastStateUpdate() {
 
 void Server_Networking::broadcastNewOwnership()
 {
-    if (liveClients_->empty())
-        return;
+    auto ids = serverEntityManager.getActiveEntities();
+
     // pack StateHeader + N * StateEntity into one frame, plus a topic frame
     StateHeader sh{};
     sh.timestampMs =
         (uint64_t)std::chrono::duration_cast<std::chrono::milliseconds>(
             std::chrono::system_clock::now().time_since_epoch())
             .count();
-    sh.entityCount = 0;
+    sh.entityCount = (uint32_t)ids.size();
 
-    zmq::message_t topic("OWN", 3);
+    zmq::message_t topic("OWN", 5);
     pubSocket_->send(topic, zmq::send_flags::sndmore);
 
     zmq::message_t payload(sizeof(StateHeader) +
-                           sizeof(int));
+                           sizeof(NetStruct) * ids.size());
     std::memcpy(payload.data(), &sh, sizeof(StateHeader));
 
-    auto *out = reinterpret_cast<int *>(
+    auto *out = reinterpret_cast<NetStruct *>(
         static_cast<uint8_t *>(payload.data()) + sizeof(StateHeader));
 
     size_t k = 0;
-
-    //get a random key.
-    static std::mt19937 rng(std::random_device{}());
-    std::uniform_int_distribution<size_t> dist(0, liveClients_->size() - 1);
-
-    // Pick a random offset
-    size_t randomIndex = dist(rng);
-
-    // Advance an iterator to that offset
-    auto it = liveClients_->begin();
-    std::advance(it, randomIndex);
-
-    out[0] = it->first;
+    for (auto id : ids) {
+        if (Entity *entity = serverEntityManager.getEntity(id)) {
+            NetStruct netStruct{};
+            auto *pData = entity->getComponent<PhysicsData>();
+            auto *gData = entity->getComponent<GraphicsData>();
+            auto *eData = entity->getComponent<EntityData>();
+            netStruct.entityid = {id.index, id.generation};
+            netStruct.position = *(pData->position);
+            netStruct.velocity = pData->velocity->direction;
+            netStruct.ownerClientId = eData->ownerClientId;
+            netStruct.isActive = eData->isActive;
+            netStruct.textureId = gData->textureID;
+            netStruct.scaling = {gData->scaling->x, gData->scaling->y};
+            out[k++] = netStruct;
+        }
+    }
     pubSocket_->send(payload, zmq::send_flags::none);
 }
 
-bool Server_Networking::receiveStateUpdate(ServerState &out) {
-    std::scoped_lock lk(stateMutex_);
-    if (lastState_.empty())
-        return false;
-    out.timestamp = lastStateTsMs_;
-    out.entities.clear();
-    out.entities.reserve(lastState_.size());
-    for (const NetStruct &se : lastState_) {
-        NetStruct ed{};
-        ed.entityid.index = se.entityid.index;
-        ed.entityid.generation = se.entityid.generation;
-        ed.position = se.position;
-        ed.velocity = se.velocity;
-        ed.isActive = (se.isActive != 0);
-        ed.ownerClientId = se.ownerClientId;
-        ed.textureId = se.textureId;
-        ed.scaling = se.scaling;
-        out.entities.push_back(ed);
-    }
-    return true;
-}
-
-void Server_Networking::addEntity(const NetStruct &entity) {
-    if (!isServer_)
-        return;
-
-    std::lock_guard<std::mutex> lock(serverDataMutex_);
-    serverEntities_[entity.entityid] = entity;
-}
-
-void Server_Networking::updateEntity(const NetStruct &entity) {
-    if (!isServer_)
-        return;
-
-    std::lock_guard<std::mutex> lock(serverDataMutex_);
-    serverEntities_[entity.entityid] = entity;
-}
-
-void Server_Networking::removeEntity(EntityID id) {
-    if (!isServer_)
-        return;
-
-    std::lock_guard<std::mutex> lock(serverDataMutex_);
-    serverEntities_.erase(id);
-}
-
-std::vector<NetStruct> Server_Networking::getAllEntities() const {
-    std::lock_guard<std::mutex> lock(serverDataMutex_);
-    std::vector<NetStruct> entities;
-    for (const auto &pair : serverEntities_) {
-        entities.push_back(pair.second);
-    }
-    return entities;
-}
 
 void Server_Networking::updateLiveClientFreshness(float deltaTime)
 {

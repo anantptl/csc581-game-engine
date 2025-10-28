@@ -314,45 +314,4 @@ private:
      */
     void processMovementQueue();
     /** @} */
-
-    /**
-     * @brief Dispatch a received message to the appropriate handler
-     * @param hdr Wire header containing type and counts
-     * @param payload Pointer to payload bytes
-     * @param payloadLen Length of payload in bytes
-     */
-    void handleMessage(const MsgHeader &hdr, const uint8_t *payload,
-                       size_t payloadLen);
-
-    /**
-     * @brief Handle a batch of movement snapshots from a client
-     * @param clientId Origin client identifier
-     * @param payload Pointer to snapshots array
-     * @param count Number of snapshot items in the payload
-     */
-    void handleMoveBatch(int clientId, const uint8_t *payload, int count);
-
-    /**
-     * @brief Handle one or more create requests from a client
-     * @param clientId Origin client identifier
-     * @param payload Pointer to create records
-     * @param count Number of records
-     */
-    void handleCreate(int clientId, const uint8_t *payload, int count);
-
-    /**
-     * @brief Handle one or more destroy requests from a client
-     * @param clientId Origin client identifier
-     * @param payload Pointer to destroy records
-     * @param count Number of records
-     */
-    void handleDestroy(int clientId, const uint8_t *payload, int count);
-
-    /**
-     * @brief Handle a delta state batch destined for clients
-     * @param clientId Destination or origin identifier (context-specific)
-     * @param payload Pointer to delta records
-     * @param count Number of records
-     */
-    void handleDeltaBatch(int clientId, const uint8_t *payload, int count);
 };

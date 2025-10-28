@@ -98,17 +98,6 @@ void GameServer::updateGame(float deltaTime) {
         } else {
             pDataMPlat->position->x -= 2.0f;
         }
-
-        NetStruct entityData = { -1,
-            pDataMPlat->position->x, pDataMPlat->position->y,
-            pDataMPlat->velocity->direction.x, pDataMPlat->velocity->direction.y,
-            gDataMPlat->scaling->x, gDataMPlat->scaling->y,
-            gDataMPlat->textureID,
-            1, //hard coded
-            pDataMPlat->physicsApplied,
-            movingPlatform_->getComponent<EntityData>()->isActive,
-            EntityID(movingPlatformID_.index, movingPlatformID_.generation)};
-        serverNetworkManager.updateEntity(entityData);
     }
 
 }

@@ -1,4 +1,4 @@
-#include "Server_Files/GameServer.h"
+#include "Server_GameClient_Code/GameServer.h"
 #include "debug_system.h"
 #include "entity.h"
 #include "physics.h"

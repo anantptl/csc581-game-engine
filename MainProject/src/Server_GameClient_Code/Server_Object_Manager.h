@@ -2,11 +2,11 @@
 
 #pragma once
 #include "../Config.h"
-#include "ServerJobSystem.h"
-#include "ServerEntityManager.h"
-#include "Server_Networking.h"
+#include "../Server_Files/ServerJobSystem.h"
+#include "../Server_Files/ServerEntityManager.h"
+#include "../Server_Files/Server_Networking.h"
 #include "../data_structs.h"
-#include "ServerRenderer.h"
+#include "../Server_Files/ServerRenderer.h"
 #include "../debug_system.h"
 
 /**
