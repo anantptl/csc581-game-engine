@@ -11,6 +11,16 @@ add_executable(main
     src/EventManager.h
 )
 
+add_executable(sol
+    src/solution.cpp
+    src/EventManager.h
+)
+
+target_link_libraries(sol
+    PRIVATE SDL3::SDL3
+    PRIVATE SDL3_image::SDL3_image
+)
+
 target_link_libraries(main
     PRIVATE SDL3::SDL3
     PRIVATE SDL3_image::SDL3_image
