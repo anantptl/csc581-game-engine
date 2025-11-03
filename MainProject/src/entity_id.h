@@ -4,6 +4,9 @@
 #include <cstddef>
 #include <cstdint>
 #include <iostream>
+#include <random>
+#include "Config.h"
+#include "Engine.h"
 
 /**
  * @struct EntityID
@@ -14,20 +17,23 @@
  * its generation is incremented, making old EntityIDs invalid.
  */
 struct EntityID {
-    uint32_t index : 24;     // Entity slot index (0 to 16,777,215)
-    uint32_t generation : 8; // Generation counter (0 to 255)
-
+    __uint128_t UUID; //unified across all clients
+    int generation; //dependent per client
+    int index; //dependent per client
     /**
      * @brief Default constructor creates invalid EntityID
      */
-    EntityID() : index(0), generation(0) {}
+    EntityID() : UUID(0), generation(0), index(0) {}
 
     /**
      * @brief Constructor with explicit index and generation
      * @param idx Entity slot index
      * @param gen Generation counter
      */
-    EntityID(uint32_t idx, uint32_t gen) : index(idx), generation(gen) {}
+    EntityID(int idx, int gen, __uint128_t id) : index(idx), generation(gen), UUID(id) {}
+
+    EntityID(int idx, int gen) : index(idx), generation(gen), UUID(genUUID()) {}
+
 
     /**
      * @brief Check if this EntityID is valid (generation > 0)
@@ -69,6 +75,13 @@ struct EntityID {
     size_t hash() const {
         return static_cast<size_t>(index) |
                (static_cast<size_t>(generation) << 24);
+    }
+
+    //used interally by this struct
+    __uint128_t genUUID()
+    {
+        std::mt19937_64 gen(config.getRandomSeed());
+        return ((__uint128_t)gen() << 64) | gen();
     }
 };
 
