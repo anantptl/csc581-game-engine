@@ -66,6 +66,7 @@ struct PhysicsData: public Component {
 
 struct EntityData: public Component {
     int ownerClientId = -1;
+    EntityID *entityID = new EntityID(0, 0, 0);
     bool localOnly = false;
     bool isActive = true;
     mutable std::mutex mtx;

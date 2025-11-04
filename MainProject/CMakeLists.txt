@@ -55,6 +55,8 @@ add_executable(server
  src/Component.h
  src/engineComponents.cpp
  src/engineComponents.h
+        src/UUID.cpp
+        src/UUID.h
 )
 
 # Client executable (with SDL)
@@ -96,6 +98,8 @@ add_executable(client
        src/Component.h
        src/engineComponents.cpp
        src/engineComponents.h
+        src/UUID.cpp
+        src/UUID.h
 )
 
 ## Single player executable (with SDL, no networking)

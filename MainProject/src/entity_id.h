@@ -5,8 +5,8 @@
 #include <cstdint>
 #include <iostream>
 #include <random>
-#include "Config.h"
-#include "Engine.h"
+
+#include "UUID.h"
 
 /**
  * @struct EntityID
@@ -32,7 +32,7 @@ struct EntityID {
      */
     EntityID(int idx, int gen, __uint128_t id) : index(idx), generation(gen), UUID(id) {}
 
-    EntityID(int idx, int gen) : index(idx), generation(gen), UUID(genUUID()) {}
+    EntityID(int idx, int gen) : index(idx), generation(gen), UUID(UUID::genUUID()) {}
 
 
     /**
@@ -75,13 +75,6 @@ struct EntityID {
     size_t hash() const {
         return static_cast<size_t>(index) |
                (static_cast<size_t>(generation) << 24);
-    }
-
-    //used interally by this struct
-    __uint128_t genUUID()
-    {
-        std::mt19937_64 gen(config.getRandomSeed());
-        return ((__uint128_t)gen() << 64) | gen();
     }
 };
 
