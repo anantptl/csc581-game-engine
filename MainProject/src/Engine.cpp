@@ -5,9 +5,9 @@
 #include "entity_id.h"
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdlib>
 #include <iostream>
-#include <thread>
 
 Engine::Engine(std::unique_ptr<IGame> game) : game_(std::move(game)) {
     DEBUG_LOG("Engine", "Constructor called");
@@ -15,7 +15,7 @@ Engine::Engine(std::unique_ptr<IGame> game) : game_(std::move(game)) {
 
 int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
                 int textureCap) {
-    using clock = std::chrono::high_resolution_clock;
+    using clock = std::chrono::steady_clock;
     using secondsd = std::chrono::duration<double>;
 
     DEBUG_LOG("Engine", "Starting engine run with targetFps=" +
@@ -44,13 +44,11 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
     INFO_LOG("Engine", "Window created successfully");
 
     const bool capFrames = (targetFps > 0.0);
-
     const double targetDt = capFrames ? (1.0 / targetFps) : 0.0;
 
     START_TIMER("Engine::entityManagerInit");
     entityManager.init(entityCap, textureCap);
     END_TIMER("Engine::entityManagerInit");
-
 
     START_TIMER("Engine::gameInit");
     if (game_->init() != 0) {
@@ -62,24 +60,20 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
 
     auto start = clock::now();
 
-    auto prev = start;
-
     gameTimeline_.reset();
     double acc = 0.0;
 
     int frames = 0;
-
-    double fpsTimer = 0.0;
+    Uint64 lastFpsCounter = SDL_GetPerformanceCounter();
+    Uint64 performanceFrequency = SDL_GetPerformanceFrequency();
 
     while (running_) {
 
-        auto now = clock::now();
-        auto frameStart = now;
+        Uint64 frameStartCounter = SDL_GetPerformanceCounter();
 
         // Scaled, pausable dt from timeline
         float dt = gameTimeline_.tick();
-        double unclampedDt = dt;
-        dt = static_cast<float>(std::min(unclampedDt, 0.25));
+        dt = std::min(dt, 0.25f);
         acc += dt;
 
         while (acc >= kFixedTimeStep) {
@@ -97,7 +91,6 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
             break;
         }
 
-        // Handle timeline controls (with simple debounce via SDL_GetTicks)
         static Uint32 lastToggle = 0, lastSpeed = 0;
         Uint32 nowMs = SDL_GetTicks();
         const Uint32 debounceMs = 150;
@@ -134,25 +127,6 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
 
         entityManager.processDestructions();
 
-        frames++;
-        fpsTimer += dt;
-        if (fpsTimer >= 1.0) {
-            std::cout << "FPS: " << frames << "\n";
-
-            frames = 0;
-            fpsTimer -= 1.0;
-        }
-
-        if (capFrames) {
-            auto frameEnd = clock::now();
-            double frameElapsed = secondsd(frameEnd - frameStart).count();
-            double toSleep = targetDt - frameElapsed;
-            if (toSleep > 0.0) {
-                std::this_thread::sleep_for(
-                    std::chrono::duration<double>(toSleep));
-            }
-        }
-
         SDL_SetRenderDrawColor(
             windowManager.getRenderer(), config.getBackgroundColor().r,
             config.getBackgroundColor().g, config.getBackgroundColor().b,
@@ -163,10 +137,32 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
 
         entityManager.renderDebug(windowManager.getRenderer());
 
-        // Entity temp =
-        // entityManager.getEntity(entityManager.getActiveEntities()[0]);
-
         SDL_RenderPresent(windowManager.getRenderer());
+
+        Uint64 frameEndCounter = SDL_GetPerformanceCounter();
+        double frameElapsedSeconds =
+            static_cast<double>(frameEndCounter - frameStartCounter) /
+            static_cast<double>(performanceFrequency);
+
+        frames++;
+        Uint64 elapsedCounters = frameEndCounter - lastFpsCounter;
+        double elapsedSeconds = static_cast<double>(elapsedCounters) /
+                                static_cast<double>(performanceFrequency);
+        if (elapsedSeconds >= 1.0) {
+            double fps = static_cast<double>(frames) / elapsedSeconds;
+            std::cout << "FPS: " << std::lround(fps) << "\n";
+            frames = 0;
+            lastFpsCounter = frameEndCounter;
+        }
+
+        if (capFrames && frameElapsedSeconds < targetDt) {
+            double remainingSeconds = targetDt - frameElapsedSeconds;
+            Uint32 remainingMs =
+                static_cast<Uint32>(std::lround(remainingSeconds * 1000.0));
+            if (remainingMs > 0) {
+                SDL_Delay(remainingMs);
+            }
+        }
 
         double sinceStart = secondsd(clock::now() - start).count();
         if (sinceStart >= maxRunSeconds)
