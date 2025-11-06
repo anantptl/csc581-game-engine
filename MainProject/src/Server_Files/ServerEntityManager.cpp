@@ -58,7 +58,7 @@ EntityID ServerEntityManager::createEntity(FloatPair position,
                   ", " + std::to_string(position.y) +
                   ") with textureID: " + std::to_string(textureID));
 
-    EntityID id = createEntityHelper(position, scaling, textureID);
+    EntityID id = createEntityHelper(position, scaling, textureID, clientId);
     if (!id.isValid()) {
         ERROR_LOG("ServerEntityManager",
                   "Failed to create entity - invalid ID returned");
@@ -74,7 +74,6 @@ EntityID ServerEntityManager::createEntity(FloatPair position,
     INFO_LOG("ServerEntityManager",
              "Created entity with ID (index: " + std::to_string(id.index) +
                  ", generation: " + std::to_string(id.generation) + ")");
-    entity->getComponent<EntityData>()->ownerClientId = clientId;
     return id;
 }
 
@@ -82,8 +81,8 @@ EntityID ServerEntityManager::createEntity(ShapeType shapeType,
                                            FloatPair position,
                                            FloatPair scaling, int textureID,
                                            float mass, float rotation,
-                                           std::vector<SDL_FPoint> points) {
-    EntityID id = createEntityHelper(position, scaling, textureID);
+                                           std::vector<SDL_FPoint> points, int clientId) {
+    EntityID id = createEntityHelper(position, scaling, textureID, clientId);
     Entity *entity = entityPool_.getEntity(id);
     entity->initializeVariables();
     std::cout << "ServerEntityManager: Created entity with ID (index: "
@@ -96,8 +95,8 @@ EntityID ServerEntityManager::createEntity(ShapeType shapeType,
                                            FloatPair position,
                                            FloatPair scaling, int textureID,
                                            float mass, float rotation,
-                                           float radius) {
-    EntityID id = createEntityHelper(position, scaling, textureID);
+                                           float radius, int clientId) {
+    EntityID id = createEntityHelper(position, scaling, textureID, clientId);
     Entity *entity = entityPool_.getEntity(id);
     entity->initializeVariables();
     std::cout << "ServerEntityManager: Created entity with ID (index: "
@@ -110,8 +109,8 @@ EntityID ServerEntityManager::createEntity(ShapeType shapeType,
                                            FloatPair position,
                                            FloatPair scaling, int textureID,
                                            float mass, float rotation,
-                                           float width, float height) {
-    EntityID id = createEntityHelper(position, scaling, textureID);
+                                           float width, float height, int clientId) {
+    EntityID id = createEntityHelper(position, scaling, textureID, clientId);
     Entity *entity = entityPool_.getEntity(id);
     entity->initializeVariables();
     std::cout << "ServerEntityManager: Created entity with ID (index: "
@@ -119,10 +118,11 @@ EntityID ServerEntityManager::createEntity(ShapeType shapeType,
               << std::endl;
     return id;
 }
+
 EntityID ServerEntityManager::createEntityHelper(FloatPair position,
                                                  FloatPair scaling,
-                                                 int textureID) {
-    EntityID id = entityPool_.createEntity();
+                                                 int textureID, int clientId) {
+    EntityID id = entityPool_.createEntity(clientId);
     if (!id.isValid()) {
         std::cerr << "ServerEntityManager: Failed to create entity in pool"
                   << std::endl;
@@ -138,7 +138,6 @@ EntityID ServerEntityManager::createEntityHelper(FloatPair position,
         return INVALID_ENTITY_ID;
     }
     entity->addComponent<PhysicsData>();
-    entity->addComponent<EntityData>();
     entity->addComponent<GraphicsData>();
     entity->initComponents();
     auto *pData = entity->getComponent<PhysicsData>();

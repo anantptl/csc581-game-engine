@@ -95,7 +95,7 @@ int NetworkedGame::init() {
             if (platform) {
                 platform->setPhysicsApplied(false);
                 platforms.push_back(platform);
-                platform->getComponent<EntityData>()->localOnly = true;
+                platform->localOnly = true;
 
                 // // Convert to component system
                 // EntityComponentBridge::convertEntityToComponents(platformID,
@@ -116,7 +116,7 @@ int NetworkedGame::init() {
             movingPlatform->setPhysicsApplied(false);
             movingPlatform->getComponent<PhysicsData>()->velocity->direction.x =
                 100.0f; // Move right at 100 px/s
-            movingPlatform->getComponent<EntityData>()->localOnly = true;
+            movingPlatform->localOnly = true;
             platforms.push_back(movingPlatform);
 
             // // Convert to component system
@@ -296,7 +296,7 @@ void NetworkedGame::update(float dtSeconds) {
         {
             if (entityID != catID)
             {
-                entityManager.destroyEntity(entityID);
+                entityManager.destroyEntity(TODO);
             }
         }
     }
@@ -446,7 +446,7 @@ void NetworkedGame::applyServerState(const ServerState &state) {
         if (liveServerKeys.find(skey) == liveServerKeys.end()) {
             EntityID localId = it->second;
             if (Entity *entity = entityManager.getEntity(localId)) {
-                entityManager.destroyEntity(localId);
+                entityManager.destroyEntity(TODO);
             }
             lid2sid_.erase(pack(localId)); // remove reverse mapping
             it = sid2lid_.erase(it);       // erase returns next iterator

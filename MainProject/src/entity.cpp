@@ -8,10 +8,9 @@
 
 #include "data_structs.h"
 #include "physics.h"
+#include "UUID.h"
 
-
-Entity::Entity() = default;
-
+Entity::Entity(int clientId, EntityID id) : ownerClientId(clientId), UUID(UUID::genUUID()), entityID(id) {}
 // Entity::Entity(const Entity& other)
 // {
 //     // NOTE: If you need strict thread-safety for copying, lock `other.mtx`
@@ -205,7 +204,6 @@ void Entity::initializeVariables() {
 
     auto pData = this->getComponent<PhysicsData>();
     auto gData = this->getComponent<GraphicsData>();
-    auto eData = this->getComponent<EntityData>();
 
 
     if (pData->mass <= 0.0f) {

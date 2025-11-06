@@ -1,8 +1,8 @@
 // this file was created with heavy AI Assistance
 
 #pragma once
-#include "../entity_id.h"
-#include <vector>
+#include "../entity.h"
+
 
 /**
  * @brief Forward declaration
@@ -36,7 +36,7 @@ class DestructionQueue {
      * Adds the EntityID to the pending destruction list. The entity will be
      * destroyed when processDestructions() is called.
      */
-    void scheduleDestruction(EntityID id);
+    void scheduleDestruction(Entity* entity);
 
     /**
      * @brief Process all pending destructions
@@ -73,10 +73,10 @@ class DestructionQueue {
      * @brief Get all pending destruction EntityIDs (for debugging)
      * @return Vector of EntityIDs scheduled for destruction
      */
-    const std::vector<EntityID> &getPendingDestructions() const {
+    const std::vector<Entity*> &getPendingDestructions() const {
         return pendingDestruction_;
     }
 
   private:
-    std::vector<EntityID> pendingDestruction_; // List of EntityIDs to destroy
+    std::vector<Entity*> pendingDestruction_; // List of EntityIDs to destroy
 };

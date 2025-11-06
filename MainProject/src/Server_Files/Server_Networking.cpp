@@ -197,8 +197,7 @@ void Server_Networking::handleMoveBatch(int clientId, const uint8_t *payload,
             continue;
         }
 
-        auto eData = entity->getComponent<EntityData>();
-        if (eData->ownerClientId != static_cast<int>(clientId)) {
+        if (entity->ownerClientId != static_cast<int>(clientId)) {
             continue; // ignore tampered updates
         } else
         {
@@ -272,7 +271,7 @@ void Server_Networking::handleDestroy(int clientId, const uint8_t *payload,
         if (!entity)
             continue;
 
-        if (entity->getComponent<EntityData>()->ownerClientId != static_cast<int>(clientId)) {
+        if (entity->ownerClientId != static_cast<int>(clientId)) {
             continue; // reject destroy request
         }
 
@@ -312,13 +311,12 @@ void Server_Networking::broadcastStateUpdate() {
         if (Entity *entity = serverEntityManager.getEntity(id)) {
             NetStruct netStruct{};
             auto *pData = entity->getComponent<PhysicsData>();
-            auto *gData = entity->getComponent<GraphicsData>();
-            auto *eData = entity->getComponent<EntityData>();
+            auto *gData = entity->getComponent<GraphicsData>();;
             netStruct.entityid = {id.index, id.generation};
             netStruct.position = *(pData->position);
             netStruct.velocity = pData->velocity->direction;
-            netStruct.ownerClientId = eData->ownerClientId;
-            netStruct.isActive = eData->isActive;
+            netStruct.ownerClientId = entity->ownerClientId;
+            netStruct.isActive = entity->isActive;
             netStruct.textureId = gData->textureID;
             netStruct.scaling = {gData->scaling->x, gData->scaling->y};
             out[k++] = netStruct;
@@ -371,12 +369,11 @@ void Server_Networking::broadcastNewOwnership()
             NetStruct netStruct{};
             auto *pData = entity->getComponent<PhysicsData>();
             auto *gData = entity->getComponent<GraphicsData>();
-            auto *eData = entity->getComponent<EntityData>();
             netStruct.entityid = {id.index, id.generation};
             netStruct.position = *(pData->position);
             netStruct.velocity = pData->velocity->direction;
-            netStruct.ownerClientId = eData->ownerClientId;
-            netStruct.isActive = eData->isActive;
+            netStruct.ownerClientId = entity->ownerClientId;
+            netStruct.isActive = entity->isActive;
             netStruct.textureId = gData->textureID;
             netStruct.scaling = {gData->scaling->x, gData->scaling->y};
             out[k++] = netStruct;

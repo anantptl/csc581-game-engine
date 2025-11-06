@@ -44,20 +44,6 @@ void PhysicsData::onDestroy() {
 
 }
 
-void EntityData::init() {
-    ownerClientId = -1;
-    localOnly = false;
-    isActive = true;
-}
-
-void EntityData::update(float dt) {
-
-}
-
-void EntityData::onDestroy() {
-
-}
-
 void GraphicsData::init() {
     texture = nullptr;
     textureBox = {0.0f, 0.0f, 0.0f, 0.0f};
@@ -73,7 +59,7 @@ void GraphicsData::update(float dt) {
     textureBox.x = owner_->getComponent<PhysicsData>()->position->x;
     textureBox.y = owner_->getComponent<PhysicsData>()->position->y;
 
-    if (owner_->getComponent<EntityData>()->ownerClientId > -1) {
+    if (owner_->ownerClientId > -1) {
         if (texture && texture->framesInTexture > 1) {
             if (frameCounter % animation_delay == 0) {
                 currentFrame = (currentFrame + 1) % texture->framesInTexture;

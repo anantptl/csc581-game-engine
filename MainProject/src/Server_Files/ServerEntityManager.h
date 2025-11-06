@@ -90,20 +90,20 @@ class ServerEntityManager {
                           FloatPair scaling = {1.0f, 1.0f},
                           int textureID = -1, float mass = 1.0f,
                           float rotation = 0.0f,
-                          std::vector<SDL_FPoint> points = {});
+                          std::vector<SDL_FPoint> points = {}, int clientId = -1);
 
     EntityID createEntity(ShapeType shapeType = SHAPE_CIRCLE,
                           FloatPair position = {0.0f, 0.0f},
                           FloatPair scaling = {1.0f, 1.0f},
                           int textureID = -1, float mass = 1.0f,
-                          float rotation = 0.0f, float radius = 0.0f);
+                          float rotation = 0.0f, float radius = 0.0f, int clientId = -1);
 
     EntityID createEntity(ShapeType shapeType = SHAPE_ELLIPSE,
                           FloatPair position = {0.0f, 0.0f},
                           FloatPair scaling = {1.0f, 1.0f},
                           int textureID = -1, float mass = 1.0f,
                           float rotation = 0.0f, float width = 0,
-                          float height = 0);
+                          float height = 0, int clientId = -1);
 
     /**
      * @brief
@@ -216,5 +216,5 @@ class ServerEntityManager {
 
     /** @brief helper used to set up entity variables */
     EntityID createEntityHelper(FloatPair position, FloatPair scaling,
-                                int textureID);
+                                int textureID, int clientId);
 };

@@ -60,14 +60,14 @@ class EntityPool {
      * @return EntityID of the created entity, or INVALID_ENTITY_ID if pool is
      * full
      */
-    EntityID createEntity();
+    Entity* createEntity(int clientId);
 
     /**
      * @brief Destroy an entity and recycle its slot
      * @param id EntityID of the entity to destroy
      * @return True if entity was successfully destroyed, false if ID is invalid
      */
-    bool destroyEntity(EntityID id);
+    bool destroyEntity(Entity* id);
 
     /**
      * @brief Get entity by EntityID
@@ -105,7 +105,7 @@ class EntityPool {
      * @brief Get all active EntityIDs (for iteration)
      * @return Vector of all active EntityIDs
      */
-    std::vector<EntityID> getActiveEntities() const;
+    std::vector<Entity*> getActiveEntities() const;
 
     /**
      * @brief Clear all entities and reset the pool

@@ -6,8 +6,6 @@
 #include <iostream>
 #include <random>
 
-#include "UUID.h"
-
 /**
  * @struct EntityID
  * @brief Unique identifier for entities using index and generation
@@ -17,22 +15,23 @@
  * its generation is incremented, making old EntityIDs invalid.
  */
 struct EntityID {
-    __uint128_t UUID; //unified across all clients
     int generation; //dependent per client
     int index; //dependent per client
     /**
      * @brief Default constructor creates invalid EntityID
      */
-    EntityID() : UUID(0), generation(0), index(0) {}
+    EntityID() : generation(0), index(0) {}
+
+    EntityID(EntityID &other) : generation(other.generation), index(other.index) {}
 
     /**
      * @brief Constructor with explicit index and generation
      * @param idx Entity slot index
      * @param gen Generation counter
      */
-    EntityID(int idx, int gen, __uint128_t id) : index(idx), generation(gen), UUID(id) {}
+    EntityID(int idx, int gen, __uint128_t id) : index(idx), generation(gen) {}
 
-    EntityID(int idx, int gen) : index(idx), generation(gen), UUID(UUID::genUUID()) {}
+    EntityID(int idx, int gen) : index(idx), generation(gen) {}
 
 
     /**
@@ -77,11 +76,6 @@ struct EntityID {
                (static_cast<size_t>(generation) << 24);
     }
 };
-
-/**
- * @brief Invalid EntityID constant
- */
-const EntityID INVALID_ENTITY_ID = EntityID(0, 0);
 
 /**
  * @brief Stream operator for EntityID

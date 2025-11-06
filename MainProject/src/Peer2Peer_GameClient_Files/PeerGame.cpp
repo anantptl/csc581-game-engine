@@ -130,7 +130,7 @@ int PeerGame::init() {
 
     // the player cat entity
     catID = entityManager.createEntity(initialSpawn_, {1.0f, 1.0f},
-                                       spriteTextureID_, 8);
+                                       spriteTextureID_, clientId_);
     myLocalId_ = catID;
     Entity *catEntity = entityManager.getEntity(catID);
     if (catEntity) {
@@ -280,7 +280,7 @@ void PeerGame::update(float dtSeconds) {
         {
             if (entityID != catID)
             {
-                entityManager.destroyEntity(entityID);
+                entityManager.destroyEntity(TODO);
             }
         }
     }
@@ -292,7 +292,6 @@ void PeerGame::update(float dtSeconds) {
 
         // grab local copy of my object
         Entity *localEntity = entityManager.getEntity(myLocalId_);
-        localEntity->getComponent<EntityData>()->ownerClientId = clientId_;
         NetStruct snap{};
         snap.ownerClientId = clientId_;
         snap.entityid = myServerId_; // IMPORTANT: server ID, not local ID
@@ -353,9 +352,8 @@ void PeerGame::destroyOtherClientState() {
     myServerId_.generation = (uint32_t)-1;
     for (EntityID entityID : entities) {
         Entity *entity = entityManager.getEntity(entityID);
-        auto *eData = entity->getComponent<EntityData>();
-        if (entity && eData->ownerClientId != clientId_ && eData->ownerClientId > 0) {
-            entityManager.destroyEntity(entityID);
+        if (entity && entity->ownerClientId != clientId_ && entity->ownerClientId > 0) {
+            entityManager.destroyEntity(TODO);
         }
     }
 }
@@ -428,7 +426,7 @@ void PeerGame::applyServerState(const ServerState &state) {
         if (liveServerKeys.find(skey) == liveServerKeys.end()) {
             EntityID localId = it->second;
             if (Entity *entity = entityManager.getEntity(localId)) {
-                entityManager.destroyEntity(localId);
+                entityManager.destroyEntity(TODO);
             }
             lid2sid_.erase(pack(localId)); // remove reverse mapping
             it = sid2lid_.erase(it);       // erase returns next iterator
