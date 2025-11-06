@@ -387,8 +387,8 @@ bool NetworkManager::receiveStateUpdate(ServerState &out) {
     out.entities.reserve(lastState_.size());
     for (const NetStruct &se : lastState_) {
         NetStruct ed{};
-        ed.entityid.index = se.entityid.index;
-        ed.entityid.generation = se.entityid.generation;
+        ed.uuid.index = se.uuid.index;
+        ed.uuid.generation = se.uuid.generation;
         ed.position = se.position;
         ed.velocity = se.velocity;
         ed.isActive = (se.isActive != 0);

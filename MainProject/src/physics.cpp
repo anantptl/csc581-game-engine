@@ -6,8 +6,6 @@
 #include <cmath>
 #include <limits>
 
-#include "Legacy_Code/ComponentTypes.hpp"
-
 static inline SDL_FPoint add(SDL_FPoint a, SDL_FPoint b) {
     return {a.x + b.x, a.y + b.y};
 }

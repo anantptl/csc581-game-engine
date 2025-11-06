@@ -16,10 +16,6 @@
 
 CameraManager* g_CameraManager = nullptr;
 
-static inline uint64_t pack(const EntityID &id) {
-    return (uint64_t)id.index | ((uint64_t)id.generation << 32);
-}
-
 static uint32_t generateClientId() {
     std::random_device rd;
     uint64_t seed = (uint64_t)rd() ^
@@ -34,6 +30,8 @@ static uint32_t generateClientId() {
     std::uniform_int_distribution<uint32_t> dist(1u, 0x7FFFFFFFu);
     return dist(rng);
 }
+
+
 
 void NetworkedGame::firstWord() {
 
@@ -87,10 +85,9 @@ int NetworkedGame::init() {
                 i * texture->dstRect.w * platformScaling.x,
                 windowManager.getWindowHeight() / 2 -
                     (texture->dstRect.h * platformScaling.y) + 20.0f};
-            EntityID platformID = entityManager.createEntity(
+            Entity *platform = entityManager.createEntity(
                 {platformPosition.x, platformPosition.y}, platformScaling,
                 brickTextureID_);
-            Entity *platform = entityManager.getEntity(platformID);
 
             if (platform) {
                 platform->setPhysicsApplied(false);
@@ -109,9 +106,8 @@ int NetworkedGame::init() {
         }
 
         // moving platform
-        movingPlatformID = entityManager.createEntity(
+        movingPlatform = entityManager.createEntity(
             {600.0f, 300.0f}, {3.0f, 3.0f}, brickTextureID_);
-        movingPlatform = entityManager.getEntity(movingPlatformID);
         if (movingPlatform) {
             movingPlatform->setPhysicsApplied(false);
             movingPlatform->getComponent<PhysicsData>()->velocity->direction.x =
@@ -130,17 +126,16 @@ int NetworkedGame::init() {
     }
 
     // the player cat entity
-    catID = entityManager.createEntity({50, 50.0f}, {1.0f, 1.0f},
+    cat = entityManager.createEntity({50, 50.0f}, {1.0f, 1.0f},
                                        spriteTextureID_, 8);
-    myLocalId_ = catID;
-    Entity *catEntity = entityManager.getEntity(catID);
-    if (catEntity) {
-        auto *pDataCat = catEntity->getComponent<PhysicsData>();
-        catEntity->getComponent<GraphicsData>()->currentFrame = 0;
+    myLocalId_ = cat->entityID;
+    if (cat) {
+        auto *pDataCat = cat->getComponent<PhysicsData>();
+        cat->getComponent<GraphicsData>()->currentFrame = 0;
         pDataCat->physicsApplied = true;
         pDataCat->gravityApplied = true;
         pDataCat->velocity->direction = {0.0f, 0.0f};
-        spawnedEntities.push_back(catID);
+        spawnedEntities.push_back(cat);
 
         // Convert to component system
         // EntityComponentBridge::convertEntityToComponents(catID, *catEntity);
@@ -174,7 +169,7 @@ void NetworkedGame::update(float dtSeconds) {
     // Update component systems
     // ComponentSystemManager::update(dtSeconds);
 
-    std::vector<EntityID> activeEntities = entityManager.getActiveEntities();
+    std::vector<Entity*> activeEntities = entityManager.getActiveEntities();
 
     // gravity is applied once per frame in Engine; do not reapply here
 
@@ -184,14 +179,12 @@ void NetworkedGame::update(float dtSeconds) {
     contacts.clear();
 
     std::vector<Job> detectJobs;
-    for (EntityID baseID : activeEntities) {
-        for (EntityID checkingID : activeEntities) {
-            if (baseID == checkingID)
+    for (Entity* A : activeEntities) {
+        for (Entity* B : activeEntities) {
+            if (A->UUID == B->UUID)
                 continue;
 
-            detectJobs.push_back([&, baseID, checkingID]() {
-                Entity *A = entityManager.getEntity(baseID);
-                Entity *B = entityManager.getEntity(checkingID);
+            detectJobs.push_back([&, A, B]() {
 
                 if (!A || !B)
                     return;
@@ -225,7 +218,6 @@ void NetworkedGame::update(float dtSeconds) {
     // updates local moving platform if not connected to a server
 
     if (!networkConnected_) {
-        movingPlatform = entityManager.getEntity(movingPlatformID);
         auto *pDataMovingPlatform = movingPlatform->getComponent<PhysicsData>();
         if (moveRight &&
             pDataMovingPlatform->position->x + movingPlatform->getComponent<GraphicsData>()->textureBox.w >=
@@ -247,8 +239,7 @@ void NetworkedGame::update(float dtSeconds) {
 
     // for all physics applied objects, apply movement
     // DO NOT BLINDLY USE THIS FOR OBJECT MOVEMENT
-    for (EntityID entityID : spawnedEntities) {
-        Entity *entity = entityManager.getEntity(entityID);
+    for (Entity* entity : spawnedEntities) {
         auto *pData = entity->getComponent<PhysicsData>();
         if (!entity || !pData->physicsApplied)
             continue;
@@ -268,7 +259,7 @@ void NetworkedGame::update(float dtSeconds) {
             pData->velocity->direction.y = moveSpeed;
         }
 
-        if (entityID == catID) {
+        if (entity->UUID == cat->UUID) {
             g_CameraManager->update(pData->position->x, pData->position->y, dtSeconds);
         }
     }
@@ -285,18 +276,18 @@ void NetworkedGame::update(float dtSeconds) {
         requestedInitialCreate_ = true;
         NetStruct c{};
         c.ownerClientId = clientId_;
-        c.position = *(entityManager.getEntity(catID)->getComponent<PhysicsData>()->position);;
+        c.position = *(cat->getComponent<PhysicsData>()->position);;
         c.scaling = {1.0f, 1.0f};
         c.textureId = spriteTextureID_;
         networkManager_.queueCreate(c);
 
         //destroy all old server entities
-        std::vector<EntityID> entities = entityManager.getActiveEntities();
-        for (auto entityID : entities)
+        std::vector<Entity*> entities = entityManager.getActiveEntities();
+        for (auto entity : entities)
         {
-            if (entityID != catID)
+            if (entity->UUID != cat->UUID)
             {
-                entityManager.destroyEntity(TODO);
+                entityManager.destroyEntity(entity);
             }
         }
     }
@@ -330,13 +321,15 @@ void NetworkedGame::update(float dtSeconds) {
         // grab local copy of my object
         Entity *localEntity = entityManager.getEntity(myLocalId_);
         if (localEntity) {
-            NetStruct snap{};
+            NetStruct snap;
             snap.ownerClientId = clientId_;
-            snap.entityid = myServerId_; // IMPORTANT: server ID, not local ID
+            snap.uuid = myServerId_; // IMPORTANT: server ID, not local ID
             snap.position = *(localEntity->getComponent<PhysicsData>()->position);
             snap.velocity = localEntity->getComponent<PhysicsData>()->velocity->direction;
 
-            std::vector<NetStruct> batch{snap};
+            std::vector<NetStruct> batch;
+            batch.push_back(snap);        // ✅
+
             networkManager_.queueMoveBatch(batch);
         }
     }
@@ -354,8 +347,7 @@ void NetworkedGame::render() {}
 
 void NetworkedGame::end() {
     NetStruct netDestroy;
-    netDestroy.entityid.generation = myServerId_.generation;
-    netDestroy.entityid.index = myServerId_.index;
+    netDestroy.uuid = cat->UUID;
     networkManager_.queueDestroy(netDestroy);
 
     // // Shutdown component system
@@ -367,13 +359,13 @@ void NetworkedGame::applyServerState(const ServerState &state) {
     // discard older data that may have arrived late
     if (state.timestamp <= lastStateUpdate_)
         return;
-    lastStateUpdate_ = state.timestamp;
-    liveServerKeys.clear();
-    liveServerKeys.reserve(state.entities.size());
+
+    //grab local list
+    std::vector<Entity*> localEntities = entityManager.getActiveEntities();
+
     // iterate through all entities from server
     for (const NetStruct &ed : state.entities) {
-        const uint64_t skey = pack(ed.entityid);
-        liveServerKeys.insert(pack(ed.entityid));
+        liveServerKeys.insert(ed.uuid);
 
         EntityID localId;
         Entity *entity = nullptr;
@@ -389,13 +381,13 @@ void NetworkedGame::applyServerState(const ServerState &state) {
         if (!entity) {
 
             // if this is "my" server-owned player, capture both IDs
-            if (ed.ownerClientId == clientId_ && myServerId_ != ed.entityid) {
-                myServerId_.index = ed.entityid.index;
-                myServerId_.generation = ed.entityid.generation;
+            if (ed.ownerClientId == clientId_ && myServerId_ != ed.uuid) {
+                myServerId_.index = ed.uuid.index;
+                myServerId_.generation = ed.uuid.generation;
                 std::cout << "Bound my localId=" << myLocalId_.index
                           << " to serverId=" << myServerId_.index << "\n";
-            } else if (myServerId_.index == ed.entityid.index &&
-                       myServerId_.generation == ed.entityid.generation) {
+            } else if (myServerId_.index == ed.uuid.index &&
+                       myServerId_.generation == ed.uuid.generation) {
 
             } else {
                 // create a local replica and bind the mapping
@@ -405,21 +397,7 @@ void NetworkedGame::applyServerState(const ServerState &state) {
                     /*clientId*/ -1); // replica: server-owned
                 entity = entityManager.getEntity(localId);
                 sid2lid_[skey] = localId;
-                lid2sid_[pack(localId)] = ed.entityid;
-
-                // // Convert to component system
-                // if (entity) {
-                //     EntityComponentBridge::convertEntityToComponents(localId,
-                //                                                      *entity);
-                //     EntityComponentBridge::addRenderComponent(
-                //         localId,
-                //         ed.textureId >= 0 ? ed.textureId : spriteTextureID_,
-                //         true);
-                //     EntityComponentBridge::addNetworkComponent(
-                //         localId, ed.clientId, false);
-                //     EntityComponentBridge::addTransformComponent(
-                //         localId, ed.position, ed.scaling);
-                // }
+                lid2sid_[pack(localId)] = ed.uuid;
             }
         }
 
@@ -446,7 +424,7 @@ void NetworkedGame::applyServerState(const ServerState &state) {
         if (liveServerKeys.find(skey) == liveServerKeys.end()) {
             EntityID localId = it->second;
             if (Entity *entity = entityManager.getEntity(localId)) {
-                entityManager.destroyEntity(TODO);
+                entityManager.destroyEntity(entity);
             }
             lid2sid_.erase(pack(localId)); // remove reverse mapping
             it = sid2lid_.erase(it);       // erase returns next iterator
@@ -455,29 +433,3 @@ void NetworkedGame::applyServerState(const ServerState &state) {
         }
     }
 }
-
-// Entity* NetworkedGame::createLocalEntity(const EntityData &entityData) const
-// {
-//     EntityID localId = entityManager.createEntity(
-//         entityData.position, entityData.scaling,
-//         entityData.textureid >= 0 ? entityData.textureid : spriteTextureID_,
-//         -1);
-//
-//
-//     Entity *entity = entityManager.getEntity(localId);
-//     if (entity) {
-//         entity->setPhysicsApplied(true);
-//         entity->setGravityApplied(true);
-//         entity->currentFrame = 0;
-//         *(entity->scaling) = entityData.scaling;
-//         entity->position->x = entityData.position.x;
-//         entity->position->y = entityData.position.y;
-//         entity->velocity->direction.x = entityData.velocity.x;
-//         entity->velocity->direction.y = entityData.velocity.y;
-//
-//         std::cout << "Created local entity for server entity ID: "
-//                   << entityData.entityid.index << std::endl;
-//     }
-//
-//     return entity;
-// }

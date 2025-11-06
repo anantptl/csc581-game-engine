@@ -294,7 +294,7 @@ void PeerGame::update(float dtSeconds) {
         Entity *localEntity = entityManager.getEntity(myLocalId_);
         NetStruct snap{};
         snap.ownerClientId = clientId_;
-        snap.entityid = myServerId_; // IMPORTANT: server ID, not local ID
+        snap.uuid = myServerId_; // IMPORTANT: server ID, not local ID
         snap.position = *(localEntity->getComponent<PhysicsData>()->position);
         snap.velocity = localEntity->getComponent<PhysicsData>()->velocity->direction;
 
@@ -328,8 +328,8 @@ void PeerGame::render() {}
 
 void PeerGame::end() {
     NetStruct netDestroy;
-    netDestroy.entityid.generation = myServerId_.generation;
-    netDestroy.entityid.index = myServerId_.index;
+    netDestroy.uuid.generation = myServerId_.generation;
+    netDestroy.uuid.index = myServerId_.index;
     networkManager_.queueDestroy(netDestroy);
     if (serverThread_.joinable()) {
         networkManager_.queueKillServer();
@@ -367,8 +367,8 @@ void PeerGame::applyServerState(const ServerState &state) {
     liveServerKeys.reserve(state.entities.size());
     // iterate through all entities from server
     for (const NetStruct &ed : state.entities) {
-        const uint64_t skey = pack(ed.entityid);
-        liveServerKeys.insert(pack(ed.entityid));
+        const uint64_t skey = pack(ed.uuid);
+        liveServerKeys.insert(pack(ed.uuid));
 
         EntityID localId;
         Entity *entity = nullptr;
@@ -384,13 +384,13 @@ void PeerGame::applyServerState(const ServerState &state) {
         if (!entity) {
 
             // if this is "my" server-owned player, capture both IDs
-            if (ed.ownerClientId == clientId_ && myServerId_ != ed.entityid) {
-                myServerId_.index = ed.entityid.index;
-                myServerId_.generation = ed.entityid.generation;
+            if (ed.ownerClientId == clientId_ && myServerId_ != ed.uuid) {
+                myServerId_.index = ed.uuid.index;
+                myServerId_.generation = ed.uuid.generation;
                 std::cout << "Bound my localId=" << myLocalId_.index
                           << " to serverId=" << myServerId_.index << "\n";
-            } else if (myServerId_.index == ed.entityid.index &&
-                       myServerId_.generation == ed.entityid.generation) {
+            } else if (myServerId_.index == ed.uuid.index &&
+                       myServerId_.generation == ed.uuid.generation) {
 
             } else {
                 // create a local replica and bind the mapping
@@ -399,7 +399,7 @@ void PeerGame::applyServerState(const ServerState &state) {
                     ed.textureId >= 0 ? ed.textureId : spriteTextureID_, ed.ownerClientId);
                 entity = entityManager.getEntity(localId);
                 sid2lid_[skey] = localId;
-                lid2sid_[pack(localId)] = ed.entityid;
+                lid2sid_[pack(localId)] = ed.uuid;
             }
         }
 

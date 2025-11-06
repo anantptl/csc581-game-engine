@@ -189,10 +189,10 @@ void Server_Networking::handleMoveBatch(int clientId, const uint8_t *payload,
         const NetStruct *snap =
             reinterpret_cast<const NetStruct *>(payload) + i;
 
-        Entity *entity = serverEntityManager.getEntity(snap->entityid);
+        Entity *entity = serverEntityManager.getEntity(snap->uuid);
         if (!entity)
         {
-            std::cout << "Entity: " << snap->entityid.generation << ", " << snap->entityid.index << " not found on server."
+            std::cout << "Entity: " << snap->uuid.generation << ", " << snap->uuid.index << " not found on server."
             << std::endl;
             continue;
         }
@@ -267,7 +267,7 @@ void Server_Networking::handleDestroy(int clientId, const uint8_t *payload,
                                    int count) {
     for (uint32_t i = 0; i < count; ++i) {
         const NetStruct *d = reinterpret_cast<const NetStruct *>(payload) + i;
-        Entity *entity = serverEntityManager.getEntity(d->entityid);
+        Entity *entity = serverEntityManager.getEntity(d->uuid);
         if (!entity)
             continue;
 
@@ -275,7 +275,7 @@ void Server_Networking::handleDestroy(int clientId, const uint8_t *payload,
             continue; // reject destroy request
         }
 
-        serverEntityManager.destroyEntity(d->entityid);
+        serverEntityManager.destroyEntity(d->uuid);
     }
 }
 
@@ -312,7 +312,7 @@ void Server_Networking::broadcastStateUpdate() {
             NetStruct netStruct{};
             auto *pData = entity->getComponent<PhysicsData>();
             auto *gData = entity->getComponent<GraphicsData>();;
-            netStruct.entityid = {id.index, id.generation};
+            netStruct.uuid = {id.index, id.generation};
             netStruct.position = *(pData->position);
             netStruct.velocity = pData->velocity->direction;
             netStruct.ownerClientId = entity->ownerClientId;
@@ -369,7 +369,7 @@ void Server_Networking::broadcastNewOwnership()
             NetStruct netStruct{};
             auto *pData = entity->getComponent<PhysicsData>();
             auto *gData = entity->getComponent<GraphicsData>();
-            netStruct.entityid = {id.index, id.generation};
+            netStruct.uuid = {id.index, id.generation};
             netStruct.position = *(pData->position);
             netStruct.velocity = pData->velocity->direction;
             netStruct.ownerClientId = entity->ownerClientId;

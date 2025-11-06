@@ -74,7 +74,6 @@ class NetworkedGame : public IGame {
      * networking/ownership).
      * @return The entity ID of the cat.
      */
-    EntityID getCatID() const { return catID; }
 
   private:
     /** \brief Client identifier assigned by the server, or -1 if unassigned. */
@@ -82,19 +81,15 @@ class NetworkedGame : public IGame {
     /** \brief Timestamp (monotonic, ms since epoch or ticks) of the last
      * applied server state. */
     uint64_t lastStateUpdate_ = 0;
-    /** \brief Map of server entity IDs (SID) to local entity IDs (LID). */
-    std::unordered_map<uint64_t, EntityID> sid2lid_;
-    /** \brief Map of local entity IDs (LID) back to server entity IDs (SID). */
-    std::unordered_map<uint64_t, EntityID> lid2sid_;
     /** \brief Set of server entity keys known to be alive in the latest
      * snapshot. */
-    std::unordered_set<uint64_t> liveServerKeys;
+    std::unordered_set<__uint128_t> liveServerKeys;
 
     /** \brief Local and server entity IDs representing this client's avatar. */
     EntityID myLocalId_, myServerId_;
 
     /** \brief All entities spawned locally during the session. */
-    std::vector<EntityID> spawnedEntities;
+    std::vector<Entity*> spawnedEntities;
     /** \brief Timepoint of the previous frame. */
     std::chrono::steady_clock::time_point lastTime;
     /** \brief Timepoint of the current frame. */
@@ -107,7 +102,7 @@ class NetworkedGame : public IGame {
     /** \brief Debounce delay when applying constant scale changes. */
     std::chrono::milliseconds constantScaleDebounceDelay{200};
     /** \brief Cached entity ID for this client's primary entity. */
-    EntityID myEntityId_;
+    Entity playerEntity;
 
     /** \brief Texture handle for brick assets. */
     int brickTextureID_;
@@ -141,11 +136,10 @@ class NetworkedGame : public IGame {
     int updateCounter = 0;
 
     /** \brief Pointer to a moving platform entity (owned elsewhere). */
-    Entity *movingPlatform;
+    Entity* movingPlatform;
     /** \brief Entity ID of the moving platform. */
-    EntityID movingPlatformID;
     /** \brief Entity ID of the cat character associated with this client. */
-    EntityID catID;
+    Entity* cat;
     /** \brief Network manager handling socket I/O and protocol details. */
     NetworkManager networkManager_;
 };

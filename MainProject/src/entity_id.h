@@ -22,17 +22,18 @@ struct EntityID {
      */
     EntityID() : generation(0), index(0) {}
 
-    EntityID(EntityID &other) : generation(other.generation), index(other.index) {}
+    EntityID(const EntityID &other) = default;
+
+    EntityID(EntityID &&other) noexcept = default;
+    EntityID& operator=(const EntityID&) = default;
+    EntityID& operator=(EntityID&&) noexcept = default;
 
     /**
      * @brief Constructor with explicit index and generation
      * @param idx Entity slot index
      * @param gen Generation counter
      */
-    EntityID(int idx, int gen, __uint128_t id) : index(idx), generation(gen) {}
-
     EntityID(int idx, int gen) : index(idx), generation(gen) {}
-
 
     /**
      * @brief Check if this EntityID is valid (generation > 0)

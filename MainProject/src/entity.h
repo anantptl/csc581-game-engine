@@ -31,6 +31,8 @@ class Entity {
      * Creates a new entity at origin (0,0) with default scaling (1,1),
      * no velocity or acceleration, and physics disabled.
      */
+    Entity();
+
     Entity(int clientId, EntityID id);
 
     /**
@@ -79,14 +81,6 @@ class Entity {
     mutable std::mutex mtx;
 
   private:
-
-
-    // cloning of objects if someone wants to do this
-    template<typename T>
-    static std::unique_ptr<T> clone_uptr(const std::unique_ptr<T>& p) {
-        return p ? std::make_unique<T>(*p) : nullptr;
-    }
-
     std::unordered_map<std::type_index, std::unique_ptr<Component>> components;
 };
 
