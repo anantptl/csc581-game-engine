@@ -285,7 +285,7 @@ void NetworkedGame::update(float dtSeconds) {
         requestedInitialCreate_ = true;
         NetStruct c{};
         c.ownerClientId = clientId_;
-        c.position = *(entityManager.getEntity(catID)->getComponent<PhysicsData>()->position);;
+        c.position = *(entityManager.getEntity(catID)->getComponent<PhysicsData>()->position);
         c.scaling = {1.0f, 1.0f};
         c.textureId = spriteTextureID_;
         networkManager_.queueCreate(c);

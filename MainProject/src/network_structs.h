@@ -76,7 +76,8 @@ struct NetStruct {
     uint8_t isActive;
     /** EntityID of the object */
     EntityID entityid;
-
+    /** The event that the client is queuing */
+    // std::string eventName;
 };
 
 /**
