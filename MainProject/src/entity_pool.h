@@ -60,7 +60,7 @@ class EntityPool {
      * @return EntityID of the created entity, or INVALID_ENTITY_ID if pool is
      * full
      */
-    Entity* createEntity(int clientId);
+    Entity* createEntity(int clientId = -1, __uint128_t id = 0);
 
     /**
      * @brief Destroy an entity and recycle its slot

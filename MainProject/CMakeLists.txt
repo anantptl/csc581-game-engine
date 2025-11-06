@@ -46,8 +46,8 @@ add_executable(server
  src/Server_Files/ServerEntityManager.h
  src/Server_Files/ServerJobSystem.cpp
  src/Server_Files/ServerJobSystem.h
- src/Server_Files/ServerDestructionQueue.cpp
- src/Server_Files/ServerDestructionQueue.h
+        src/destruction_queue.cpp
+        src/destruction_queue.h
         src/Server_GameClient_Code/server_main.cpp
  src/camera_manager.cpp
  src/camera_manager.h
@@ -66,7 +66,7 @@ add_executable(client
  src/entity.cpp
        src/Client_Files/entity_manager.cpp
  src/entity_pool.cpp
-       src/Client_Files/destruction_queue.cpp
+        src/destruction_queue.cpp
  src/input.cpp
        src/Client_Files/window_manager.cpp
  src/Engine.cpp
@@ -82,7 +82,7 @@ add_executable(client
  src/IGame.h
  src/entity_id.h
  src/entity_pool.h
-       src/Client_Files/destruction_queue.h
+        src/destruction_queue.h
        src/Client_Files/network_manager.h
  src/debug_system.h
        src/Client_Files/JobSystem.cpp
@@ -152,7 +152,7 @@ add_executable(peer2peer
   src/entity.cpp
   src/Client_Files/entity_manager.cpp
   src/entity_pool.cpp
-  src/Client_Files/destruction_queue.cpp
+        src/destruction_queue.cpp
   src/input.cpp
   src/Client_Files/window_manager.cpp
   src/Engine.cpp
@@ -167,7 +167,7 @@ add_executable(peer2peer
   src/IGame.h
   src/entity_id.h
   src/entity_pool.h
-  src/Client_Files/destruction_queue.h
+        src/destruction_queue.h
   src/Client_Files/network_manager.h
   src/debug_system.h
   src/Client_Files/JobSystem.cpp

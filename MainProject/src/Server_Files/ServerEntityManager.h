@@ -1,7 +1,7 @@
 // this file was restructred from a file that had minor AI assistance
 
 #pragma once
-#include "ServerDestructionQueue.h"
+#include "../destruction_queue.h"
 #include "../entity.h"
 #include "../entity_pool.h"
 #include "../data_structs.h"
@@ -81,24 +81,24 @@ class ServerEntityManager {
      * @return EntityID of the newly created entity, or INVALID_ENTITY_ID if
      * creation failed
      */
-    EntityID createEntity(FloatPair position = {0.0f, 0.0f},
+    Entity* createEntity(FloatPair position = {0.0f, 0.0f},
                           FloatPair scaling = {1.0f, 1.0f},
-                          int textureID = -1, int clientId = -1);
+                          int textureID = -1, int clientId = -1, __uint128_t id = 0);
 
-    EntityID createEntity(ShapeType shapeType = SHAPE_POLYGON,
+    Entity* createEntity(ShapeType shapeType = SHAPE_POLYGON,
                           FloatPair position = {0.0f, 0.0f},
                           FloatPair scaling = {1.0f, 1.0f},
                           int textureID = -1, float mass = 1.0f,
                           float rotation = 0.0f,
                           std::vector<SDL_FPoint> points = {}, int clientId = -1);
 
-    EntityID createEntity(ShapeType shapeType = SHAPE_CIRCLE,
+    Entity* createEntity(ShapeType shapeType = SHAPE_CIRCLE,
                           FloatPair position = {0.0f, 0.0f},
                           FloatPair scaling = {1.0f, 1.0f},
                           int textureID = -1, float mass = 1.0f,
                           float rotation = 0.0f, float radius = 0.0f, int clientId = -1);
 
-    EntityID createEntity(ShapeType shapeType = SHAPE_ELLIPSE,
+    Entity* createEntity(ShapeType shapeType = SHAPE_ELLIPSE,
                           FloatPair position = {0.0f, 0.0f},
                           FloatPair scaling = {1.0f, 1.0f},
                           int textureID = -1, float mass = 1.0f,
@@ -119,32 +119,34 @@ class ServerEntityManager {
      * creation failed
      */
     EntityID createScaledEntity(FloatPair basePosition,
-                                FloatPair baseScaling, int textureID,
-                                int framesInTexture = 1);
+                                FloatPair baseScaling, int textureID);
 
     /**
      * @brief Destroy an entity immediately
      * @param id EntityID of the entity to destroy
      * @return True if entity was successfully destroyed, false if ID is invalid
      */
-    bool destroyEntityImmediate(EntityID id);
+    bool destroyEntityImmediate(Entity* id);
 
     /**
      * @brief Schedule an entity for deferred destruction
-     * @param id EntityID of the entity to destroy
+     * @param entity
      *
      * Adds the entity to the destruction queue for safe removal at the end of
      * the frame. This is the preferred method for destroying entities during
      * iteration.
      */
-    void destroyEntity(EntityID id);
+    void destroyEntity(Entity* entity);
+
 
     /**
      * @brief Get entity by EntityID
-     * @param id EntityID to look up
+     * @param id
      * @return Pointer to entity, or nullptr if ID is invalid
      */
     Entity *getEntity(EntityID id) const;
+
+    Entity* getEntityByUUID(unsigned __int128 uuid) const;
 
     /**
      * @brief Check if an EntityID is valid
@@ -185,7 +187,7 @@ class ServerEntityManager {
      * @brief Gets all active EntityIDs (for iteration)
      * @return Vector of all active EntityIDs
      */
-    [[nodiscard]] std::vector<EntityID> getActiveEntities() const;
+    [[nodiscard]] std::vector<Entity*> getActiveEntities() const;
 
     /**
      * @brief Get entity pool statistics
@@ -206,7 +208,7 @@ class ServerEntityManager {
     EntityPool entityPool_;
 
     /** @brief Destruction queue for deferred entity removal */
-    ServerDestructionQueue destructionQueue_;
+    DestructionQueue destructionQueue_;
 
     /** @brief Vector storing all loaded textures */
     std::vector<Texture *> textures;
@@ -215,6 +217,6 @@ class ServerEntityManager {
     int frameCounter;
 
     /** @brief helper used to set up entity variables */
-    EntityID createEntityHelper(FloatPair position, FloatPair scaling,
-                                int textureID, int clientId);
+    Entity* createEntityHelper(FloatPair position, FloatPair scaling,
+                                int textureID, int clientId, __uint128_t id = 0);
 };

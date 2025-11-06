@@ -1,7 +1,6 @@
 // this file was created with heavy AI Assistance
 
 #include "destruction_queue.h"
-#include "entity_manager.h"
 #include <algorithm>
 #include <iostream>
 
@@ -32,7 +31,7 @@ void DestructionQueue::scheduleDestruction(Entity* entity) {
               << std::endl;
 }
 
-void DestructionQueue::processDestructions(EntityManager &entityManager) {
+void DestructionQueue::processDestructions(EntityPool &entity_pool) {
     if (pendingDestruction_.empty()) {
         return;
     }
@@ -42,7 +41,7 @@ void DestructionQueue::processDestructions(EntityManager &entityManager) {
 
     for (Entity* entity : pendingDestruction_) {
         if (entity->entityID.isValid()) {
-            entityManager.destroyEntityImmediate(entity);
+            entity_pool.destroyEntity(entity);
         } else {
             std::cerr << "DestructionQueue: Skipping invalid EntityID during "
                          "processing"

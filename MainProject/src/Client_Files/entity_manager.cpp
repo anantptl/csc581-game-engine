@@ -40,9 +40,9 @@ void EntityManager::init(int entityCap, int textureCap) {
 }
 
 Entity* EntityManager::createEntity(FloatPair position, FloatPair scaling,
-                                     int textureID, int clientId) {
+                                     int textureID, int clientId, __uint128_t id) {
 
-    Entity* entity = createEntityHelper(position, scaling, textureID, clientId);
+    Entity* entity = createEntityHelper(position, scaling, textureID, clientId, id);
 
     entity->initializeVariables();
 
@@ -85,8 +85,12 @@ Entity* EntityManager::createEntity(ShapeType shapeType, FloatPair position,
 }
 
 Entity* EntityManager::createEntityHelper(FloatPair position,
-                                           FloatPair scaling, int textureID, int clientId) {
-    Entity* entity = entityPool_.createEntity(clientId);
+                                           FloatPair scaling, int textureID, int clientId, __uint128_t id) {
+    Entity* entity;
+    if (id != 0)
+        entity = entityPool_.createEntity(clientId, id);
+    else
+        entity = entityPool_.createEntity(clientId);
 
     if (!entity->entityID.isValid()) {
         std::cerr << "EntityManager: Failed to create entity in pool"
@@ -121,8 +125,9 @@ Entity* EntityManager::createEntityHelper(FloatPair position,
 
 Entity* EntityManager::createScaledEntity(FloatPair basePosition,
                                            FloatPair baseScaling, int textureID,
-                                           int framesInTexture) {
-    return createEntity(basePosition, baseScaling, textureID, framesInTexture);
+                                           int clientId) {
+    return createEntityHelper(basePosition, baseScaling, textureID, clientId);
+
 }
 
 bool EntityManager::destroyEntityImmediate(Entity* entity) {
@@ -180,7 +185,7 @@ bool EntityManager::isValidEntity(EntityID id) const {
 }
 
 void EntityManager::processDestructions() {
-    destructionQueue_.processDestructions(*this);
+    destructionQueue_.processDestructions(this->entityPool_);
 }
 
 std::vector<Entity*> EntityManager::getActiveEntities() const {

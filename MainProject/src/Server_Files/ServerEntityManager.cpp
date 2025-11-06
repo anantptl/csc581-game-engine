@@ -50,154 +50,132 @@ void ServerEntityManager::init(int entityCap, int textureCap) {
                  std::to_string(textureCap) + " texture capacity");
 }
 
-EntityID ServerEntityManager::createEntity(FloatPair position,
-                                           FloatPair scaling, int textureID,
-                                           int clientId) {
-    DEBUG_LOG("ServerEntityManager",
-              "Creating entity at position (" + std::to_string(position.x) +
-                  ", " + std::to_string(position.y) +
-                  ") with textureID: " + std::to_string(textureID));
+Entity* ServerEntityManager::createEntity(FloatPair position, FloatPair scaling,
+                                     int textureID, int clientId, __uint128_t id) {
 
-    EntityID id = createEntityHelper(position, scaling, textureID, clientId);
-    if (!id.isValid()) {
-        ERROR_LOG("ServerEntityManager",
-                  "Failed to create entity - invalid ID returned");
-        return INVALID_ENTITY_ID;
-    }
-
-    Entity *entity = entityPool_.getEntity(id);
-    VALIDATE_POINTER_RETURN(entity, "ServerEntityManager", INVALID_ENTITY_ID);
+    Entity* entity = createEntityHelper(position, scaling, textureID, clientId, id);
 
     entity->initializeVariables();
-    TRACK_ENTITY_CREATION("Entity", entity);
 
-    INFO_LOG("ServerEntityManager",
-             "Created entity with ID (index: " + std::to_string(id.index) +
-                 ", generation: " + std::to_string(id.generation) + ")");
-    return id;
+    return entity;
 }
 
-EntityID ServerEntityManager::createEntity(ShapeType shapeType,
-                                           FloatPair position,
-                                           FloatPair scaling, int textureID,
-                                           float mass, float rotation,
-                                           std::vector<SDL_FPoint> points, int clientId) {
-    EntityID id = createEntityHelper(position, scaling, textureID, clientId);
-    Entity *entity = entityPool_.getEntity(id);
+//polygons  TODO: implement
+Entity* ServerEntityManager::createEntity(ShapeType shapeType, FloatPair position,
+                                     FloatPair scaling, int textureID,
+                                     float mass, float rotation,
+                                     std::vector<SDL_FPoint> points, int clientId) {
+    Entity* entity = createEntityHelper(position, scaling, textureID, clientId);
+
     entity->initializeVariables();
-    std::cout << "ServerEntityManager: Created entity with ID (index: "
-              << id.index << ", generation: " << id.generation << ")"
-              << std::endl;
-    return id;
+
+    return entity;
 }
 
-EntityID ServerEntityManager::createEntity(ShapeType shapeType,
-                                           FloatPair position,
-                                           FloatPair scaling, int textureID,
-                                           float mass, float rotation,
-                                           float radius, int clientId) {
-    EntityID id = createEntityHelper(position, scaling, textureID, clientId);
-    Entity *entity = entityPool_.getEntity(id);
+//circles TODO: implement
+Entity* ServerEntityManager::createEntity(ShapeType shapeType, FloatPair position,
+                                     FloatPair scaling, int textureID,
+                                     float mass, float rotation, float radius, int clientId) {
+    Entity* entity = createEntityHelper(position, scaling, textureID, clientId);
+
     entity->initializeVariables();
-    std::cout << "ServerEntityManager: Created entity with ID (index: "
-              << id.index << ", generation: " << id.generation << ")"
-              << std::endl;
-    return id;
+
+    return entity;
 }
 
-EntityID ServerEntityManager::createEntity(ShapeType shapeType,
-                                           FloatPair position,
-                                           FloatPair scaling, int textureID,
-                                           float mass, float rotation,
-                                           float width, float height, int clientId) {
-    EntityID id = createEntityHelper(position, scaling, textureID, clientId);
-    Entity *entity = entityPool_.getEntity(id);
+//ellipses TODO: implement
+Entity* ServerEntityManager::createEntity(ShapeType shapeType, FloatPair position,
+                                     FloatPair scaling, int textureID,
+                                     float mass, float rotation, float width,
+                                     float height, int clientId) {
+    Entity* entity = createEntityHelper(position, scaling, textureID, clientId);
+
     entity->initializeVariables();
-    std::cout << "ServerEntityManager: Created entity with ID (index: "
-              << id.index << ", generation: " << id.generation << ")"
-              << std::endl;
-    return id;
+
+    return entity;
 }
 
-EntityID ServerEntityManager::createEntityHelper(FloatPair position,
-                                                 FloatPair scaling,
-                                                 int textureID, int clientId) {
-    EntityID id = entityPool_.createEntity(clientId);
-    if (!id.isValid()) {
-        std::cerr << "ServerEntityManager: Failed to create entity in pool"
+Entity* ServerEntityManager::createEntityHelper(FloatPair position,
+                                           FloatPair scaling, int textureID, int clientId, __uint128_t id) {
+    Entity* entity;
+    if (id != 0)
+        entity = entityPool_.createEntity(clientId, id);
+    else
+        entity = entityPool_.createEntity(clientId);
+    if (!entity->entityID.isValid()) {
+        std::cerr << "EntityManager: Failed to create entity in pool"
                   << std::endl;
-        return INVALID_ENTITY_ID;
+        throw std::runtime_error("Failed to create entity in pool");
     }
 
-    Entity *entity = entityPool_.getEntity(id);
-    if (!entity) {
-        std::cerr << "ServerEntityManager: Failed to get entity from pool "
-                     "after creation"
-                  << std::endl;
-        entityPool_.destroyEntity(id);
-        return INVALID_ENTITY_ID;
-    }
     entity->addComponent<PhysicsData>();
     entity->addComponent<GraphicsData>();
     entity->initComponents();
-    auto *pData = entity->getComponent<PhysicsData>();
-    auto *gData = entity->getComponent<GraphicsData>();
+    auto pData = entity->getComponent<PhysicsData>();
+    auto gData = entity->getComponent<GraphicsData>();
+
     pData->position->x = position.x;
     pData->position->y = position.y;
     gData->scaling->x = scaling.x;
     gData->scaling->y = scaling.y;
 
-    gData->textureID = textureID;
+    if (textureID >= 0 && textureID < textures.size()) {
+        gData->textureID = textureID;
+    } else if (textureID >= 0) {
+        std::cerr << "EntityManager: Invalid textureID " << textureID
+                  << " (texture count: " << textures.size() << ")" << std::endl;
+    }
 
-    gData->texture = getTexture(textureID);
+    std::cout << "EntityManager: Created entity with ID (index: " << entity->entityID.index
+              << ", generation: " << entity->entityID.generation << ")" << std::endl;
 
-
-    std::cout << "ServerEntityManager: Created entity with ID (index: "
-              << id.index << ", generation: " << id.generation << ")"
-              << std::endl;
-
-    return id;
+    return entity;
 }
 
-EntityID ServerEntityManager::createScaledEntity(FloatPair basePosition,
-                                                 FloatPair baseScaling,
-                                                 int textureID,
-                                                 int framesInTexture) {
-    return createEntity(basePosition, baseScaling, textureID, framesInTexture);
-}
+/**
+ * @brief Creates a new entity with scaled parameters based on current
+ * window size
+ * @param basePosition Base position to scale
+ * @param baseScaling Base scaling to apply
+ * @param textureID ID of texture to assign
+ * @return EntityID of the newly created entity, or INVALID_ENTITY_ID if
+ * creation failed
+ */
+Entity* createScaledEntity(FloatPair basePosition,
+                            FloatPair baseScaling, int textureID,
+                            int framesInTexture = 1);
 
-bool ServerEntityManager::destroyEntityImmediate(EntityID id) {
-    VALIDATE_ENTITY_ID_RETURN(id, "ServerEntityManager", false);
+bool ServerEntityManager::destroyEntityImmediate(Entity* entity) {
 
-    DEBUG_LOG("ServerEntityManager",
+    DEBUG_LOG("EntityManager",
               "Destroying entity immediately with ID (index: " +
-                  std::to_string(id.index) +
-                  ", generation: " + std::to_string(id.generation) + ")");
+                  std::to_string(entity->entityID.index) +
+                  ", generation: " + std::to_string(entity->entityID.generation) + ")");
 
-    bool success = entityPool_.destroyEntity(id);
+    bool success = entityPool_.destroyEntity(entity);
+
+    const EntityID* id = &entity->entityID;
+
     if (success) {
         INFO_LOG(
-            "ServerEntityManager",
-            "Destroyed entity with ID (index: " + std::to_string(id.index) +
-                ", generation: " + std::to_string(id.generation) + ")");
+            "EntityManager",
+            "Destroyed entity with ID (index: " + std::to_string(id->index) +
+                ", generation: " + std::to_string(id->generation) + ")");
     } else {
-        ERROR_LOG("ServerEntityManager",
+        ERROR_LOG("EntityManager",
                   "Failed to destroy entity with ID (index: " +
-                      std::to_string(id.index) +
-                      ", generation: " + std::to_string(id.generation) + ")");
+                      std::to_string(id->index) +
+                      ", generation: " + std::to_string(id->generation) + ")");
     }
 
     return success;
 }
 
-void ServerEntityManager::destroyEntity(EntityID id) {
-    VALIDATE_ENTITY_ID(id, "ServerEntityManager");
-
-    DEBUG_LOG("ServerEntityManager",
-              "Scheduling entity destruction for ID (index: " +
-                  std::to_string(id.index) +
-                  ", generation: " + std::to_string(id.generation) + ")");
-    destructionQueue_.scheduleDestruction(id);
+void ServerEntityManager::destroyEntity(Entity* entity) {
+    DEBUG_LOG("EntityManager", "Scheduling entity destruction for ID (index: " +
+                                   std::to_string(entity->entityID.index) + ", generation: " +
+                                   std::to_string(entity->entityID.generation) + ")");
+    destructionQueue_.scheduleDestruction(entity);
 }
 
 Entity *ServerEntityManager::getEntity(EntityID id) const {
@@ -217,15 +195,27 @@ Entity *ServerEntityManager::getEntity(EntityID id) const {
     return entity;
 }
 
+Entity *ServerEntityManager::getEntityByUUID(__uint128_t uuid) const {
+    std::lock_guard<std::mutex> lock(accessMutex);
+
+    std::vector<Entity*> entities= entityPool_.getActiveEntities();
+    for (Entity* entity : entities) {
+        if (entity->UUID == uuid) {
+            return entity;
+        }
+    }
+    return nullptr;
+}
+
 bool ServerEntityManager::isValidEntity(EntityID id) const {
     return entityPool_.isValid(id);
 }
 
 void ServerEntityManager::processDestructions() {
-    destructionQueue_.processDestructions(*this);
+    destructionQueue_.processDestructions(this->entityPool_);
 }
 
-std::vector<EntityID> ServerEntityManager::getActiveEntities() const {
+std::vector<Entity*> ServerEntityManager::getActiveEntities() const {
     return entityPool_.getActiveEntities();
 }
 
@@ -285,10 +275,9 @@ void ServerEntityManager::updateEntities(float deltaTime) {
             ++it;
     }
 
-    std::vector<EntityID> activeIds = entityPool_.getActiveEntities();
+    std::vector<Entity*> entities = entityPool_.getActiveEntities();
 
-    for (EntityID id : activeIds) {
-        Entity *entity = entityPool_.getEntity(id);
+    for (Entity* entity : entities) {
         if (!entity)
             continue;
 

@@ -78,7 +78,6 @@ int NetworkedGame::init() {
     Texture *texture = entityManager.getTexture(brickTextureID_);
 
     if (!networkConnected_) {
-        // static platforms
         for (int i = 0; i < 5; i++) {
             FloatPair platformScaling = {5.0f, 5.0f};
             FloatPair platformPosition = {
@@ -127,7 +126,7 @@ int NetworkedGame::init() {
 
     // the player cat entity
     cat = entityManager.createEntity({50, 50.0f}, {1.0f, 1.0f},
-                                       spriteTextureID_, 8);
+                                       spriteTextureID_, clientId_);
     myLocalId_ = cat->entityID;
     if (cat) {
         auto *pDataCat = cat->getComponent<PhysicsData>();
@@ -272,13 +271,14 @@ void NetworkedGame::update(float dtSeconds) {
         }
     }
 
-    if (!requestedInitialCreate_) {
+    if (!requestedInitialCreate_ && networkConnected_) {
         requestedInitialCreate_ = true;
         NetStruct c{};
         c.ownerClientId = clientId_;
         c.position = *(cat->getComponent<PhysicsData>()->position);;
         c.scaling = {1.0f, 1.0f};
         c.textureId = spriteTextureID_;
+        c.uuid = cat->UUID;
         networkManager_.queueCreate(c);
 
         //destroy all old server entities
@@ -294,48 +294,26 @@ void NetworkedGame::update(float dtSeconds) {
 
     lastTime = currentTime;
 
-    // COMMENTED OUT SPAWN MECHANICS DUE TO THIS NOT PARTICULARLY BEING
-    // HELPFUL/BUGGED WHEN WORKING
-
-    // if (inputManager.keyPressed(SPAWN) && myEntityId_.isValid()) {
-    //     Entity *myEntity = entityManager.getEntity(myEntityId_);
-    //     if (myEntity) {
-    //         OrderedPair spawnPos = {myEntity->position->x,
-    //                                 myEntity->position->y - 100.0f};
-    //         NetCreate create{};
-    //         create.clientId = clientId_;
-    //         create.posX     = spawnPos.x;
-    //         create.posY     = spawnPos.y;
-    //         create.scaleX   = 1.0f;
-    //         create.scaleY   = 1.0f;
-    //         create.textureId = spriteTextureID_;
-    //
-    //         networkManager_.queueCreate(create);
-    //
-    //     }
-    // }
-
     // VERIFY THIS IS CONNECTED TO SERVER
-    if (clientId_ != -1 && myLocalId_.isValid() && myServerId_.isValid()) {
+    if (clientId_ != -1 && networkConnected_) {
 
         // grab local copy of my object
-        Entity *localEntity = entityManager.getEntity(myLocalId_);
-        if (localEntity) {
+        if (cat) {
             NetStruct snap;
             snap.ownerClientId = clientId_;
-            snap.uuid = myServerId_; // IMPORTANT: server ID, not local ID
-            snap.position = *(localEntity->getComponent<PhysicsData>()->position);
-            snap.velocity = localEntity->getComponent<PhysicsData>()->velocity->direction;
+            snap.uuid = cat->UUID; // IMPORTANT: server ID, not local ID
+            snap.position = *(cat->getComponent<PhysicsData>()->position);
+            snap.velocity = cat->getComponent<PhysicsData>()->velocity->direction;
 
             std::vector<NetStruct> batch;
-            batch.push_back(snap);        // ✅
+            batch.push_back(snap);
 
             networkManager_.queueMoveBatch(batch);
         }
     }
 
     ServerState serverState;
-    if (networkManager_.receiveStateUpdate(serverState)) {
+    if (networkManager_.receiveStateUpdate(serverState) && requestedInitialCreate_) {
         applyServerState(serverState);
     }
     entityManager.processDestructions();
@@ -361,7 +339,7 @@ void NetworkedGame::applyServerState(const ServerState &state) {
         return;
 
     //grab local list
-    std::vector<Entity*> localEntities = entityManager.getActiveEntities();
+    std::vector<Entity*> localEntities;
 
     // iterate through all entities from server
     for (const NetStruct &ed : state.entities) {
@@ -370,47 +348,37 @@ void NetworkedGame::applyServerState(const ServerState &state) {
         EntityID localId;
         Entity *entity = nullptr;
 
-        // check if it exists on our local map
-        auto it = sid2lid_.find(skey);
-        if (it != sid2lid_.end()) {
-            localId = it->second;
-            entity = entityManager.getEntity(localId);
+        localEntities = entityManager.getActiveEntities();
+        // check if it exists on our local map, TODO: perhaps make a better system later
+        for (Entity *e : localEntities)
+        {
+            if (e->UUID == ed.uuid)
+            {
+                entity = e;
+                break;
+            }
         }
 
         // if it does not, create a local copy
         if (!entity) {
-
-            // if this is "my" server-owned player, capture both IDs
-            if (ed.ownerClientId == clientId_ && myServerId_ != ed.uuid) {
-                myServerId_.index = ed.uuid.index;
-                myServerId_.generation = ed.uuid.generation;
-                std::cout << "Bound my localId=" << myLocalId_.index
-                          << " to serverId=" << myServerId_.index << "\n";
-            } else if (myServerId_.index == ed.uuid.index &&
-                       myServerId_.generation == ed.uuid.generation) {
-
-            } else {
-                // create a local replica and bind the mapping
-                localId = entityManager.createEntity(
-                    ed.position, ed.scaling,
-                    ed.textureId >= 0 ? ed.textureId : spriteTextureID_,
-                    /*clientId*/ -1); // replica: server-owned
-                entity = entityManager.getEntity(localId);
-                sid2lid_[skey] = localId;
-                lid2sid_[pack(localId)] = ed.uuid;
-            }
+        // create a local replica and bind the mapping
+            entity = entityManager.createEntity(
+                ed.position, ed.scaling,
+                ed.textureId >= 0 ? ed.textureId : spriteTextureID_,
+                /*clientId*/ ed.ownerClientId, ed.uuid); // replica: server-owned
+            std::cout << "Created entity with ID (index: " << entity->entityID.index << ", generation: " << entity->entityID.generation << ")" << std::endl;
+            continue;
         }
 
-        if (!entity)
-            continue;
         auto *pData = entity->getComponent<PhysicsData>();
         // For my entity: don't stomp position; do light reconciliation if
         // desired
-        if (ed.ownerClientId == clientId_) {
+        // EXPAND THIS FOR MULITPLE LOCAL CONTROLLED ENTITIES BY CHECKING CLIENT ID.
+        if (ed.ownerClientId == clientId_ && ed.uuid == cat->UUID) {
             // optional reconciliation if drift is large:
             // float dx = entity->position->x - ed.position.x; etc.
-            pData->velocity->direction.x = ed.velocity.x;
-            pData->velocity->direction.y = ed.velocity.y;
+            // pData->velocity->direction.x = ed.velocity.x;
+            // pData->velocity->direction.y = ed.velocity.y;
         } else {
             // For others: authoritative server transform
             pData->position->x = ed.position.x;
@@ -419,17 +387,11 @@ void NetworkedGame::applyServerState(const ServerState &state) {
             pData->velocity->direction.y = ed.velocity.y;
         }
     }
-    for (auto it = sid2lid_.begin(); it != sid2lid_.end();) {
-        uint64_t skey = it->first;
-        if (liveServerKeys.find(skey) == liveServerKeys.end()) {
-            EntityID localId = it->second;
-            if (Entity *entity = entityManager.getEntity(localId)) {
-                entityManager.destroyEntity(entity);
-            }
-            lid2sid_.erase(pack(localId)); // remove reverse mapping
-            it = sid2lid_.erase(it);       // erase returns next iterator
-        } else {
-            ++it;
-        }
+    for (auto e : localEntities) {
+        __uint128_t skey = e->UUID;
+        if (liveServerKeys.find(skey) == liveServerKeys.end() && e->UUID != cat->UUID)
+            entityManager.destroyEntity(e);
     }
+    liveServerKeys.clear();
+    lastStateUpdate_ = state.timestamp;
 }

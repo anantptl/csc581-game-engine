@@ -72,6 +72,8 @@ struct NetStruct {
     int32_t framesInTexture;
     /** Whether physics should be applied (0 = no, 1 = yes). */
     uint8_t physicsApplied;
+    /** Whether gravity should be applied (0 = no, 1 = yes). */
+    uint8_t gravityApplied;
     /** Whether the entity is active (0 = no, 1 = yes). */
     uint8_t isActive;
     /** EntityID of the object */

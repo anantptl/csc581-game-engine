@@ -1,8 +1,8 @@
 // this file was created with heavy AI Assistance
 
 #pragma once
-#include "../entity.h"
-
+#include "entity.h"
+#include "entity_pool.h"
 
 /**
  * @brief Forward declaration
@@ -47,7 +47,7 @@ class DestructionQueue {
      * list. This should be called at a safe time (e.g., end of frame) to avoid
      * modifying containers during iteration.
      */
-    void processDestructions(EntityManager &entityManager);
+    void processDestructions(EntityPool &entity_pool);
 
     /**
      * @brief Clear all pending destructions without processing them
@@ -77,6 +77,7 @@ class DestructionQueue {
         return pendingDestruction_;
     }
 
-  private:
+
+private:
     std::vector<Entity*> pendingDestruction_; // List of EntityIDs to destroy
 };

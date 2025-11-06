@@ -15,10 +15,8 @@ void Server_Object_Manager::createStaticPlatforms(int textureID) {
                                       1080.0f / 2 - (32 * platformScaling.y) +
                                           300.0f};
 
-        EntityID platformID = serverEntityManager.createEntity(
+        Entity* platform = serverEntityManager.createEntity(
             platformPosition, platformScaling, textureID);
-
-        Entity *platform = serverEntityManager.getEntity(platformID);
 
         auto *pData = platform->getComponent<PhysicsData>();
         auto *gData = platform->getComponent<GraphicsData>();
@@ -35,10 +33,9 @@ void Server_Object_Manager::createStaticPlatforms(int textureID) {
 
 Entity *Server_Object_Manager::createMovingPlatform(int textureID, float startingX, float startingY) {
 
-    EntityID movingPlatformID_ = serverEntityManager.createEntity(
+    Entity* movingPlatform_ = serverEntityManager.createEntity(
         {startingX, startingY}, {3.0f, 3.0f}, textureID);
 
-    Entity *movingPlatform_ = serverEntityManager.getEntity(movingPlatformID_);
     if (movingPlatform_) {
         auto *pData = movingPlatform_->getComponent<PhysicsData>();
         auto *gData = movingPlatform_->getComponent<GraphicsData>();

@@ -35,6 +35,8 @@ class Entity {
 
     Entity(int clientId, EntityID id);
 
+    Entity(int clientId, EntityID id, __uint128_t uuid);
+
     /**
      * @brief Destructor that cleans up dynamically allocated memory
      *

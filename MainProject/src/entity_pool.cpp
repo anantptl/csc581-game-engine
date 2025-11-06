@@ -22,7 +22,7 @@ EntityPool::~EntityPool() {
     std::cout << "EntityPool destroyed" << std::endl;
 }
 
-Entity* EntityPool::createEntity(int clientId) {
+Entity* EntityPool::createEntity(int clientId, __uint128_t uuid) {
     if (activeCount_ >= maxEntities_) {
         std::cerr << "EntityPool: Cannot create entity - pool is full ("
                   << activeCount_ << "/" << maxEntities_ << ")" << std::endl;
@@ -36,10 +36,12 @@ Entity* EntityPool::createEntity(int clientId) {
     }
 
     EntitySlot &slot = slots_[index];
-    EntityID id(index, slot.generation);
-
-    slot.entity = new Entity(clientId, id);
     slot.generation++;
+    EntityID id(index, slot.generation);
+    if (uuid == 0)
+        slot.entity = new Entity(clientId, id);
+    else
+        slot.entity = new Entity(clientId, id, uuid);
     slot.isActive = true;
 
     activeCount_++;

@@ -11,7 +11,7 @@ void UUID::setSeed(int s) {
 }
 
 unsigned __int128 UUID::genUUID() {
-    static std::mt19937_64 gen(seed); // seeded once
+    static std::mt19937_64 gen(std::random_device{}());
     uint64_t high = gen();
     uint64_t low  = gen();
     return (static_cast<__uint128_t>(high) << 64) | low;

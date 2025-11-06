@@ -1,7 +1,7 @@
 // this file was created with minor AI Assistance
 
 #pragma once
-#include "destruction_queue.h"
+#include "../destruction_queue.h"
 #include "../entity.h"
 #include "../entity_id.h"
 #include "../entity_pool.h"
@@ -9,6 +9,7 @@
 #include <SDL3/SDL.h>
 #include <string>
 #include <vector>
+
 
 
 /**
@@ -83,7 +84,7 @@ class EntityManager {
      */
     Entity* createEntity(FloatPair position = {0.0f, 0.0f},
                           FloatPair scaling = {1.0f, 1.0f},
-                          int textureID = -1, int clientId = -1);
+                          int textureID = -1, int clientId = -1, __uint128_t id = 0);
 
     Entity* createEntity(ShapeType shapeType = SHAPE_POLYGON,
                           FloatPair position = {0.0f, 0.0f},
@@ -104,10 +105,6 @@ class EntityManager {
                           int textureID = -1, float mass = 1.0f,
                           float rotation = 0.0f, float width = 0,
                           float height = 0, int clientId = -1);
-
-    /**
-     * @brief
-     */
 
     /**
      * @brief Creates a new entity with scaled parameters based on current
@@ -191,7 +188,7 @@ class EntityManager {
      */
     [[nodiscard]] std::string getPoolStats() const;
 
-  private:
+private:
     /** @brief Private constructor to enforce singleton pattern */
     EntityManager();
 
@@ -212,5 +209,5 @@ class EntityManager {
 
     /** @brief helper used to set up entity variables */
     Entity* createEntityHelper(FloatPair position, FloatPair scaling,
-                                int textureID, int clientId);
+                                int textureID, int clientId, __uint128_t id = 0);
 };

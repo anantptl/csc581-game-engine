@@ -14,6 +14,7 @@ Entity::Entity() : ownerClientId(-1), UUID(UUID::genUUID()), entityID({0,0}) {}
 
 Entity::Entity(int clientId, EntityID id) : ownerClientId(clientId), UUID(UUID::genUUID()), entityID(id) {}
 
+Entity::Entity(int clientId, EntityID id, __uint128_t uuid) : ownerClientId(clientId), UUID(uuid), entityID(id){}
 
 Entity::~Entity() {
     for (auto& [_, component] : components)
