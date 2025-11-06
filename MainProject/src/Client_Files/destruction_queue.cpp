@@ -5,8 +5,11 @@
 #include <algorithm>
 #include <iostream>
 
-void DestructionQueue::scheduleDestruction(EntityID id) {
-    if (!id.isValid()) {
+void DestructionQueue::scheduleDestruction(Entity* entity) {
+    const EntityID* id = &entity->entityID;
+
+    //checking entityID to see if the entity is enrolled in entity pool
+    if (!id->isValid()) {
         std::cerr << "DestructionQueue: Cannot schedule destruction of invalid "
                      "EntityID"
                   << std::endl;
@@ -14,7 +17,7 @@ void DestructionQueue::scheduleDestruction(EntityID id) {
     }
 
     auto it =
-        std::find(pendingDestruction_.begin(), pendingDestruction_.end(), id);
+        std::find(pendingDestruction_.begin(), pendingDestruction_.end(), entity);
     if (it != pendingDestruction_.end()) {
         std::cerr
             << "DestructionQueue: EntityID already scheduled for destruction"
@@ -22,10 +25,10 @@ void DestructionQueue::scheduleDestruction(EntityID id) {
         return;
     }
 
-    pendingDestruction_.push_back(id);
+    pendingDestruction_.push_back(entity);
 
     std::cout << "DestructionQueue: Scheduled entity for destruction (index: "
-              << id.index << ", generation: " << id.generation << ")"
+              << id->index << ", generation: " << id->generation << ")"
               << std::endl;
 }
 
@@ -37,9 +40,9 @@ void DestructionQueue::processDestructions(EntityManager &entityManager) {
     std::cout << "DestructionQueue: Processing " << pendingDestruction_.size()
               << " pending destructions" << std::endl;
 
-    for (EntityID id : pendingDestruction_) {
-        if (id.isValid()) {
-            entityManager.destroyEntityImmediate(id);
+    for (Entity* entity : pendingDestruction_) {
+        if (entity->entityID.isValid()) {
+            entityManager.destroyEntityImmediate(entity);
         } else {
             std::cerr << "DestructionQueue: Skipping invalid EntityID during "
                          "processing"

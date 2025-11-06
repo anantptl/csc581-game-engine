@@ -31,7 +31,7 @@ class Entity {
      * Creates a new entity at origin (0,0) with default scaling (1,1),
      * no velocity or acceleration, and physics disabled.
      */
-    Entity();
+    Entity(int clientId, EntityID id);
 
     /**
      * @brief Destructor that cleans up dynamically allocated memory
@@ -70,7 +70,17 @@ class Entity {
 
     void setGravityApplied(bool gravity);
 
+    const int ownerClientId;
+    const __uint128_t  UUID;
+    const EntityID entityID;
+
+    bool localOnly = false;
+    bool isActive = true;
+    mutable std::mutex mtx;
+
   private:
+
+
     // cloning of objects if someone wants to do this
     template<typename T>
     static std::unique_ptr<T> clone_uptr(const std::unique_ptr<T>& p) {

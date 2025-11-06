@@ -3,3 +3,4 @@ build/
 .DS_Store
 playground.txt
 *.log
+/src/Legacy_Code/
