@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <iostream>
+#include <random>
 
 /**
  * @struct EntityID
@@ -14,20 +15,25 @@
  * its generation is incremented, making old EntityIDs invalid.
  */
 struct EntityID {
-    uint32_t index : 24;     // Entity slot index (0 to 16,777,215)
-    uint32_t generation : 8; // Generation counter (0 to 255)
-
+    int generation; //dependent per client
+    int index; //dependent per client
     /**
      * @brief Default constructor creates invalid EntityID
      */
-    EntityID() : index(0), generation(0) {}
+    EntityID() : generation(0), index(0) {}
+
+    EntityID(const EntityID &other) = default;
+
+    EntityID(EntityID &&other) noexcept = default;
+    EntityID& operator=(const EntityID&) = default;
+    EntityID& operator=(EntityID&&) noexcept = default;
 
     /**
      * @brief Constructor with explicit index and generation
      * @param idx Entity slot index
      * @param gen Generation counter
      */
-    EntityID(uint32_t idx, uint32_t gen) : index(idx), generation(gen) {}
+    EntityID(int idx, int gen) : index(idx), generation(gen) {}
 
     /**
      * @brief Check if this EntityID is valid (generation > 0)
@@ -71,11 +77,6 @@ struct EntityID {
                (static_cast<size_t>(generation) << 24);
     }
 };
-
-/**
- * @brief Invalid EntityID constant
- */
-const EntityID INVALID_ENTITY_ID = EntityID(0, 0);
 
 /**
  * @brief Stream operator for EntityID

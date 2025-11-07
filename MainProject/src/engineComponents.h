@@ -64,18 +64,6 @@ struct PhysicsData: public Component {
     [[nodiscard]] std::string getName() const override{return "Physics";};
 };
 
-struct EntityData: public Component {
-    int ownerClientId = -1;
-    bool localOnly = false;
-    bool isActive = true;
-    mutable std::mutex mtx;
-
-    void init() override;
-    void update(float dt) override;
-    void onDestroy() override;
-    [[nodiscard]] std::string getName() const override{return "Entity";};
-};
-
 struct GraphicsData: public Component {
     Texture *texture = nullptr;
     int textureID = -1;

@@ -33,6 +33,10 @@ class Entity {
      */
     Entity();
 
+    Entity(int clientId, EntityID id);
+
+    Entity(int clientId, EntityID id, __uint128_t uuid);
+
     /**
      * @brief Destructor that cleans up dynamically allocated memory
      *
@@ -70,13 +74,15 @@ class Entity {
 
     void setGravityApplied(bool gravity);
 
-  private:
-    // cloning of objects if someone wants to do this
-    template<typename T>
-    static std::unique_ptr<T> clone_uptr(const std::unique_ptr<T>& p) {
-        return p ? std::make_unique<T>(*p) : nullptr;
-    }
+    const int ownerClientId;
+    const __uint128_t  UUID;
+    const EntityID entityID;
 
+    bool localOnly = false;
+    bool isActive = true;
+    mutable std::mutex mtx;
+
+  private:
     std::unordered_map<std::type_index, std::unique_ptr<Component>> components;
 };
 

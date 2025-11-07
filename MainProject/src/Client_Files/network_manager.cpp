@@ -370,7 +370,7 @@ void NetworkManager::queueDestroy(const NetStruct &d) {
 
 void NetworkManager::queueKillServer()
 {
-    NetStruct d = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    NetStruct d = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
     OutMsg m{};
     m.header = {1, (uint16_t)MsgType::KILL, 0, 0, 0};
     m.blob.resize(sizeof(NetStruct));
@@ -386,15 +386,7 @@ bool NetworkManager::receiveStateUpdate(ServerState &out) {
     out.entities.clear();
     out.entities.reserve(lastState_.size());
     for (const NetStruct &se : lastState_) {
-        NetStruct ed{};
-        ed.entityid.index = se.entityid.index;
-        ed.entityid.generation = se.entityid.generation;
-        ed.position = se.position;
-        ed.velocity = se.velocity;
-        ed.isActive = (se.isActive != 0);
-        ed.ownerClientId = se.ownerClientId;
-        ed.textureId = se.textureId;
-        ed.scaling = se.scaling;
+        NetStruct ed = se;
         out.entities.push_back(ed);
     }
     if (!serverAlive || out.clientID > -1)

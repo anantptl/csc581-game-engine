@@ -95,6 +95,10 @@ class Config {
      */
     Color getBackgroundColor() const { return backgroundColor; }
 
+    void setRandomSeed(int seed) { randomSeed = seed; }
+
+    int getRandomSeed() const { return randomSeed; }
+
   private:
     /** @brief Private constructor to enforce singleton pattern */
     Config();
@@ -133,4 +137,6 @@ class Config {
      * Default: opaque blue {0, 0, 255, 255}.
      */
     Color backgroundColor = {0, 0, 255, 255}; // Default blue background
+
+    int randomSeed = 0;
 };

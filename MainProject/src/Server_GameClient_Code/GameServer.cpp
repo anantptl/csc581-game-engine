@@ -77,7 +77,7 @@ void GameServer::run() {
 
 void GameServer::stop() {
     running_ = false;
-    serverNetworkManager.broadcastNewOwnership();
+    //serverNetworkManager.broadcastNewOwnership();
 }
 
 void GameServer::updateGame(float deltaTime) {

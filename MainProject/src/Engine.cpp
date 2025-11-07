@@ -109,10 +109,9 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
             }
         }
 
-        std::vector<EntityID> activeEntities =
+        std::vector<Entity*> activeEntities =
             entityManager.getActiveEntities();
-        for (EntityID entityID : activeEntities) {
-            Entity *entity = entityManager.getEntity(entityID);
+        for (Entity* entity : activeEntities) {
             if (!entity || !entity->getComponent<PhysicsData>()->physicsApplied)
                 continue;
 

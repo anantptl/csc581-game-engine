@@ -6,8 +6,6 @@
 #include <cmath>
 #include <limits>
 
-#include "Legacy_Code/ComponentTypes.hpp"
-
 static inline SDL_FPoint add(SDL_FPoint a, SDL_FPoint b) {
     return {a.x + b.x, a.y + b.y};
 }
@@ -416,7 +414,7 @@ void Physics::resolveCollision(Entity &entityA, Entity &entityB,
         return;
     }
 
-    std::scoped_lock lk(entityA.getComponent<EntityData>()->mtx, entityB.getComponent<EntityData>()->mtx);
+    std::scoped_lock lk(entityA.mtx, entityB.mtx);
 
     const float invMassA = pDataA->inverseMass;
     const float invMassB = pDataB->inverseMass;
@@ -530,7 +528,7 @@ void Physics::positionalCorrection(Entity &A, Entity &B,
     auto *pDataA = A.getComponent<PhysicsData>();
     auto *pDataB = B.getComponent<PhysicsData>();
 
-    std::scoped_lock lk(A.getComponent<EntityData>()->mtx, B.getComponent<EntityData>()->mtx);
+    std::scoped_lock lk(A.mtx, B.mtx);
     const float slop = 0.00003f;
     const float percent = 1.0f;
     float invMA = pDataA->inverseMass, invMB = pDataB->inverseMass;
