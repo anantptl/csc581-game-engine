@@ -183,8 +183,6 @@ class Server_Networking {
      */
     void handleCreate(int clientId, const uint8_t *payload, int count);
 
-    void handleMapReset(const uint8_t *payload, int count);
-
     /**
      * @brief Handle one or more destroy requests from a client
      * @param clientId Origin client identifier

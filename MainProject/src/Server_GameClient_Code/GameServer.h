@@ -3,6 +3,7 @@
 #pragma once
 #include "../entity.h"
 #include "../physics.h"
+#include "../event_manager.h"
 #include "Server_Object_Manager.h"
 #include <chrono>
 #include <iostream>
@@ -84,6 +85,8 @@ class GameServer {
      * pixels.
      */
     const int rightLimit_ = 1200;
+
+    const EventManager eventManager;
 
     /**
      * @brief Advance server-side simulation for one frame.

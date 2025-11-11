@@ -2,6 +2,7 @@
 
 #include "entity_pool.h"
 #include <iostream>
+#include <stdexcept>
 
 EntityPool::EntityPool(uint32_t maxEntities)
     : maxEntities_(maxEntities), nextIndex_(0), activeCount_(0) {
@@ -21,45 +22,48 @@ EntityPool::~EntityPool() {
     std::cout << "EntityPool destroyed" << std::endl;
 }
 
-EntityID EntityPool::createEntity() {
+Entity* EntityPool::createEntity(int clientId, __uint128_t uuid) {
     if (activeCount_ >= maxEntities_) {
         std::cerr << "EntityPool: Cannot create entity - pool is full ("
                   << activeCount_ << "/" << maxEntities_ << ")" << std::endl;
-        return INVALID_ENTITY_ID;
+        throw std::runtime_error("EntityPool: Cannot create entity - pool is full");
     }
 
     uint32_t index = getNextIndex();
     if (index >= maxEntities_) {
         std::cerr << "EntityPool: No available indices" << std::endl;
-        return INVALID_ENTITY_ID;
+        throw std::runtime_error("EntityPool: No available indices");
     }
 
     EntitySlot &slot = slots_[index];
-
-    slot.entity = new Entity();
     slot.generation++;
+    EntityID id(index, slot.generation);
+    if (uuid == 0)
+        slot.entity = new Entity(clientId, id);
+    else
+        slot.entity = new Entity(clientId, id, uuid);
     slot.isActive = true;
 
     activeCount_++;
 
-    EntityID id(index, slot.generation);
 
     std::cout << "EntityPool: Created entity at index " << index
               << " (generation " << slot.generation << ")" << std::endl;
 
-    return id;
+    return slots_[index].entity;
 }
 
-bool EntityPool::destroyEntity(EntityID id) {
-    if (!id.isValid() || id.index >= maxEntities_) {
+bool EntityPool::destroyEntity(Entity* entity) {
+    const EntityID* id = &entity->entityID;
+    if (!id->isValid() || id->index >= maxEntities_) {
         std::cerr << "EntityPool: Invalid EntityID for destruction"
                   << std::endl;
         return false;
     }
 
-    EntitySlot &slot = slots_[id.index];
+    EntitySlot &slot = slots_[id->index];
 
-    if (!slot.isActive || slot.generation != id.generation) {
+    if (!slot.isActive || slot.generation != id->generation) {
         std::cerr << "EntityPool: EntityID generation mismatch - entity may "
                      "already be destroyed"
                   << std::endl;
@@ -74,11 +78,11 @@ bool EntityPool::destroyEntity(EntityID id) {
     slot.isActive = false;
     slot.generation++;
 
-    recycleIndex(id.index);
+    recycleIndex(id->index);
 
     activeCount_--;
 
-    std::cout << "EntityPool: Destroyed entity at index " << id.index
+    std::cout << "EntityPool: Destroyed entity at index " << id->index
               << " (new generation " << slot.generation << ")" << std::endl;
 
     return true;
@@ -102,14 +106,14 @@ bool EntityPool::isValid(EntityID id) const {
            slot.entity != nullptr;
 }
 
-std::vector<EntityID> EntityPool::getActiveEntities() const {
-    std::vector<EntityID> activeEntities;
+std::vector<Entity*> EntityPool::getActiveEntities() const {
+    std::vector<Entity*> activeEntities;
     activeEntities.reserve(activeCount_);
 
     for (uint32_t i = 0; i < maxEntities_; ++i) {
         const EntitySlot &slot = slots_[i];
         if (slot.isActive && slot.entity != nullptr) {
-            activeEntities.emplace_back(i, slot.generation);
+            activeEntities.emplace_back(slot.entity);
         }
     }
 
