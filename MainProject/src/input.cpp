@@ -1,10 +1,5 @@
 // this file was created with minor AI Assistance
 
-#ifndef GRAVITYGAME_INPUT_H
-#define GRAVITYGAME_INPUT_H
-
-#endif // GRAVITYGAME_INPUT_H
-
 #include "input.h"
 #include <SDL3/SDL.h>
 
@@ -39,3 +34,23 @@ bool inputHandler::keyPressed(KeyID key) {
 }
 
 bool inputHandler::keyReleased(KeyID key) { return !keyPressed(key); }
+
+MouseState inputHandler::getMouseState() const {
+    float x = 0.0f;
+    float y = 0.0f;
+    // Ensure SDL's input state is up to date if the main loop hasn't pumped
+    // yet.
+    SDL_PumpEvents();
+    SDL_MouseButtonFlags buttons = SDL_GetMouseState(&x, &y);
+    MouseState state;
+    state.x = x;
+    state.y = y;
+    state.buttons = buttons;
+    return state;
+}
+
+bool inputHandler::mouseButtonDown(Uint8 button) const {
+    SDL_PumpEvents();
+    SDL_MouseButtonFlags buttons = SDL_GetMouseState(nullptr, nullptr);
+    return (buttons & SDL_BUTTON_MASK(button)) != 0;
+}

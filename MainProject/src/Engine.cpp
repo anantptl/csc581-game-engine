@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
+#include <sstream>
 
 Engine::Engine(std::unique_ptr<IGame> game) : game_(std::move(game)) {
     DEBUG_LOG("Engine", "Constructor called");
@@ -91,8 +92,29 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
             break;
         }
 
-        static Uint32 lastToggle = 0, lastSpeed = 0;
         Uint32 nowMs = SDL_GetTicks();
+
+        // TEMP: mouse debug logging — remove after verifying input behavior.
+        static SDL_MouseButtonFlags previousButtons = 0;
+        static Uint32 lastMouseLogMs = 0;
+        MouseState mouse = inputManager.getMouseState();
+
+        if (nowMs - lastMouseLogMs >= 250) {
+            std::ostringstream posLog;
+            posLog << "Mouse position: (" << mouse.x << ", " << mouse.y << ")";
+            INFO_LOG("Input", posLog.str());
+            lastMouseLogMs = nowMs;
+        }
+
+        SDL_MouseButtonFlags leftMask = SDL_BUTTON_MASK(SDL_BUTTON_LEFT);
+        if ((mouse.buttons & leftMask) && !(previousButtons & leftMask)) {
+            std::ostringstream clickLog;
+            clickLog << "Left click at (" << mouse.x << ", " << mouse.y << ")";
+            INFO_LOG("Input", clickLog.str());
+        }
+        previousButtons = mouse.buttons;
+
+        static Uint32 lastToggle = 0, lastSpeed = 0;
         const Uint32 debounceMs = 150;
         if (inputManager.keyPressed(PAUSE_TOGGLE) &&
             nowMs - lastToggle > debounceMs) {

@@ -5,8 +5,6 @@
 
 #include <SDL3/SDL.h>
 
-#endif // GRAVITYGAME_INPUT_H
-
 /**
  * @enum KeyID
  * @brief Enumeration of abstract game input keys
@@ -26,6 +24,16 @@ enum KeyID {
     PAUSE_TOGGLE,   /**< Toggle pause/resume timeline */
     SPEED_INC,      /**< Increase time scale (e.g., arrow up) */
     SPEED_DEC       /**< Decrease time scale (e.g., arrow down) */
+};
+
+/**
+ * @struct MouseState
+ * @brief Window-relative mouse state snapshot.
+ */
+struct MouseState {
+    float x{0.0f};
+    float y{0.0f};
+    SDL_MouseButtonFlags buttons{0};
 };
 
 /**
@@ -66,4 +74,16 @@ class inputHandler {
      * Returns the opposite of keyPressed() for the given key.
      */
     bool keyReleased(KeyID key);
+
+    /**
+     * Get current window-relative mouse state from SDL_GetMouseState.
+     */
+    MouseState getMouseState() const;
+
+    /**
+     * Check if a specific mouse button is pressed (e.g., SDL_BUTTON_LEFT).
+     */
+    bool mouseButtonDown(Uint8 button) const;
 };
+
+#endif // GRAVITYGAME_INPUT_H
