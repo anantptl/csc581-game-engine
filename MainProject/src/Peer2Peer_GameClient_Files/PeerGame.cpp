@@ -129,8 +129,9 @@ int PeerGame::init() {
     // }
 
     // the player cat entity
-    catID = entityManager.createEntity(initialSpawn_, {1.0f, 1.0f},
+    Entity *catEntityPtr = entityManager.createEntity(initialSpawn_, {1.0f, 1.0f},
                                        spriteTextureID_, clientId_);
+    catID = catEntityPtr->entityID;
     myLocalId_ = catID;
     Entity *catEntity = entityManager.getEntity(catID);
     if (catEntity) {
@@ -157,7 +158,12 @@ void PeerGame::update(float dtSeconds) {
 
     inputHandler inputManager;
 
-    std::vector<EntityID> activeEntities = entityManager.getActiveEntities();
+    std::vector<Entity*> activeEntityPtrs = entityManager.getActiveEntities();
+    std::vector<EntityID> activeEntities;
+    activeEntities.reserve(activeEntityPtrs.size());
+    for (Entity *e : activeEntityPtrs) {
+        activeEntities.push_back(e->entityID);
+    }
 
     // gravity is applied once per frame in Engine; do not reapply here
 
@@ -275,12 +281,12 @@ void PeerGame::update(float dtSeconds) {
         networkManager_.queueCreate(c);
 
         //destroy all old server entities
-        std::vector<EntityID> entities = entityManager.getActiveEntities();
-        for (auto entityID : entities)
+        std::vector<Entity*> entities = entityManager.getActiveEntities();
+        for (auto *entity : entities)
         {
-            if (entityID != catID)
+            if (entity && entity->entityID != catID)
             {
-                entityManager.destroyEntity(TODO);
+                entityManager.destroyEntity(entity);
             }
         }
     }
@@ -294,7 +300,8 @@ void PeerGame::update(float dtSeconds) {
         Entity *localEntity = entityManager.getEntity(myLocalId_);
         NetStruct snap{};
         snap.ownerClientId = clientId_;
-        snap.uuid = myServerId_; // IMPORTANT: server ID, not local ID
+        // Convert EntityID to __uint128_t by packing it
+        snap.uuid = (static_cast<__uint128_t>(myServerId_.index) | (static_cast<__uint128_t>(myServerId_.generation) << 32));
         snap.position = *(localEntity->getComponent<PhysicsData>()->position);
         snap.velocity = localEntity->getComponent<PhysicsData>()->velocity->direction;
 
@@ -328,8 +335,8 @@ void PeerGame::render() {}
 
 void PeerGame::end() {
     NetStruct netDestroy;
-    netDestroy.uuid.generation = myServerId_.generation;
-    netDestroy.uuid.index = myServerId_.index;
+    // Convert EntityID to __uint128_t by packing it
+    netDestroy.uuid = (static_cast<__uint128_t>(myServerId_.index) | (static_cast<__uint128_t>(myServerId_.generation) << 32));
     networkManager_.queueDestroy(netDestroy);
     if (serverThread_.joinable()) {
         networkManager_.queueKillServer();
@@ -342,18 +349,17 @@ void PeerGame::end() {
 }
 
 void PeerGame::destroyOtherClientState() {
-    std::vector<EntityID> entities = entityManager.getActiveEntities();
+    std::vector<Entity*> entities = entityManager.getActiveEntities();
     sid2lid_.clear();
     lid2sid_.clear();
     liveServerKeys.clear();
     liveServerKeys.reserve(entities.size());
     lastStateUpdate_ = 0;
-    myServerId_.index = (uint32_t)-1;
-    myServerId_.generation = (uint32_t)-1;
-    for (EntityID entityID : entities) {
-        Entity *entity = entityManager.getEntity(entityID);
+    myServerId_.index = -1;
+    myServerId_.generation = -1;
+    for (Entity *entity : entities) {
         if (entity && entity->ownerClientId != clientId_ && entity->ownerClientId > 0) {
-            entityManager.destroyEntity(TODO);
+            entityManager.destroyEntity(entity);
         }
     }
 }
@@ -367,8 +373,9 @@ void PeerGame::applyServerState(const ServerState &state) {
     liveServerKeys.reserve(state.entities.size());
     // iterate through all entities from server
     for (const NetStruct &ed : state.entities) {
-        const uint64_t skey = pack(ed.uuid);
-        liveServerKeys.insert(pack(ed.uuid));
+        // ed.uuid is __uint128_t, convert to uint64_t for key
+        const uint64_t skey = static_cast<uint64_t>(ed.uuid & 0xFFFFFFFFFFFFFFFFULL);
+        liveServerKeys.insert(skey);
 
         EntityID localId;
         Entity *entity = nullptr;
@@ -384,22 +391,27 @@ void PeerGame::applyServerState(const ServerState &state) {
         if (!entity) {
 
             // if this is "my" server-owned player, capture both IDs
-            if (ed.ownerClientId == clientId_ && myServerId_ != ed.uuid) {
-                myServerId_.index = ed.uuid.index;
-                myServerId_.generation = ed.uuid.generation;
+            // Convert __uint128_t uuid to EntityID
+            EntityID serverId;
+            serverId.index = static_cast<int>(ed.uuid & 0xFFFFFFFF);
+            serverId.generation = static_cast<int>((ed.uuid >> 32) & 0xFFFFFFFF);
+            if (ed.ownerClientId == clientId_ && myServerId_ != serverId) {
+                myServerId_.index = serverId.index;
+                myServerId_.generation = serverId.generation;
                 std::cout << "Bound my localId=" << myLocalId_.index
                           << " to serverId=" << myServerId_.index << "\n";
-            } else if (myServerId_.index == ed.uuid.index &&
-                       myServerId_.generation == ed.uuid.generation) {
+            } else if (myServerId_.index == serverId.index &&
+                       myServerId_.generation == serverId.generation) {
 
             } else {
                 // create a local replica and bind the mapping
-                localId = entityManager.createEntity(
+                Entity *newEntity = entityManager.createEntity(
                     ed.position, ed.scaling,
                     ed.textureId >= 0 ? ed.textureId : spriteTextureID_, ed.ownerClientId);
+                localId = newEntity->entityID;
                 entity = entityManager.getEntity(localId);
                 sid2lid_[skey] = localId;
-                lid2sid_[pack(localId)] = ed.uuid;
+                lid2sid_[pack(localId)] = serverId;
             }
         }
 
@@ -426,7 +438,7 @@ void PeerGame::applyServerState(const ServerState &state) {
         if (liveServerKeys.find(skey) == liveServerKeys.end()) {
             EntityID localId = it->second;
             if (Entity *entity = entityManager.getEntity(localId)) {
-                entityManager.destroyEntity(TODO);
+                entityManager.destroyEntity(entity);
             }
             lid2sid_.erase(pack(localId)); // remove reverse mapping
             it = sid2lid_.erase(it);       // erase returns next iterator

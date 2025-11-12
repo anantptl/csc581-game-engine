@@ -198,6 +198,8 @@ add_executable(peer2peer
         src/Component.h
         src/engineComponents.cpp
         src/engineComponents.h
+        src/UUID.cpp
+        src/UUID.h
         src/Peer2Peer_GameClient_Files/PeerGameServerHandling.cpp
         src/Peer2Peer_GameClient_Files/PeerGameServerHandling.h
 )

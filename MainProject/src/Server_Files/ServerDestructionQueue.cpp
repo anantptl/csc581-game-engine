@@ -39,7 +39,13 @@ void ServerDestructionQueue::processDestructions(ServerEntityManager &entityMana
 
     for (EntityID id : pendingDestruction_) {
         if (id.isValid()) {
-            entityManager.destroyEntityImmediate(id);
+            Entity *entity = entityManager.getEntity(id);
+            if (entity) {
+                entityManager.destroyEntityImmediate(entity);
+            } else {
+                std::cerr << "ServerDestructionQueue: Entity not found for EntityID (index: "
+                          << id.index << ", generation: " << id.generation << ")" << std::endl;
+            }
         } else {
             std::cerr << "ServerDestructionQueue: Skipping invalid EntityID during "
                          "processing"
