@@ -2,33 +2,115 @@
 
 #include "input.h"
 #include <SDL3/SDL.h>
+#include <iostream>
+#include <vector>
 
-inputHandler::inputHandler() {}
+inputHandler::inputHandler() { initializeCombinations(); }
+
+void inputHandler::initializeCombinations() {
+    // Define combinations and their component keys
+    // ULTRA_BOOST is composed of BOOST, UP, and SPAWN
+    combinationComponents_[ULTRA_BOOST] = {BOOST, UP, SPAWN};
+
+    // BOOST is composed of UP
+    combinationComponents_[BOOST] = {UP};
+
+    // Add more combinations here as needed
+    // Example: combinationComponents_[NEW_COMBO] = {KEY1, KEY2, KEY3};
+}
+
+bool inputHandler::checkCombinationActive(KeyID combinationKey,
+                                          const bool *keyboardState) const {
+    // Check combination based on raw keyboard state
+    switch (combinationKey) {
+    case BOOST:
+        return keyboardState[SDL_SCANCODE_LSHIFT] &&
+               keyboardState[SDL_SCANCODE_W];
+    case ULTRA_BOOST:
+        return keyboardState[SDL_SCANCODE_LSHIFT] &&
+               keyboardState[SDL_SCANCODE_W] &&
+               keyboardState[SDL_SCANCODE_SPACE];
+    default:
+        return false;
+    }
+}
+
+KeyID inputHandler::findMostSpecificActiveCombination(
+    const bool *keyboardState) const {
+    KeyID mostSpecific = static_cast<KeyID>(-1); // Invalid key
+    int maxComponents = 0;
+
+    // Check all combinations, find the one with the most components that's
+    // active
+    for (const auto &pair : combinationComponents_) {
+        KeyID comboKey = pair.first;
+        int componentCount = static_cast<int>(pair.second.size());
+
+        // Only consider if it has more components than current best and is
+        // active
+        if (componentCount > maxComponents &&
+            checkCombinationActive(comboKey, keyboardState)) {
+            mostSpecific = comboKey;
+            maxComponents = componentCount;
+        }
+    }
+
+    return mostSpecific;
+}
 
 inputHandler::~inputHandler() {}
 
 bool inputHandler::keyPressed(KeyID key) {
+    SDL_PumpEvents();
+    const bool *keyboardState = SDL_GetKeyboardState(NULL);
 
+    // Find the most specific active combination
+    KeyID activeCombo = findMostSpecificActiveCombination(keyboardState);
+
+    // If a combination is active, handle it generically
+    if (activeCombo != static_cast<KeyID>(-1)) {
+        // If checking for the active combination itself, return true
+        if (key == activeCombo) {
+            return true;
+        }
+
+        // If checking for a component of the active combination, suppress it
+        auto it = combinationComponents_.find(activeCombo);
+        if (it != combinationComponents_.end()) {
+            for (KeyID component : it->second) {
+                if (key == component) {
+                    return false; // Suppress component key
+                }
+            }
+        }
+    }
+
+    // Check if this key is a combination (needs special handling)
+    if (combinationComponents_.find(key) != combinationComponents_.end()) {
+        return checkCombinationActive(key, keyboardState);
+    }
+
+    // Normal key checks (only reached if not suppressed by combinations)
     if (key == UP) {
-        return SDL_GetKeyboardState(NULL)[SDL_SCANCODE_W];
+        return keyboardState[SDL_SCANCODE_W];
     } else if (key == DOWN) {
-        return SDL_GetKeyboardState(NULL)[SDL_SCANCODE_S];
+        return keyboardState[SDL_SCANCODE_S];
     } else if (key == LEFT) {
-        return SDL_GetKeyboardState(NULL)[SDL_SCANCODE_A];
+        return keyboardState[SDL_SCANCODE_A];
     } else if (key == RIGHT) {
-        return SDL_GetKeyboardState(NULL)[SDL_SCANCODE_D];
+        return keyboardState[SDL_SCANCODE_D];
     } else if (key == SPAWN) {
-        return SDL_GetKeyboardState(NULL)[SDL_SCANCODE_SPACE];
+        return keyboardState[SDL_SCANCODE_SPACE];
     } else if (key == SCALE) {
-        return SDL_GetKeyboardState(NULL)[SDL_SCANCODE_Q];
+        return keyboardState[SDL_SCANCODE_Q];
     } else if (key == CONSTANT_SCALE) {
-        return SDL_GetKeyboardState(NULL)[SDL_SCANCODE_E];
+        return keyboardState[SDL_SCANCODE_E];
     } else if (key == PAUSE_TOGGLE) {
-        return SDL_GetKeyboardState(NULL)[SDL_SCANCODE_P];
+        return keyboardState[SDL_SCANCODE_P];
     } else if (key == SPEED_INC) {
-        return SDL_GetKeyboardState(NULL)[SDL_SCANCODE_UP];
+        return keyboardState[SDL_SCANCODE_UP];
     } else if (key == SPEED_DEC) {
-        return SDL_GetKeyboardState(NULL)[SDL_SCANCODE_DOWN];
+        return keyboardState[SDL_SCANCODE_DOWN];
     }
     return false;
 }
@@ -53,4 +135,90 @@ bool inputHandler::mouseButtonDown(Uint8 button) const {
     SDL_PumpEvents();
     SDL_MouseButtonFlags buttons = SDL_GetMouseState(nullptr, nullptr);
     return (buttons & SDL_BUTTON_MASK(button)) != 0;
+}
+
+bool inputHandler::keysPressedCombination(const std::vector<KeyID> &keys) {
+    if (keys.empty()) {
+        return false;
+    }
+
+    // Check if all keys in the combination are pressed
+    for (KeyID key : keys) {
+        if (!keyPressed(key)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+void inputHandler::update() {
+    // Pump events once for all key checks
+    SDL_PumpEvents();
+    const bool *keyboardState = SDL_GetKeyboardState(NULL);
+
+    // First pass: Check all keys and update states
+    bool newlyPressed[SPEED_DEC + 1]{false};
+    for (int key = UP; key <= SPEED_DEC; ++key) {
+        KeyID keyID = static_cast<KeyID>(key);
+        bool currentlyPressed = keyPressed(keyID);
+        bool previouslyPressed = previousKeyStates_[key];
+
+        newlyPressed[key] = currentlyPressed && !previouslyPressed;
+        previousKeyStates_[key] = currentlyPressed;
+    }
+
+    // Second pass: Find most specific active combination and suppress its
+    // components
+    bool suppressed[SPEED_DEC + 1]{false};
+    KeyID activeCombo = findMostSpecificActiveCombination(keyboardState);
+
+    if (activeCombo != static_cast<KeyID>(-1) && newlyPressed[activeCombo]) {
+        // Suppress all component keys of the active combination
+        auto it = combinationComponents_.find(activeCombo);
+        if (it != combinationComponents_.end()) {
+            for (KeyID component : it->second) {
+                suppressed[component] = true;
+            }
+        }
+    }
+
+    // Third pass: Log only non-suppressed newly pressed keys
+    for (int key = UP; key <= SPEED_DEC; ++key) {
+        if (newlyPressed[key] && !suppressed[key]) {
+            KeyID keyID = static_cast<KeyID>(key);
+            std::cout << "[Input] Key pressed: " << getKeyName(keyID)
+                      << std::endl;
+        }
+    }
+}
+
+const char *inputHandler::getKeyName(KeyID key) const {
+    switch (key) {
+    case UP:
+        return "UP";
+    case DOWN:
+        return "DOWN";
+    case LEFT:
+        return "LEFT";
+    case RIGHT:
+        return "RIGHT";
+    case BOOST:
+        return "BOOST";
+    case ULTRA_BOOST:
+        return "ULTRA_BOOST";
+    case SPAWN:
+        return "SPAWN";
+    case SCALE:
+        return "SCALE";
+    case CONSTANT_SCALE:
+        return "CONSTANT_SCALE";
+    case PAUSE_TOGGLE:
+        return "PAUSE_TOGGLE";
+    case SPEED_INC:
+        return "SPEED_INC";
+    case SPEED_DEC:
+        return "SPEED_DEC";
+    default:
+        return "UNKNOWN";
+    }
 }

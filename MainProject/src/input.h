@@ -4,6 +4,8 @@
 #define GRAVITYGAME_INPUT_H
 
 #include <SDL3/SDL.h>
+#include <map>
+#include <vector>
 
 /**
  * @enum KeyID
@@ -17,7 +19,8 @@ enum KeyID {
     DOWN,           /**< Down movement key */
     LEFT,           /**< Left movement key */
     RIGHT,          /**< Right movement key */
-    JUMP,           /**< Jump action key */
+    BOOST,          /**< Boost action key (Left Shift + W) */
+    ULTRA_BOOST,    /**< Ultra boost action key (Left Shift + W + Spacebar) */
     SPAWN,          /**< Spawn entity key */
     SCALE,          /**< Proportional scale window key */
     CONSTANT_SCALE, /**< Constant scale window key */
@@ -45,6 +48,36 @@ struct MouseState {
  * physical keys. Maps abstract keys to SDL scan codes.
  */
 class inputHandler {
+  private:
+    // Track previous key states for detecting press events
+    bool previousKeyStates_[SPEED_DEC + 1]{false};
+
+    // Map of combination keys to their component keys
+    // When a combination is active, its component keys are suppressed
+    std::map<KeyID, std::vector<KeyID>> combinationComponents_;
+
+    /**
+     * @brief Initialize the combination components map
+     * Defines which keys are components of which combinations
+     */
+    void initializeCombinations();
+
+    /**
+     * @brief Check if a combination key is active based on raw keyboard state
+     * @param combinationKey The combination key to check
+     * @param keyboardState The current keyboard state
+     * @return True if the combination is active
+     */
+    bool checkCombinationActive(KeyID combinationKey,
+                                const bool *keyboardState) const;
+
+    /**
+     * @brief Find the most specific active combination
+     * @param keyboardState The current keyboard state
+     * @return The most specific active combination key, or invalid if none
+     */
+    KeyID findMostSpecificActiveCombination(const bool *keyboardState) const;
+
   public:
     /**
      * @brief Default constructor
@@ -76,6 +109,25 @@ class inputHandler {
     bool keyReleased(KeyID key);
 
     /**
+     * @brief Checks if all keys in a combination are simultaneously pressed
+     * @param keys Vector of KeyID values representing the combination
+     * @return True if all keys in the combination are pressed, false otherwise
+     *
+     * Generic method to check for simultaneous button combinations.
+     * Example: keysPressedCombination({CROUCH, JUMP}) returns true
+     * only when both CROUCH and JUMP are pressed at the same time.
+     */
+    bool keysPressedCombination(const std::vector<KeyID> &keys);
+
+    /**
+     * @brief Updates input state and logs key press events to terminal
+     *
+     * Should be called once per frame to track state changes and log
+     * when keys are pressed. Detects transitions from not-pressed to pressed.
+     */
+    void update();
+
+    /**
      * Get current window-relative mouse state from SDL_GetMouseState.
      */
     MouseState getMouseState() const;
@@ -84,6 +136,14 @@ class inputHandler {
      * Check if a specific mouse button is pressed (e.g., SDL_BUTTON_LEFT).
      */
     bool mouseButtonDown(Uint8 button) const;
+
+  private:
+    /**
+     * @brief Get a human-readable name for a KeyID
+     * @param key The KeyID to get the name for
+     * @return String representation of the key name
+     */
+    const char *getKeyName(KeyID key) const;
 };
 
 #endif // GRAVITYGAME_INPUT_H

@@ -92,6 +92,9 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
             break;
         }
 
+        // Update input state and log key presses
+        inputManager.update();
+
         Uint32 nowMs = SDL_GetTicks();
 
         // TEMP: mouse debug logging — remove after verifying input behavior.
