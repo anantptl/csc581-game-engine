@@ -72,8 +72,8 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
 
         Uint64 frameStartCounter = SDL_GetPerformanceCounter();
 
-        // Scaled, pausable dt from timeline
-        float dt = gameTimeline_.tick();
+        // Scaled, pausable dt from timeline (lock-free read from background thread)
+        float dt = gameTimeline_.getDeltaTime();
         dt = std::min(dt, 0.25f);
         acc += dt;
 
