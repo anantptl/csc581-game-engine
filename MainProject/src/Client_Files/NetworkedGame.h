@@ -12,7 +12,7 @@
 #include <vector>
 #include "network_manager.h"
 #include "../camera_manager.h"
-#include "ReplayManager.h"
+#include "../Server_GameClient_Code/ReplayManager.h"
 
 class Engine;
 /**

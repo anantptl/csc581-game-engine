@@ -14,7 +14,8 @@
 // #include "../Legacy_Code/EntityComponentBridge.hpp"
 #include "../debug_system.h"
 
-#include "ReplayManager.h"
+// #include "ReplayManager.h"
+#include "../Server_GameClient_Code/ReplayManager.h"
 // #include "serialize.h"
 #include "../EventSystem/EventTypes.h"
 
@@ -243,55 +244,55 @@ void NetworkedGame::update(float dtSeconds) {
 
         // gravity is applied once per frame in Engine; do not reapply here
 
-    std::vector<Pair> contacts;
-    //std::mutex contactMutex;
+        std::vector<Pair> contacts;
+        //std::mutex contactMutex;
 
-        contacts.clear();
+            contacts.clear();
 
-    //std::vector<Job> detectJobs;
-    for (Entity* A : activeEntities) {
-        for (Entity* B : activeEntities) {
-            if (A->UUID == B->UUID)
-                continue;
+        //std::vector<Job> detectJobs;
+        for (Entity* A : activeEntities) {
+            for (Entity* B : activeEntities) {
+                if (A->UUID == B->UUID)
+                    continue;
 
-            //detectJobs.push_back([&, A, B]() {
+                //detectJobs.push_back([&, A, B]() {
 
-            if (!A || !B)
-                continue;//change to return for job system
-            if (!A->getComponent<PhysicsData>()->physicsApplied && !B->getComponent<PhysicsData>()->physicsApplied)
-                continue;//change to return for job system
+                if (!A || !B)
+                    continue;//change to return for job system
+                if (!A->getComponent<PhysicsData>()->physicsApplied && !B->getComponent<PhysicsData>()->physicsApplied)
+                    continue;//change to return for job system
 
-            CollisionInfo info = Physics::checkCollision(*A, *B);
-            if (info.colliding) {
-                //std::lock_guard<std::mutex> lock(contactMutex);
-                contacts.push_back({A, B, info});
+                CollisionInfo info = Physics::checkCollision(*A, *B);
+                if (info.colliding) {
+                    //std::lock_guard<std::mutex> lock(contactMutex);
+                    contacts.push_back({A, B, info});
+                }
+                //});
             }
-            //});
         }
-    }
-    //engine->jobSystem().runJobs(detectJobs);
+        //engine->jobSystem().runJobs(detectJobs);
 
         // collision handling - the resolution here dictates how smooth collisions
         // are handled
 
-    //std::vector<Job> collisionJobs;
-    for (auto &c : contacts) {
-        //collisionJobs.push_back([&c]() {
-        if (!c.A->getComponent<PhysicsData>()->physicsApplied && !c.B->getComponent<PhysicsData>()->physicsApplied)
-            continue; //change to return for job system
-        Event event(EventTypes::COLLISION);
-        event.setEntity("EntityA", c.A);
-        event.setEntity("EntityB", c.B);
-        event.setBool("Colliding", c.M.colliding);
-        event.setSDL_FPoint("Normal", c.M.normal);
-        event.setFloat("Penetration", c.M.penetration);
-        event.setInt("ContactCount", c.M.contactCount);
-        event.setSDL_FPoint("ContactA", c.M.contacts[0]);
-        event.setSDL_FPoint("ContactB", c.M.contacts[1]);
-        engine->eventManager.queue(event);
-        //});
-    }
-    //engine->jobSystem().runJobs(collisionJobs);
+        //std::vector<Job> collisionJobs;
+        for (auto &c : contacts) {
+            //collisionJobs.push_back([&c]() {
+            if (!c.A->getComponent<PhysicsData>()->physicsApplied && !c.B->getComponent<PhysicsData>()->physicsApplied)
+                continue; //change to return for job system
+            Event event(EventTypes::COLLISION);
+            event.setEntity("EntityA", c.A);
+            event.setEntity("EntityB", c.B);
+            event.setBool("Colliding", c.M.colliding);
+            event.setSDL_FPoint("Normal", c.M.normal);
+            event.setFloat("Penetration", c.M.penetration);
+            event.setInt("ContactCount", c.M.contactCount);
+            event.setSDL_FPoint("ContactA", c.M.contacts[0]);
+            event.setSDL_FPoint("ContactB", c.M.contacts[1]);
+            engine->eventManager.queue(event);
+            //});
+        }
+        //engine->jobSystem().runJobs(collisionJobs);
 
         // updates local moving platform if not connected to a server
 
