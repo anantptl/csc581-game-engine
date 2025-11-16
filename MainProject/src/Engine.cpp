@@ -105,7 +105,7 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
         if (nowMs - lastMouseLogMs >= 250) {
             std::ostringstream posLog;
             posLog << "Mouse position: (" << mouse.x << ", " << mouse.y << ")";
-            INFO_LOG("Input", posLog.str());
+            // INFO_LOG("Input", posLog.str());
             lastMouseLogMs = nowMs;
         }
 
@@ -113,7 +113,7 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
         if ((mouse.buttons & leftMask) && !(previousButtons & leftMask)) {
             std::ostringstream clickLog;
             clickLog << "Left click at (" << mouse.x << ", " << mouse.y << ")";
-            INFO_LOG("Input", clickLog.str());
+            // INFO_LOG("Input", clickLog.str());
         }
         previousButtons = mouse.buttons;
 

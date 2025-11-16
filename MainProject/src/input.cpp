@@ -109,8 +109,17 @@ bool inputHandler::keyPressed(KeyID key) {
         return keyboardState[SDL_SCANCODE_P];
     } else if (key == SPEED_INC) {
         return keyboardState[SDL_SCANCODE_UP];
-    } else if (key == SPEED_DEC) {
-        return keyboardState[SDL_SCANCODE_DOWN];
+    } 
+
+    // Replay key bindings
+    else if   (key == START_RECORDING) {
+        return keyboardState[SDL_SCANCODE_R];
+    } else if (key == STOP_RECORDING) {
+        return keyboardState[SDL_SCANCODE_T];
+    } else if (key == REWIND_REPLAY) {
+        return keyboardState[SDL_SCANCODE_Y];
+    } else if (key == FAST_FORWARD_REPLAY) {
+        return keyboardState[SDL_SCANCODE_U];
     }
     return false;
 }

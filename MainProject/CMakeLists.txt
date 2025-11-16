@@ -100,6 +100,8 @@ add_executable(client
        src/engineComponents.h
         src/UUID.cpp
         src/UUID.h
+ src/Server_GameClient_Code/serialize.h
+ src/Server_GameClient_Code/ReplayManager.cpp
 )
 
 ## Single player executable (with SDL, no networking)

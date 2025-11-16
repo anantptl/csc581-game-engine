@@ -12,6 +12,7 @@
 #include <vector>
 #include "../Client_Files/network_manager.h"
 #include "../camera_manager.h"
+#include "ReplayManager.h"
 
 /**
  * \brief Class responsible for running a networked game loop.
@@ -74,6 +75,20 @@ class NetworkedGame : public IGame {
      * networking/ownership).
      * @return The entity ID of the cat.
      */
+
+    
+    /**
+     * \brief Initializes the client to load and play a replay.
+     * @param filename The name of the replay file to be read.
+     * @return true if the replay was successfully loaded, otherwise false.
+     */
+    bool initForReplay(const std::string& filename);
+
+    /**
+     * \brief Seeks through the replay using a frame delta
+     * @param frameDelta The difference in frame(s) to seek
+     */
+    void seekReplay(int frameDelta);
 
   private:
     /** \brief Client identifier assigned by the server, or -1 if unassigned. */
@@ -142,4 +157,9 @@ class NetworkedGame : public IGame {
     Entity* cat;
     /** \brief Network manager handling socket I/O and protocol details. */
     NetworkManager networkManager_;
+
+    /** Replay-specific variables */
+    ReplayManager replayManager_;
+    bool inReplayMode_ = false;
+    float replayTimeAccumulator_ = 0.0f; // For syncing playback
 };

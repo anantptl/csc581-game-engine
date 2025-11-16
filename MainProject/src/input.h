@@ -15,18 +15,26 @@
  * This allows for remappable controls and game-specific input concepts.
  */
 enum KeyID {
-    UP,             /**< Up movement key */
-    DOWN,           /**< Down movement key */
-    LEFT,           /**< Left movement key */
-    RIGHT,          /**< Right movement key */
-    BOOST,          /**< Boost action key (Left Shift + W) */
-    ULTRA_BOOST,    /**< Ultra boost action key (Left Shift + W + Spacebar) */
-    SPAWN,          /**< Spawn entity key */
-    SCALE,          /**< Proportional scale window key */
-    CONSTANT_SCALE, /**< Constant scale window key */
-    PAUSE_TOGGLE,   /**< Toggle pause/resume timeline */
-    SPEED_INC,      /**< Increase time scale (e.g., arrow up) */
-    SPEED_DEC       /**< Decrease time scale (e.g., arrow down) */
+    UP,                 /**< Up movement key */
+    DOWN,               /**< Down movement key */
+    LEFT,               /**< Left movement key */
+    RIGHT,              /**< Right movement key */
+    BOOST,              /**< Boost action key (Left Shift + W) */
+    ULTRA_BOOST,        /**< Ultra boost action key (Left Shift + W + Spacebar) */
+    SPAWN,              /**< Spawn entity key */
+    SCALE,              /**< Proportional scale window key */
+    CONSTANT_SCALE,     /**< Constant scale window key */
+    PAUSE_TOGGLE,       /**< Toggle pause/resume timeline */
+    SPEED_INC,          /**< Increase time scale (e.g., arrow up) */
+    SPEED_DEC,          /**< Decrease time scale (e.g., arrow down) */
+
+    // Replay controls
+    START_RECORDING,       /**< Start the recording of the replay */
+    STOP_RECORDING,         /**< End the recording of the replay */
+    PLAY_REPLAY,           /**< Play replay */
+    QUIT_REPLAY,           /**< Quit replay */
+    REWIND_REPLAY,         /**< Rewind replay */
+    FAST_FORWARD_REPLAY    /**< Fast-forward replay */
 };
 
 /**
