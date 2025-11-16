@@ -163,67 +163,68 @@ add_executable(client
 #  src/camera_manager.h
 #)
 
-add_executable(peer2peer
-        src/Peer2Peer_GameClient_Files/peer2peer_main.cpp
-        src/Peer2Peer_GameClient_Files/PeerGame.cpp
-        src/Peer2Peer_GameClient_Files/PeerGame.h
-        src/Server_GameClient_Code/server_entry.cpp
-        src/Server_GameClient_Code/server_entry.h
-  src/physics.cpp
-  src/entity.cpp
-  src/Client_Files/entity_manager.cpp
-  src/entity_pool.cpp
-        src/destruction_queue.cpp
-  src/input.cpp
-  src/Client_Files/window_manager.cpp
-  src/Engine.cpp
-  src/Client_Files/network_manager.cpp
-  src/Config.cpp
-  src/Client_Files/Timeline.cpp
-  src/debug_system.cpp
-  src/Config.h
-  src/Client_Files/Timeline.h
-  src/data_structs.h
-  src/Engine.h
-  src/IGame.h
-  src/entity_id.h
-  src/entity_pool.h
-        src/destruction_queue.h
-  src/Client_Files/network_manager.h
-  src/debug_system.h
-        src/JobSystem.cpp
-        src/JobSystem.h
-  debug_config.h
-  src/Client_Files/window_manager.cpp
-  src/network_structs.h
-        src/Server_GameClient_Code/Server_Object_Manager.cpp
-        src/Server_GameClient_Code/Server_Object_Manager.h
-        src/Server_GameClient_Code/GameServer.cpp
-        src/Server_GameClient_Code/GameServer.h
-  src/Server_Files/Server_Networking.cpp
-  src/Server_Files/Server_Networking.h
-  src/Server_Files/ServerRenderer.cpp
-  src/Server_Files/ServerRenderer.h
-  src/Server_Files/ServerEntityManager.cpp
-  src/Server_Files/ServerEntityManager.h
-  src/Server_Files/ServerJobSystem.cpp
-  src/Server_Files/ServerJobSystem.h
-  src/Server_Files/ServerDestructionQueue.cpp
-  src/Server_Files/ServerDestructionQueue.h
-        src/Server_GameClient_Code/server_entry.h
-        src/Peer2Peer_GameClient_Files/LocalMapManager.cpp
-        src/Peer2Peer_GameClient_Files/LocalMapManager.h
-  src/camera_manager.cpp
-  src/camera_manager.h
-        src/Component.cpp
-        src/Component.h
-        src/engineComponents.cpp
-        src/engineComponents.h
-        src/UUID.cpp
-        src/UUID.h
-        src/Peer2Peer_GameClient_Files/PeerGameServerHandling.cpp
-        src/Peer2Peer_GameClient_Files/PeerGameServerHandling.h
-)
+# Peer2Peer executable (DISABLED - PeerGame is deprecated)
+#add_executable(peer2peer
+#        src/Peer2Peer_GameClient_Files/peer2peer_main.cpp
+#        src/Peer2Peer_GameClient_Files/PeerGame.cpp
+#        src/Peer2Peer_GameClient_Files/PeerGame.h
+#        src/Server_GameClient_Code/server_entry.cpp
+#        src/Server_GameClient_Code/server_entry.h
+#  src/physics.cpp
+#  src/entity.cpp
+#  src/Client_Files/entity_manager.cpp
+#  src/entity_pool.cpp
+#        src/destruction_queue.cpp
+#  src/input.cpp
+#  src/Client_Files/window_manager.cpp
+#  src/Engine.cpp
+#  src/Client_Files/network_manager.cpp
+#  src/Config.cpp
+#  src/Client_Files/Timeline.cpp
+#  src/debug_system.cpp
+#  src/Config.h
+#  src/Client_Files/Timeline.h
+#  src/data_structs.h
+#  src/Engine.h
+#  src/IGame.h
+#  src/entity_id.h
+#  src/entity_pool.h
+#        src/destruction_queue.h
+#  src/Client_Files/network_manager.h
+#  src/debug_system.h
+#        src/JobSystem.cpp
+#        src/JobSystem.h
+#  debug_config.h
+#  src/Client_Files/window_manager.cpp
+#  src/network_structs.h
+#        src/Server_GameClient_Code/Server_Object_Manager.cpp
+#        src/Server_GameClient_Code/Server_Object_Manager.h
+#        src/Server_GameClient_Code/GameServer.cpp
+#        src/Server_GameClient_Code/GameServer.h
+#  src/Server_Files/Server_Networking.cpp
+#  src/Server_Files/Server_Networking.h
+#  src/Server_Files/ServerRenderer.cpp
+#  src/Server_Files/ServerRenderer.h
+#  src/Server_Files/ServerEntityManager.cpp
+#  src/Server_Files/ServerEntityManager.h
+#  src/Server_Files/ServerJobSystem.cpp
+#  src/Server_Files/ServerJobSystem.h
+#  src/Server_Files/ServerDestructionQueue.cpp
+#  src/Server_Files/ServerDestructionQueue.h
+#        src/Server_GameClient_Code/server_entry.h
+#        src/Peer2Peer_GameClient_Files/LocalMapManager.cpp
+#        src/Peer2Peer_GameClient_Files/LocalMapManager.h
+#  src/camera_manager.cpp
+#  src/camera_manager.h
+#        src/Component.cpp
+#        src/Component.h
+#        src/engineComponents.cpp
+#        src/engineComponents.h
+#        src/UUID.cpp
+#        src/UUID.h
+#        src/Peer2Peer_GameClient_Files/PeerGameServerHandling.cpp
+#        src/Peer2Peer_GameClient_Files/PeerGameServerHandling.h
+#)
 
 # Link libraries for server (SDL needed for physics/entity code, but no rendering)
 target_include_directories(server PRIVATE ${ZMQ_INCLUDE_DIRS} ${CPPZMQ_INCLUDE_DIRS})
@@ -235,11 +236,10 @@ target_include_directories(client PRIVATE ${ZMQ_INCLUDE_DIRS} ${CPPZMQ_INCLUDE_D
 target_link_directories(client PRIVATE ${ZMQ_LIBRARY_DIRS})
 target_link_libraries(client PRIVATE SDL3::SDL3 SDL3_image::SDL3_image ${ZMQ_LIBRARIES})
 
-# Link libraries for peer2peer (SDL + 0MQ)
-target_include_directories(peer2peer PRIVATE ${ZMQ_INCLUDE_DIRS} ${CPPZMQ_INCLUDE_DIRS})
-target_link_directories(peer2peer PRIVATE ${ZMQ_LIBRARY_DIRS})
-target_link_libraries(peer2peer PRIVATE SDL3::SDL3 SDL3_image::SDL3_image ${ZMQ_LIBRARIES})
-
+# Link libraries for peer2peer (DISABLED - PeerGame is deprecated)
+#target_include_directories(peer2peer PRIVATE ${ZMQ_INCLUDE_DIRS} ${CPPZMQ_INCLUDE_DIRS})
+#target_link_directories(peer2peer PRIVATE ${ZMQ_LIBRARY_DIRS})
+#target_link_libraries(peer2peer PRIVATE SDL3::SDL3 SDL3_image::SDL3_image ${ZMQ_LIBRARIES})
 
 # Link libraries for single player (SDL only, no networking)
 #target_link_libraries(main PRIVATE SDL3::SDL3 SDL3_image::SDL3_image)
@@ -267,13 +267,15 @@ target_compile_definitions(client PRIVATE
 #  $<$<CONFIG:Release>:NDEBUG=1>
 #)
 
-target_compile_options(peer2peer PRIVATE
-        $<$<CONFIG:Debug>:-O0 -g3 -fno-omit-frame-pointer -fno-inline>
-)
-target_compile_definitions(peer2peer PRIVATE
-        $<$<CONFIG:Debug>:DEBUG=1>
-        $<$<CONFIG:Release>:NDEBUG=1>
-)
+# Compile options for peer2peer (DISABLED - PeerGame is deprecated)
+#target_compile_options(peer2peer PRIVATE
+#        $<$<CONFIG:Debug>:-O0 -g3 -fno-omit-frame-pointer -fno-inline>
+#)
+#target_compile_definitions(peer2peer PRIVATE
+#        $<$<CONFIG:Debug>:DEBUG=1>
+#        $<$<CONFIG:Release>:NDEBUG=1>
+#)
+
 
 
 
@@ -290,9 +292,10 @@ if(ENABLE_SANITIZERS AND CMAKE_BUILD_TYPE STREQUAL "Debug" AND NOT WIN32)
           -fno-optimize-sibling-calls
   )
 
-  foreach(target peer2peer)
-    target_compile_options(${target} PRIVATE ${SANITIZER_FLAGS})
-    target_link_options(${target} PRIVATE ${SANITIZER_FLAGS})
-  endforeach()
+  # Sanitizer for peer2peer (DISABLED - PeerGame is deprecated)
+  #foreach(target peer2peer)
+  #  target_compile_options(${target} PRIVATE ${SANITIZER_FLAGS})
+  #  target_link_options(${target} PRIVATE ${SANITIZER_FLAGS})
+  #endforeach()
 
 endif()
