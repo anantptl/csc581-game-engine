@@ -74,6 +74,12 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
     eventManager.registerHandler({EventTypes::APPLY_GRAVITY, EventTypes::COLLISION}, &physicsEvents);
     eventManager.registerHandler({EventTypes::SPAWN, EventTypes::DEATH}, &objectEvents);
     eventManager.registerHandler({EventTypes::RENDER_ENTITY}, &renderEvents);
+    eventManager.registerHandler({EventTypes::KEY_PRESSED, EventTypes::KEY_RELEASED, 
+                                   EventTypes::MOUSE_MOVE, EventTypes::MOUSE_BUTTON_PRESSED, 
+                                   EventTypes::MOUSE_BUTTON_RELEASED}, &inputEvents);
+    
+    // Connect input handler to event manager for event emission
+    inputManager.setEventManager(&eventManager);
 
     while (running_) {
 

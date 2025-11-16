@@ -1,6 +1,9 @@
 // this file was created with minor AI Assistance
 
 #include "input.h"
+#include "EventSystem/event_manager.h"
+#include "EventSystem/Event.h"
+#include "EventSystem/EventTypes.h"
 #include <SDL3/SDL.h>
 #include <iostream>
 #include <vector>
@@ -160,29 +163,44 @@ bool inputHandler::keysPressedCombination(const std::vector<KeyID> &keys) {
     return true;
 }
 
-void inputHandler::update() {
-    // Pump events once for all key checks
-    SDL_PumpEvents();
-    const bool *keyboardState = SDL_GetKeyboardState(NULL);
+void inputHandler::setEventManager(EventManager* eventManager) {
+    eventManager_ = eventManager;
+}
 
-    // First pass: Check all keys and update states
-    bool newlyPressed[SPEED_DEC + 1]{false};
+void inputHandler::update() {
+    if (!eventManager_) {
+        // If no event manager, just update state tracking
+        SDL_PumpEvents();
+        for (int key = UP; key <= SPEED_DEC; ++key) {
+            previousKeyStates_[key] = keyPressed(static_cast<KeyID>(key));
+        }
+        MouseState mouse = getMouseState();
+        previousMouseButtons_ = mouse.buttons;
+        previousMouseX_ = mouse.x;
+        previousMouseY_ = mouse.y;
+        return;
+    }
+
+    SDL_PumpEvents();
+    const bool *keyboardState = SDL_GetKeyboardState(nullptr);
+
+    // Detect key state changes
+    bool newlyPressed[KEY_COUNT]{false};
+    bool newlyReleased[KEY_COUNT]{false};
     for (int key = UP; key <= SPEED_DEC; ++key) {
         KeyID keyID = static_cast<KeyID>(key);
         bool currentlyPressed = keyPressed(keyID);
         bool previouslyPressed = previousKeyStates_[key];
 
         newlyPressed[key] = currentlyPressed && !previouslyPressed;
+        newlyReleased[key] = !currentlyPressed && previouslyPressed;
         previousKeyStates_[key] = currentlyPressed;
     }
 
-    // Second pass: Find most specific active combination and suppress its
-    // components
-    bool suppressed[SPEED_DEC + 1]{false};
+    // Suppress component keys when combinations are active
+    bool suppressed[KEY_COUNT]{false};
     KeyID activeCombo = findMostSpecificActiveCombination(keyboardState);
-
     if (activeCombo != static_cast<KeyID>(-1) && newlyPressed[activeCombo]) {
-        // Suppress all component keys of the active combination
         auto it = combinationComponents_.find(activeCombo);
         if (it != combinationComponents_.end()) {
             for (KeyID component : it->second) {
@@ -191,14 +209,71 @@ void inputHandler::update() {
         }
     }
 
-    // Third pass: Log only non-suppressed newly pressed keys
+    // Emit key events for non-suppressed state changes
     for (int key = UP; key <= SPEED_DEC; ++key) {
-        if (newlyPressed[key] && !suppressed[key]) {
-            KeyID keyID = static_cast<KeyID>(key);
-            std::cout << "[Input] Key pressed: " << getKeyName(keyID)
-                      << std::endl;
+        if (suppressed[key]) continue;
+        
+        KeyID keyID = static_cast<KeyID>(key);
+        if (newlyPressed[key]) {
+            std::cout << "[Input] Key pressed: " << getKeyName(keyID) << std::endl;
+            Event event(EventTypes::KEY_PRESSED);
+            event.setInt("KeyID", static_cast<int>(keyID));
+            eventManager_->queue(event);
+        } else if (newlyReleased[key]) {
+            Event event(EventTypes::KEY_RELEASED);
+            event.setInt("KeyID", static_cast<int>(keyID));
+            eventManager_->queue(event);
         }
     }
+    
+    // Process mouse events
+    MouseState mouse = getMouseState();
+    
+    // Emit mouse movement event
+    if (mouse.x != previousMouseX_ || mouse.y != previousMouseY_) {
+        Event event(EventTypes::MOUSE_MOVE);
+        event.setFloat("X", mouse.x);
+        event.setFloat("Y", mouse.y);
+        eventManager_->queue(event);
+    }
+    
+    // Emit mouse button events using elegant loop
+    static constexpr struct {
+        Uint8 button;
+        SDL_MouseButtonFlags mask;
+        const char* name;
+    } buttons[] = {
+        {SDL_BUTTON_LEFT, SDL_BUTTON_MASK(SDL_BUTTON_LEFT), "LEFT"},
+        {SDL_BUTTON_RIGHT, SDL_BUTTON_MASK(SDL_BUTTON_RIGHT), "RIGHT"},
+        {SDL_BUTTON_MIDDLE, SDL_BUTTON_MASK(SDL_BUTTON_MIDDLE), "MIDDLE"}
+    };
+    
+    for (const auto& btn : buttons) {
+        bool currentlyPressed = (mouse.buttons & btn.mask) != 0;
+        bool previouslyPressed = (previousMouseButtons_ & btn.mask) != 0;
+        
+        if (currentlyPressed && !previouslyPressed) {
+            std::cout << "[Input] Mouse button pressed: " << btn.name 
+                      << " at (" << mouse.x << ", " << mouse.y << ")" << std::endl;
+            
+            Event event(EventTypes::MOUSE_BUTTON_PRESSED);
+            event.setInt("Button", btn.button);
+            event.setFloat("X", mouse.x);
+            event.setFloat("Y", mouse.y);
+            eventManager_->queue(event);
+        } else if (!currentlyPressed && previouslyPressed) {
+            Event event(EventTypes::MOUSE_BUTTON_RELEASED);
+            event.setInt("Button", btn.button);
+            event.setFloat("X", mouse.x);
+            event.setFloat("Y", mouse.y);
+            eventManager_->queue(event);
+        }
+    }
+    
+    // Update previous mouse state
+    previousMouseButtons_ = mouse.buttons;
+    previousMouseX_ = mouse.x;
+    previousMouseY_ = mouse.y;
 }
 
 const char *inputHandler::getKeyName(KeyID key) const {
@@ -227,6 +302,18 @@ const char *inputHandler::getKeyName(KeyID key) const {
         return "SPEED_INC";
     case SPEED_DEC:
         return "SPEED_DEC";
+    case START_RECORDING:
+        return "START_RECORDING";
+    case STOP_RECORDING:
+        return "STOP_RECORDING";
+    case PLAY_REPLAY:
+        return "PLAY_REPLAY";
+    case QUIT_REPLAY:
+        return "QUIT_REPLAY";
+    case REWIND_REPLAY:
+        return "REWIND_REPLAY";
+    case FAST_FORWARD_REPLAY:
+        return "FAST_FORWARD_REPLAY";
     default:
         return "UNKNOWN";
     }

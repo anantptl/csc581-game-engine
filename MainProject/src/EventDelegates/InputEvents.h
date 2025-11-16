@@ -3,7 +3,12 @@
 //
 
 #pragma once
+#include "../EventSystem/EventHandler.h"
 
-class InputEvents {
+class InputEvents : public EventHandler {
+public:
+    void onEvent(const Event &event) override;
+
+    InputEvents() = default;
 };
 

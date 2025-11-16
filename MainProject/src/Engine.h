@@ -15,6 +15,7 @@
 #include "EventDelegates/ObjectEvents.h"
 #include "EventDelegates/PhysicsEvents.h"
 #include "EventDelegates/RenderEvents.h"
+#include "EventDelegates/InputEvents.h"
 #include "EventSystem/event_manager.h"
 
 /**
@@ -72,6 +73,7 @@ class Engine {
     PhysicsEvents physicsEvents;
     ObjectEvents objectEvents;
     RenderEvents renderEvents;
+    InputEvents inputEvents;
 
     JobSystem jobSystem_;
 

@@ -7,6 +7,9 @@
 #include <map>
 #include <vector>
 
+// Forward declaration
+class EventManager;
+
 /**
  * @enum KeyID
  * @brief Enumeration of abstract game input keys
@@ -57,12 +60,22 @@ struct MouseState {
  */
 class inputHandler {
   private:
+    static constexpr int KEY_COUNT = SPEED_DEC + 1;
+    
     // Track previous key states for detecting press events
-    bool previousKeyStates_[SPEED_DEC + 1]{false};
+    bool previousKeyStates_[KEY_COUNT]{false};
+    
+    // Track previous mouse state for detecting changes
+    SDL_MouseButtonFlags previousMouseButtons_{0};
+    float previousMouseX_{0.0f};
+    float previousMouseY_{0.0f};
 
     // Map of combination keys to their component keys
     // When a combination is active, its component keys are suppressed
     std::map<KeyID, std::vector<KeyID>> combinationComponents_;
+    
+    // Optional EventManager for emitting input events
+    EventManager* eventManager_{nullptr};
 
     /**
      * @brief Initialize the combination components map
@@ -132,8 +145,15 @@ class inputHandler {
      *
      * Should be called once per frame to track state changes and log
      * when keys are pressed. Detects transitions from not-pressed to pressed.
+     * If EventManager is set, will also emit input events.
      */
     void update();
+    
+    /**
+     * @brief Set the EventManager for emitting input events
+     * @param eventManager Pointer to EventManager (can be nullptr to disable events)
+     */
+    void setEventManager(EventManager* eventManager);
 
     /**
      * Get current window-relative mouse state from SDL_GetMouseState.
