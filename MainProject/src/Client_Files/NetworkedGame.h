@@ -10,9 +10,10 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
-#include "../Client_Files/network_manager.h"
+#include "network_manager.h"
 #include "../camera_manager.h"
 
+class Engine;
 /**
  * \brief Class responsible for running a networked game loop.
  *
@@ -25,7 +26,7 @@ class NetworkedGame : public IGame {
      * \brief Print or emit the first word/banner for the game (debug/intro
      * hook).
      */
-    void firstWord() override;
+    void firstWord(Engine *engine) override;
 
     /**
      * \brief Initialize the networked game and its resources.
@@ -76,6 +77,8 @@ class NetworkedGame : public IGame {
      */
 
   private:
+    Engine* engine;
+
     /** \brief Client identifier assigned by the server, or -1 if unassigned. */
     int clientId_ = -1;
     /** \brief Timestamp (monotonic, ms since epoch or ticks) of the last

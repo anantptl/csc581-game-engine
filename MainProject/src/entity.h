@@ -74,6 +74,8 @@ class Entity {
 
     void setGravityApplied(bool gravity);
 
+    const std::string& name() const { return eName; }
+
     const int ownerClientId;
     const __uint128_t  UUID;
     const EntityID entityID;
@@ -84,6 +86,8 @@ class Entity {
 
   private:
     std::unordered_map<std::type_index, std::unique_ptr<Component>> components;
+
+    std::string eName;
 };
 
 // Template Definitions - must be in header to allow for proper 'template' behavior.

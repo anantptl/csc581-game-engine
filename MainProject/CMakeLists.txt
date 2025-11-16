@@ -44,8 +44,10 @@ add_executable(server
  src/Server_Files/ServerRenderer.h
  src/Server_Files/ServerEntityManager.cpp
  src/Server_Files/ServerEntityManager.h
- src/Server_Files/ServerJobSystem.cpp
- src/Server_Files/ServerJobSystem.h
+ #src/Server_Files/ServerJobSystem.cpp
+ #src/Server_Files/ServerJobSystem.h
+  src/JobSystem.cpp
+  src/JobSystem.h
         src/destruction_queue.cpp
         src/destruction_queue.h
         src/Server_GameClient_Code/server_main.cpp
@@ -57,11 +59,17 @@ add_executable(server
  src/engineComponents.h
         src/UUID.cpp
         src/UUID.h
+        src/EventDelegates/InputEvents.cpp
+        src/EventDelegates/InputEvents.h
+        src/Render.cpp
+        src/Render.h
+        src/EventDelegates/ObjectEvents.cpp
+        src/EventDelegates/ObjectEvents.h
 )
 
 # Client executable (with SDL)
 add_executable(client
-        src/Server_GameClient_Code/client_main.cpp
+        src/Client_Files/client_main.cpp
  src/physics.cpp
  src/entity.cpp
        src/Client_Files/entity_manager.cpp
@@ -85,13 +93,13 @@ add_executable(client
         src/destruction_queue.h
        src/Client_Files/network_manager.h
  src/debug_system.h
-       src/Client_Files/JobSystem.cpp
-       src/Client_Files/JobSystem.h
+        src/JobSystem.cpp
+        src/JobSystem.h
  debug_config.h
        src/Client_Files/window_manager.cpp
        src/network_structs.h
-        src/Server_GameClient_Code/NetworkedGame.cpp
-        src/Server_GameClient_Code/NetworkedGame.h
+        src/Client_Files/NetworkedGame.cpp
+        src/Client_Files/NetworkedGame.h
  src/camera_manager.cpp
  src/camera_manager.h
        src/Component.cpp
@@ -100,6 +108,19 @@ add_executable(client
        src/engineComponents.h
         src/UUID.cpp
         src/UUID.h
+        src/EventSystem/EventTypes.h
+        src/EventSystem/Event.h
+        src/EventSystem/EventHandler.h
+        src/EventDelegates/PhysicsEvents.cpp
+        src/EventDelegates/PhysicsEvents.h
+        src/Render.cpp
+        src/Render.h
+        src/EventDelegates/InputEvents.cpp
+        src/EventDelegates/InputEvents.h
+        src/EventDelegates/RenderEvents.cpp
+        src/EventDelegates/RenderEvents.h
+        src/EventDelegates/ObjectEvents.cpp
+        src/EventDelegates/ObjectEvents.h
 )
 
 ## Single player executable (with SDL, no networking)
@@ -170,8 +191,8 @@ add_executable(peer2peer
         src/destruction_queue.h
   src/Client_Files/network_manager.h
   src/debug_system.h
-  src/Client_Files/JobSystem.cpp
-  src/Client_Files/JobSystem.h
+        src/JobSystem.cpp
+        src/JobSystem.h
   debug_config.h
   src/Client_Files/window_manager.cpp
   src/network_structs.h

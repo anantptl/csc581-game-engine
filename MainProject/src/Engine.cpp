@@ -10,7 +10,10 @@
 #include <iostream>
 #include <sstream>
 
+#include "EventSystem/EventTypes.h"
+
 Engine::Engine(std::unique_ptr<IGame> game) : game_(std::move(game)) {
+    //jobSystem().initialize(std::thread::hardware_concurrency());
     DEBUG_LOG("Engine", "Constructor called");
 }
 
@@ -28,7 +31,7 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
     int code = 0;
 
     START_TIMER("Engine::firstWord");
-    game_->firstWord();
+    game_->firstWord(this);
     END_TIMER("Engine::firstWord");
 
     if (!SDL_Init(SDL_INIT_VIDEO)) {
@@ -48,7 +51,7 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
     const double targetDt = capFrames ? (1.0 / targetFps) : 0.0;
 
     START_TIMER("Engine::entityManagerInit");
-    entityManager.init(entityCap, textureCap);
+    entityManager.init(entityCap, textureCap, &eventManager);
     END_TIMER("Engine::entityManagerInit");
 
     START_TIMER("Engine::gameInit");
@@ -67,6 +70,10 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
     int frames = 0;
     Uint64 lastFpsCounter = SDL_GetPerformanceCounter();
     Uint64 performanceFrequency = SDL_GetPerformanceFrequency();
+
+    eventManager.registerHandler({EventTypes::APPLY_GRAVITY, EventTypes::COLLISION}, &physicsEvents);
+    eventManager.registerHandler({EventTypes::SPAWN, EventTypes::DEATH}, &objectEvents);
+    eventManager.registerHandler({EventTypes::RENDER_ENTITY}, &renderEvents);
 
     while (running_) {
 
@@ -134,22 +141,28 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
             }
         }
 
+        //start entity stuffs
         std::vector<Entity*> activeEntities =
             entityManager.getActiveEntities();
         for (Entity* entity : activeEntities) {
             if (!entity || !entity->getComponent<PhysicsData>()->physicsApplied)
                 continue;
-
-            Physics::applyGravity(*entity, dt);
+            Event event(EventTypes::APPLY_GRAVITY);
+            event.setEntity("Entity", entity);
+            event.setFloat("DeltaTime", dt);
+            eventManager.queue(event);
         }
 
-        game_->update(dt);
+        game_->update(dt); //run client code gameloop
 
-        entityManager.updateEntities(dt);
+        entityManager.updateEntities(dt); //emits events from components
 
-        game_->render(); // alpha is unused in this version
+        game_->render(); //unused
 
-        entityManager.processDestructions();
+        eventManager.processQueuedEvents();
+
+        entityManager.processDestructions(); //
+        //end entity stuffs
 
         SDL_SetRenderDrawColor(
             windowManager.getRenderer(), config.getBackgroundColor().r,
@@ -196,6 +209,6 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
     // Clean up SDL resources
     windowManager.cleanup();
     SDL_Quit();
-    jobSystem.cleanup();
+    jobSystem_.cleanup();
     return code;
 }

@@ -1,7 +1,7 @@
 // this file was restructred from a file that had extensive AI assistance
 
 #include "NetworkedGame.h"
-#include "../Client_Files/JobSystem.h"
+#include "../JobSystem.h"
 #include "../Engine.h"
 #include <chrono>
 #include <iostream>
@@ -9,10 +9,11 @@
 #if defined(__linux__) || defined(__APPLE__)
 #include <unistd.h> // getpid
 #endif
-#include "../Client_Files/network_manager.h"
+#include "network_manager.h"
 // #include "../Legacy_Code/ComponentSystems.hpp"
 // #include "../Legacy_Code/EntityComponentBridge.hpp"
 #include "../debug_system.h"
+#include "../EventSystem/EventTypes.h"
 
 CameraManager* g_CameraManager = nullptr;
 
@@ -33,7 +34,8 @@ static uint32_t generateClientId() {
 
 
 
-void NetworkedGame::firstWord() {
+void NetworkedGame::firstWord(Engine* engine) {
+    this->engine = engine;
 
     config.setGravityWeight(500); // pixels per second squared
     config.setMaxEntities(10000);
@@ -173,46 +175,54 @@ void NetworkedGame::update(float dtSeconds) {
     // gravity is applied once per frame in Engine; do not reapply here
 
     std::vector<Pair> contacts;
-    std::mutex contactMutex;
+    //std::mutex contactMutex;
 
     contacts.clear();
 
-    std::vector<Job> detectJobs;
+    //std::vector<Job> detectJobs;
     for (Entity* A : activeEntities) {
         for (Entity* B : activeEntities) {
             if (A->UUID == B->UUID)
                 continue;
 
-            detectJobs.push_back([&, A, B]() {
+            //detectJobs.push_back([&, A, B]() {
 
-                if (!A || !B)
-                    return;
-                if (!A->getComponent<PhysicsData>()->physicsApplied && !B->getComponent<PhysicsData>()->physicsApplied)
-                    return;
+            if (!A || !B)
+                continue;//change to return for job system
+            if (!A->getComponent<PhysicsData>()->physicsApplied && !B->getComponent<PhysicsData>()->physicsApplied)
+                continue;//change to return for job system
 
-                CollisionInfo info = Physics::checkCollision(*A, *B);
-                if (info.colliding) {
-                    std::lock_guard<std::mutex> lock(contactMutex);
-                    contacts.push_back({A, B, info});
-                }
-            });
+            CollisionInfo info = Physics::checkCollision(*A, *B);
+            if (info.colliding) {
+                //std::lock_guard<std::mutex> lock(contactMutex);
+                contacts.push_back({A, B, info});
+            }
+            //});
         }
     }
-    jobSystem.runJobs(detectJobs);
+    //engine->jobSystem().runJobs(detectJobs);
 
     // collision handling - the resolution here dictates how smooth collisions
     // are handled
 
-    std::vector<Job> collisionJobs;
+    //std::vector<Job> collisionJobs;
     for (auto &c : contacts) {
-        collisionJobs.push_back([&c]() {
-            if (!c.A->getComponent<PhysicsData>()->physicsApplied && !c.B->getComponent<PhysicsData>()->physicsApplied)
-                return;
-            Physics::resolveCollision(*c.A, *c.B, c.M);
-            Physics::positionalCorrection(*c.A, *c.B, c.M);
-        });
+        //collisionJobs.push_back([&c]() {
+        if (!c.A->getComponent<PhysicsData>()->physicsApplied && !c.B->getComponent<PhysicsData>()->physicsApplied)
+            continue; //change to return for job system
+        Event event(EventTypes::COLLISION);
+        event.setEntity("EntityA", c.A);
+        event.setEntity("EntityB", c.B);
+        event.setBool("Colliding", c.M.colliding);
+        event.setSDL_FPoint("Normal", c.M.normal);
+        event.setFloat("Penetration", c.M.penetration);
+        event.setInt("ContactCount", c.M.contactCount);
+        event.setSDL_FPoint("ContactA", c.M.contacts[0]);
+        event.setSDL_FPoint("ContactB", c.M.contacts[1]);
+        engine->eventManager.queue(event);
+        //});
     }
-    jobSystem.runJobs(collisionJobs);
+    //engine->jobSystem().runJobs(collisionJobs);
 
     // updates local moving platform if not connected to a server
 

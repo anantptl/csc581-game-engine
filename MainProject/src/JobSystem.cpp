@@ -3,10 +3,10 @@
 #include "JobSystem.h"
 #include <iostream>
 
-JobSystem::JobSystem() {}
-
 void JobSystem::initialize(int threads) {
-    for (int i = 0; i < 100; ++i) {
+    threads = std::max(1, threads);
+    for (int i = 0; i < threads; ++i)
+    {
         workers_.emplace_back([this] {
             for (;;) {
                 std::function<void()> job;
@@ -18,10 +18,12 @@ void JobSystem::initialize(int threads) {
                     job = std::move(q_.front());
                     q_.pop_front();
                 }
-                job(); // run outside the lock
+                try { job(); }
+                catch (...) {
+                    std::cerr << "Exception in job" << std::endl;
+                }
                 if (in_flight_.fetch_sub(1, std::memory_order_acq_rel) == 1) {
                     // last job of the batch finished
-                    std::lock_guard<std::mutex> lk(m_);
                     cv_.notify_all();
                 }
             }
@@ -29,23 +31,22 @@ void JobSystem::initialize(int threads) {
     }
 }
 
-void JobSystem::runJobs(const std::vector<Job> &batch) {
+void JobSystem::runJobs(const std::vector<Job>& batch) {
     {
         std::lock_guard<std::mutex> lk(m_);
-        for (auto &j : batch) {
+        for (auto& j : batch)
             q_.push_back(j);
-        }
-        in_flight_.fetch_add(batch.size(), std::memory_order_relaxed);
+
+        in_flight_.fetch_add(batch.size(), std::memory_order_release);
     }
+
     cv_.notify_all();
 
-    // wait for this batch to drain
-    while (in_flight_.load(std::memory_order_acquire) != 0) {
+    {
         std::unique_lock<std::mutex> lk(m_);
-        cv_.wait(lk, [&] { return q_.empty(); });
-        // not sufficient alone; workers will also notify when in_flight hits 0:
-        if (in_flight_.load(std::memory_order_acquire) == 0)
-            break;
+        cv_.wait(lk, [&] {
+            return in_flight_.load(std::memory_order_acquire) == 0;
+        });
     }
 }
 
@@ -54,11 +55,13 @@ void JobSystem::cleanup() {
         std::lock_guard<std::mutex> lk(m_);
         stopping_ = true;
     }
+
     cv_.notify_all();
+
     for (auto& t : workers_) {
-        if (t.joinable()) t.join();
+        if (t.joinable())
+            t.join();
     }
-    workers_.clear();
 }
 
 JobSystem::~JobSystem()

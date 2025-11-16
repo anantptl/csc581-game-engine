@@ -4,6 +4,8 @@
 #include "../data_structs.h"
 #include "../debug_system.h"
 #include "../entity.h"
+#include "../EventSystem/EventTypes.h"
+#include "../EventSystem/Event.h"
 #include "../camera_manager.h"
 #include <SDL3_image/SDL_image.h>
 #include <iostream>
@@ -34,7 +36,8 @@ EntityManager::~EntityManager() {
     textures.clear();
 }
 
-void EntityManager::init(int entityCap, int textureCap) {
+void EntityManager::init(int entityCap, int textureCap, EventManager* eventManager) {
+    this->eventManager = eventManager;
     entityPool_ = EntityPool(entityCap);
     textures.reserve(textureCap);
 }
@@ -46,6 +49,10 @@ Entity* EntityManager::createEntity(FloatPair position, FloatPair scaling,
 
     entity->initializeVariables();
 
+    Event event(EventTypes::SPAWN);
+    event.setEntity("Entity", entity);
+    event.setUUID("UUID", entity->UUID);
+    eventManager->queue(event);
     return entity;
 }
 
@@ -136,6 +143,10 @@ bool EntityManager::destroyEntityImmediate(Entity* entity) {
               "Destroying entity immediately with ID (index: " +
                   std::to_string(entity->entityID.index) +
                   ", generation: " + std::to_string(entity->entityID.generation) + ")");
+    Event event(EventTypes::DEATH);
+    event.setEntity("Entity", entity);
+    event.setUUID("UUID", entity->UUID);
+    eventManager->queue(event);
 
     bool success = entityPool_.destroyEntity(entity);
 
@@ -248,7 +259,7 @@ void EntityManager::setEntityTexture(Entity *entity, int textureID) {
     }
 }
 
-void EntityManager::updateEntities(float deltaTime) {
+void EntityManager::updateEntities(float deltaTime) const {
 
     std::vector<Entity*> activeEntities = entityPool_.getActiveEntities();
 
@@ -262,7 +273,7 @@ void EntityManager::updateEntities(float deltaTime) {
 
 
 //this may be yeeted into a rendering component later if wanted
-void EntityManager::renderEntities(SDL_Renderer *renderer) {
+void EntityManager::renderEntities(SDL_Renderer *renderer) const {
     std::vector<Entity*> activeEntities = entityPool_.getActiveEntities();
 
     float halfX;
@@ -336,7 +347,7 @@ void EntityManager::renderEntities(SDL_Renderer *renderer) {
 //     }
 // }
 
-void EntityManager::renderDebug(SDL_Renderer *renderer) {
+void EntityManager::renderDebug(SDL_Renderer *renderer) const {
     std::vector<Entity*> activeEntities = entityPool_.getActiveEntities();
     std::vector<SDL_FPoint> currentPoints = {};
 

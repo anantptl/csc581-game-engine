@@ -47,5 +47,3 @@ inline Server_Networking &serverNetworkManager = Server_Networking::getInstance(
 inline ServerEntityManager &serverEntityManager = ServerEntityManager::getInstance();
 /** @brief Global access to the window manager singleton. */
 inline ServerRenderer &serverRenderer = ServerRenderer::getInstance();
-/** @brief Global access to the job system singleton. */
-inline ServerJobSystem &serverJobSystem = ServerJobSystem::getInstance();
