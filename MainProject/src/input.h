@@ -60,7 +60,7 @@ struct MouseState {
  */
 class inputHandler {
   private:
-    static constexpr int KEY_COUNT = SPEED_DEC + 1;
+    static constexpr int KEY_COUNT = FAST_FORWARD_REPLAY + 1;
     
     // Track previous key states for detecting press events
     bool previousKeyStates_[KEY_COUNT]{false};

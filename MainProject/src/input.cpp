@@ -1,9 +1,9 @@
 // this file was created with minor AI Assistance
 
 #include "input.h"
-#include "EventSystem/event_manager.h"
 #include "EventSystem/Event.h"
 #include "EventSystem/EventTypes.h"
+#include "EventSystem/event_manager.h"
 #include <SDL3/SDL.h>
 #include <iostream>
 #include <vector>
@@ -112,13 +112,19 @@ bool inputHandler::keyPressed(KeyID key) {
         return keyboardState[SDL_SCANCODE_P];
     } else if (key == SPEED_INC) {
         return keyboardState[SDL_SCANCODE_UP];
-    } 
+    } else if (key == SPEED_DEC) {
+        return keyboardState[SDL_SCANCODE_DOWN];
+    }
 
     // Replay key bindings
-    else if   (key == START_RECORDING) {
+    else if (key == START_RECORDING) {
         return keyboardState[SDL_SCANCODE_R];
     } else if (key == STOP_RECORDING) {
         return keyboardState[SDL_SCANCODE_T];
+    } else if (key == PLAY_REPLAY) {
+        return keyboardState[SDL_SCANCODE_I];
+    } else if (key == QUIT_REPLAY) {
+        return keyboardState[SDL_SCANCODE_O];
     } else if (key == REWIND_REPLAY) {
         return keyboardState[SDL_SCANCODE_Y];
     } else if (key == FAST_FORWARD_REPLAY) {
@@ -163,7 +169,7 @@ bool inputHandler::keysPressedCombination(const std::vector<KeyID> &keys) {
     return true;
 }
 
-void inputHandler::setEventManager(EventManager* eventManager) {
+void inputHandler::setEventManager(EventManager *eventManager) {
     eventManager_ = eventManager;
 }
 
@@ -171,7 +177,7 @@ void inputHandler::update() {
     if (!eventManager_) {
         // If no event manager, just update state tracking
         SDL_PumpEvents();
-        for (int key = UP; key <= SPEED_DEC; ++key) {
+        for (int key = UP; key <= FAST_FORWARD_REPLAY; ++key) {
             previousKeyStates_[key] = keyPressed(static_cast<KeyID>(key));
         }
         MouseState mouse = getMouseState();
@@ -187,7 +193,7 @@ void inputHandler::update() {
     // Detect key state changes
     bool newlyPressed[KEY_COUNT]{false};
     bool newlyReleased[KEY_COUNT]{false};
-    for (int key = UP; key <= SPEED_DEC; ++key) {
+    for (int key = UP; key <= FAST_FORWARD_REPLAY; ++key) {
         KeyID keyID = static_cast<KeyID>(key);
         bool currentlyPressed = keyPressed(keyID);
         bool previouslyPressed = previousKeyStates_[key];
@@ -210,12 +216,14 @@ void inputHandler::update() {
     }
 
     // Emit key events for non-suppressed state changes
-    for (int key = UP; key <= SPEED_DEC; ++key) {
-        if (suppressed[key]) continue;
-        
+    for (int key = UP; key <= FAST_FORWARD_REPLAY; ++key) {
+        if (suppressed[key])
+            continue;
+
         KeyID keyID = static_cast<KeyID>(key);
         if (newlyPressed[key]) {
-            std::cout << "[Input] Key pressed: " << getKeyName(keyID) << std::endl;
+            std::cout << "[Input] Key pressed: " << getKeyName(keyID)
+                      << std::endl;
             Event event(EventTypes::KEY_PRESSED);
             event.setInt("KeyID", static_cast<int>(keyID));
             eventManager_->queue(event);
@@ -225,10 +233,10 @@ void inputHandler::update() {
             eventManager_->queue(event);
         }
     }
-    
+
     // Process mouse events
     MouseState mouse = getMouseState();
-    
+
     // Emit mouse movement event
     if (mouse.x != previousMouseX_ || mouse.y != previousMouseY_) {
         Event event(EventTypes::MOUSE_MOVE);
@@ -236,26 +244,25 @@ void inputHandler::update() {
         event.setFloat("Y", mouse.y);
         eventManager_->queue(event);
     }
-    
+
     // Emit mouse button events using elegant loop
     static constexpr struct {
         Uint8 button;
         SDL_MouseButtonFlags mask;
-        const char* name;
+        const char *name;
     } buttons[] = {
         {SDL_BUTTON_LEFT, SDL_BUTTON_MASK(SDL_BUTTON_LEFT), "LEFT"},
         {SDL_BUTTON_RIGHT, SDL_BUTTON_MASK(SDL_BUTTON_RIGHT), "RIGHT"},
-        {SDL_BUTTON_MIDDLE, SDL_BUTTON_MASK(SDL_BUTTON_MIDDLE), "MIDDLE"}
-    };
-    
-    for (const auto& btn : buttons) {
+        {SDL_BUTTON_MIDDLE, SDL_BUTTON_MASK(SDL_BUTTON_MIDDLE), "MIDDLE"}};
+
+    for (const auto &btn : buttons) {
         bool currentlyPressed = (mouse.buttons & btn.mask) != 0;
         bool previouslyPressed = (previousMouseButtons_ & btn.mask) != 0;
-        
+
         if (currentlyPressed && !previouslyPressed) {
-            std::cout << "[Input] Mouse button pressed: " << btn.name 
-                      << " at (" << mouse.x << ", " << mouse.y << ")" << std::endl;
-            
+            std::cout << "[Input] Mouse button pressed: " << btn.name << " at ("
+                      << mouse.x << ", " << mouse.y << ")" << std::endl;
+
             Event event(EventTypes::MOUSE_BUTTON_PRESSED);
             event.setInt("Button", btn.button);
             event.setFloat("X", mouse.x);
@@ -269,7 +276,7 @@ void inputHandler::update() {
             eventManager_->queue(event);
         }
     }
-    
+
     // Update previous mouse state
     previousMouseButtons_ = mouse.buttons;
     previousMouseX_ = mouse.x;

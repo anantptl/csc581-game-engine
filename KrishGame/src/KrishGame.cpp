@@ -4,22 +4,37 @@
 #include <chrono>
 #include <iostream>
 
-void KrishGame::firstWord() {
-    // Call PeerGame's firstWord to set up P2P networking
-    PeerGame::firstWord();
+void KrishGame::firstWord(Engine* engine) {
+    // Call NetworkedGame's firstWord to set up client-server networking
+    NetworkedGame::firstWord(engine);
 
-    // KrishGame-specific configuration
-    config.setGravityWeight(500); // pixels per second squared
-    config.setMaxEntities(10000);
-    config.setMaxTextures(100);
-    config.setBackgroundColor({0, 0, 255, 255}); // Blue background
+    // KrishGame-specific configuration (NetworkedGame already sets these, but we can override)
+    // config.setGravityWeight(500); // Already set by NetworkedGame
+    // config.setMaxEntities(10000); // Already set by NetworkedGame
+    // config.setMaxTextures(100); // Already set by NetworkedGame
+    // config.setBackgroundColor({0, 0, 255, 255}); // Already set by NetworkedGame
 }
 
 int KrishGame::init() {
-    // Call PeerGame's init to set up networking and basic entities
-    int result = PeerGame::init();
+    // Call NetworkedGame's init to set up networking and basic entities
+    int result = NetworkedGame::init();
     if (result != 0) {
         return result;
+    }
+    
+    // Store reference to player entity (find it by iterating active entities)
+    // NetworkedGame creates the player in its init(), so we can find it here
+    std::vector<Entity*> activeEntities = entityManager.getActiveEntities();
+    for (Entity* entity : activeEntities) {
+        if (entity && entity->getComponent<PhysicsData>() && entity->getComponent<GraphicsData>()) {
+            auto* pData = entity->getComponent<PhysicsData>();
+            // Player is typically the first entity with physics and graphics that we own
+            // We'll identify it by checking if it's not a platform (has physics applied)
+            if (pData->physicsApplied && pData->gravityApplied) {
+                playerEntity_ = entity;
+                break;
+            }
+        }
     }
 
     // Load KrishGame-specific textures
@@ -56,19 +71,19 @@ void KrishGame::setupKrishGameEntities() {
     // For now, we'll create platforms using the existing infrastructure
 
     // Create checkpoint flag at a fixed position
-    checkpointID = entityManager.createEntity({1300.0f, 200.0f}, {3.0f, 3.0f},
+    Entity *checkpointEntity = entityManager.createEntity({1300.0f, 200.0f}, {3.0f, 3.0f},
                                               checkpointTextureID);
-    Entity *checkpoint = entityManager.getEntity(checkpointID);
-    if (checkpoint) {
-        checkpoint->setPhysicsApplied(false);
-        checkpoint->setGravityApplied(false);
-        Physics::updateWorldVertices(*checkpoint);
+    if (checkpointEntity) {
+        checkpointID = checkpointEntity->entityID;
+        checkpointEntity->setPhysicsApplied(false);
+        checkpointEntity->setGravityApplied(false);
+        Physics::updateWorldVertices(*checkpointEntity);
     }
 }
 
 void KrishGame::update(float dtSeconds) {
-    // Call PeerGame's update to handle networking and basic game logic
-    PeerGame::update(dtSeconds);
+    // Call NetworkedGame's update to handle networking and basic game logic
+    NetworkedGame::update(dtSeconds);
 
     // Update KrishGame-specific timing
     currentTime = std::chrono::steady_clock::now();
@@ -81,6 +96,8 @@ void KrishGame::update(float dtSeconds) {
     checkWinCondition();
 
     // Handle KrishGame-specific scaling
+    // Note: inputHandler is accessed through engine->inputManager in NetworkedGame
+    // For now, we'll use the same approach as NetworkedGame
     inputHandler inputManager;
     if (inputManager.keyPressed(SCALE)) {
         auto now = std::chrono::steady_clock::now();
@@ -94,44 +111,49 @@ void KrishGame::update(float dtSeconds) {
 }
 
 void KrishGame::updateMovingPlatform() {
-    // Note: Moving platform logic is handled by PeerGame
+    // Note: Moving platform logic is handled by NetworkedGame
     // This method can be used for KrishGame-specific platform behavior
-    // For now, we'll rely on PeerGame's moving platform implementation
+    // For now, we'll rely on NetworkedGame's moving platform implementation
 }
 
 void KrishGame::checkWinCondition() {
     // win condition: player touches checkpoint
-    // Note: We'll use PeerGame's catID through a public method if available
-    // For now, we'll implement a simplified win condition
-    if (entityManager.isValidEntity(checkpointID)) {
-        Entity *checkpoint = entityManager.getEntity(checkpointID);
-        if (checkpoint) {
-            // Simple win condition - can be expanded later
-            // This is a placeholder for KrishGame-specific win logic
-        }
+    if (!playerEntity_ || !entityManager.isValidEntity(checkpointID)) {
+        return;
+    }
+    
+    Entity *checkpoint = entityManager.getEntity(checkpointID);
+    if (!checkpoint) {
+        return;
+    }
+    
+    CollisionInfo collision = Physics::checkCollision(*playerEntity_, *checkpoint);
+    if (collision.colliding) {
+        // Win condition met - player reached checkpoint
+        std::cout << "Checkpoint reached!" << std::endl;
     }
 }
 
 void KrishGame::fixedUpdate(float dtSeconds) {
-    // Call PeerGame's fixedUpdate for networking updates
-    PeerGame::fixedUpdate(dtSeconds);
+    // Call NetworkedGame's fixedUpdate for networking updates
+    NetworkedGame::fixedUpdate(dtSeconds);
 
     // Check for collisions with special zones
     checkSpecialZoneCollisions();
 }
 
 void KrishGame::render() {
-    // Call PeerGame's render for basic rendering
-    PeerGame::render();
+    // Call NetworkedGame's render for basic rendering
+    NetworkedGame::render();
 }
 
 void KrishGame::setupSpecialZones() {
     // Create spawn points at strategic locations
     // Spawn point 1: Near the start (left side)
-    EntityID spawn1 =
-        entityManager.createEntity({100.0f, 300.0f}, {1.0f, 1.0f}, -1);
-    Entity *spawnEntity1 = entityManager.getEntity(spawn1);
+    EntityID spawn1;
+    Entity *spawnEntity1 = entityManager.createEntity({100.0f, 300.0f}, {1.0f, 1.0f}, -1);
     if (spawnEntity1) {
+        spawn1 = spawnEntity1->entityID;
         spawnEntity1->setPhysicsApplied(false);
         spawnEntity1->setGravityApplied(false);
         // Hidden entity (no texture = not rendered)
@@ -140,10 +162,9 @@ void KrishGame::setupSpecialZones() {
     }
 
     // Spawn point 2: Middle area
-    EntityID spawn2 =
-        entityManager.createEntity({500.0f, 300.0f}, {1.0f, 1.0f}, -1);
-    Entity *spawnEntity2 = entityManager.getEntity(spawn2);
+    Entity *spawnEntity2 = entityManager.createEntity({500.0f, 300.0f}, {1.0f, 1.0f}, -1);
     if (spawnEntity2) {
+        EntityID spawn2 = spawnEntity2->entityID;
         spawnEntity2->setPhysicsApplied(false);
         spawnEntity2->setGravityApplied(false);
         // Hidden entity (no texture = not rendered)
@@ -152,10 +173,9 @@ void KrishGame::setupSpecialZones() {
     }
 
     // Spawn point 3: Near checkpoint
-    EntityID spawn3 =
-        entityManager.createEntity({1200.0f, 300.0f}, {1.0f, 1.0f}, -1);
-    Entity *spawnEntity3 = entityManager.getEntity(spawn3);
+    Entity *spawnEntity3 = entityManager.createEntity({1200.0f, 300.0f}, {1.0f, 1.0f}, -1);
     if (spawnEntity3) {
+        EntityID spawn3 = spawnEntity3->entityID;
         spawnEntity3->setPhysicsApplied(false);
         spawnEntity3->setGravityApplied(false);
         // Hidden entity (no texture = not rendered)
@@ -168,10 +188,9 @@ void KrishGame::setupSpecialZones() {
 
     // Create death zones at platform edges (using static platforms as
     // reference) Death zone 1: Left edge of the world
-    EntityID deathZone1 =
-        entityManager.createEntity({-50.0f, 400.0f}, {100.0f, 800.0f}, -1);
-    Entity *deathEntity1 = entityManager.getEntity(deathZone1);
+    Entity *deathEntity1 = entityManager.createEntity({-50.0f, 400.0f}, {100.0f, 800.0f}, -1);
     if (deathEntity1) {
+        EntityID deathZone1 = deathEntity1->entityID;
         deathEntity1->setPhysicsApplied(false);
         deathEntity1->setGravityApplied(false);
         // Hidden entity (no texture = not rendered)
@@ -180,10 +199,9 @@ void KrishGame::setupSpecialZones() {
     }
 
     // Death zone 2: Right edge of the world
-    EntityID deathZone2 =
-        entityManager.createEntity({1500.0f, 400.0f}, {100.0f, 800.0f}, -1);
-    Entity *deathEntity2 = entityManager.getEntity(deathZone2);
+    Entity *deathEntity2 = entityManager.createEntity({1500.0f, 400.0f}, {100.0f, 800.0f}, -1);
     if (deathEntity2) {
+        EntityID deathZone2 = deathEntity2->entityID;
         deathEntity2->setPhysicsApplied(false);
         deathEntity2->setGravityApplied(false);
         // Hidden entity (no texture = not rendered)
@@ -192,10 +210,9 @@ void KrishGame::setupSpecialZones() {
     }
 
     // Death zone 3: Bottom of the world (pit)
-    EntityID deathZone3 =
-        entityManager.createEntity({750.0f, 800.0f}, {1500.0f, 100.0f}, -1);
-    Entity *deathEntity3 = entityManager.getEntity(deathZone3);
+    Entity *deathEntity3 = entityManager.createEntity({750.0f, 800.0f}, {1500.0f, 100.0f}, -1);
     if (deathEntity3) {
+        EntityID deathZone3 = deathEntity3->entityID;
         deathEntity3->setPhysicsApplied(false);
         deathEntity3->setGravityApplied(false);
         // Hidden entity (no texture = not rendered)
@@ -205,10 +222,9 @@ void KrishGame::setupSpecialZones() {
 
     // Create side-scrolling boundaries
     // Left boundary: triggers rightward scroll
-    EntityID scrollLeft =
-        entityManager.createEntity({200.0f, 400.0f}, {50.0f, 800.0f}, -1);
-    Entity *scrollEntityLeft = entityManager.getEntity(scrollLeft);
+    Entity *scrollEntityLeft = entityManager.createEntity({200.0f, 400.0f}, {50.0f, 800.0f}, -1);
     if (scrollEntityLeft) {
+        EntityID scrollLeft = scrollEntityLeft->entityID;
         scrollEntityLeft->setPhysicsApplied(false);
         scrollEntityLeft->setGravityApplied(false);
         // Hidden entity (no texture = not rendered)
@@ -217,10 +233,9 @@ void KrishGame::setupSpecialZones() {
     }
 
     // Right boundary: triggers leftward scroll
-    EntityID scrollRight =
-        entityManager.createEntity({1200.0f, 400.0f}, {50.0f, 800.0f}, -1);
-    Entity *scrollEntityRight = entityManager.getEntity(scrollRight);
+    Entity *scrollEntityRight = entityManager.createEntity({1200.0f, 400.0f}, {50.0f, 800.0f}, -1);
     if (scrollEntityRight) {
+        EntityID scrollRight = scrollEntityRight->entityID;
         scrollEntityRight->setPhysicsApplied(false);
         scrollEntityRight->setGravityApplied(false);
         // Hidden entity (no texture = not rendered)
@@ -230,16 +245,12 @@ void KrishGame::setupSpecialZones() {
 }
 
 void KrishGame::checkSpecialZoneCollisions() {
-    // Get the player entity (cat)
-    EntityID playerID = getCatID();
-    if (!entityManager.isValidEntity(playerID)) {
+    // Get the player entity from stored reference
+    if (!playerEntity_) {
         return;
     }
 
-    Entity *player = entityManager.getEntity(playerID);
-    if (!player) {
-        return;
-    }
+    Entity *player = playerEntity_;
 
     // Check collision with death zones
     for (EntityID deathZoneID : deathZones) {
@@ -282,10 +293,9 @@ void KrishGame::checkSpecialZoneCollisions() {
             }
 
             // Move all active entities
-            std::vector<EntityID> activeEntities =
+            std::vector<Entity*> activeEntities =
                 entityManager.getActiveEntities();
-            for (EntityID entityID : activeEntities) {
-                Entity *entity = entityManager.getEntity(entityID);
+            for (Entity *entity : activeEntities) {
                 if (entity && entity != player) { // Don't move the player
                     auto entityPData = entity->getComponent<PhysicsData>();
                     if (entityPData) {
@@ -335,16 +345,12 @@ void KrishGame::checkSpecialZoneCollisions() {
 }
 
 void KrishGame::teleportToSpawnPoint() {
-    // Get the player entity (cat)
-    EntityID playerID = getCatID();
-    if (!entityManager.isValidEntity(playerID)) {
+    // Get the player entity from stored reference
+    if (!playerEntity_) {
         return;
     }
 
-    Entity *player = entityManager.getEntity(playerID);
-    if (!player) {
-        return;
-    }
+    Entity *player = playerEntity_;
 
     // Get the current spawn point
     if (!entityManager.isValidEntity(currentSpawnPoint)) {

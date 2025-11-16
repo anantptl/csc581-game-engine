@@ -6,7 +6,7 @@
 int main(int argc, char *argv[]) {
     // Initialize debug system first
     DebugSystem::initialize();
-    INFO_LOG("KrishGame", "Starting KrishGame P2P");
+    INFO_LOG("KrishGame", "Starting KrishGame (Client-Server)");
 
     try {
         auto game = std::make_unique<KrishGame>();

@@ -20,84 +20,100 @@ find_package(PkgConfig REQUIRED)
 pkg_check_modules(ZMQ REQUIRED libzmq)
 pkg_check_modules(CPPZMQ REQUIRED cppzmq)
 
-# KrishGame P2P executable (based on MainProject's peer2peer)
-add_executable(krish_game_p2p
+# KrishGame client-server executable (based on MainProject's client-server structure)
+add_executable(krish_game
   src/main.cpp
   src/KrishGame.cpp
   src/KrishGame.h
-  ../MainProject/src/PeerGame.cpp
-  ../MainProject/src/PeerGame.h
-  ../MainProject/src/server_entry.cpp
-  ../MainProject/src/server_entry.h
+  # Client_Files (NetworkedGame for client-server architecture)
+  ../MainProject/src/Client_Files/NetworkedGame.cpp
+  ../MainProject/src/Client_Files/NetworkedGame.h
+  # Server_GameClient_Code files (needed for ReplayManager and serialization)
+  ../MainProject/src/Server_GameClient_Code/serialize.h
+  ../MainProject/src/Server_GameClient_Code/ReplayManager.cpp
+  ../MainProject/src/Server_GameClient_Code/ReplayManager.h
+  # Core engine files
   ../MainProject/src/physics.cpp
+  ../MainProject/src/physics.h
   ../MainProject/src/entity.cpp
-  ../MainProject/src/Client_Files/entity_manager.cpp
+  ../MainProject/src/entity.h
   ../MainProject/src/entity_pool.cpp
-  ../MainProject/src/Client_Files/destruction_queue.cpp
+  ../MainProject/src/entity_pool.h
+  ../MainProject/src/entity_id.h
+  ../MainProject/src/destruction_queue.cpp
+  ../MainProject/src/destruction_queue.h
   ../MainProject/src/input.cpp
-  ../MainProject/src/Client_Files/window_manager.cpp
+  ../MainProject/src/input.h
   ../MainProject/src/Engine.cpp
-  ../MainProject/src/Client_Files/network_manager.cpp
-  ../MainProject/src/Config.cpp
-  ../MainProject/src/Client_Files/Timeline.cpp
-  ../MainProject/src/debug_system.cpp
-  ../MainProject/src/Config.h
-  ../MainProject/src/Client_Files/Timeline.h
-  ../MainProject/src/data_structs.h
   ../MainProject/src/Engine.h
   ../MainProject/src/IGame.h
-  ../MainProject/src/entity_id.h
-  ../MainProject/src/entity_pool.h
-  ../MainProject/src/Client_Files/destruction_queue.h
-  ../MainProject/src/Client_Files/network_manager.h
+  ../MainProject/src/Config.cpp
+  ../MainProject/src/Config.h
+  ../MainProject/src/data_structs.h
+  ../MainProject/src/debug_system.cpp
   ../MainProject/src/debug_system.h
-  ../MainProject/src/Client_Files/JobSystem.cpp
-  ../MainProject/src/Client_Files/JobSystem.h
   ../MainProject/debug_config.h
+  # Client_Files
+  ../MainProject/src/Client_Files/entity_manager.cpp
+  ../MainProject/src/Client_Files/entity_manager.h
   ../MainProject/src/Client_Files/window_manager.cpp
+  ../MainProject/src/Client_Files/window_manager.h
+  ../MainProject/src/Client_Files/network_manager.cpp
+  ../MainProject/src/Client_Files/network_manager.h
+  ../MainProject/src/Client_Files/Timeline.cpp
+  ../MainProject/src/Client_Files/Timeline.h
   ../MainProject/src/network_structs.h
-  ../MainProject/src/Server_Files/Server_Object_Manager.cpp
-  ../MainProject/src/Server_Files/Server_Object_Manager.h
-  ../MainProject/src/Server_Files/GameServer.cpp
-  ../MainProject/src/Server_Files/GameServer.h
-  ../MainProject/src/Server_Files/Server_Networking.cpp
-  ../MainProject/src/Server_Files/Server_Networking.h
-  ../MainProject/src/Server_Files/ServerRenderer.cpp
-  ../MainProject/src/Server_Files/ServerRenderer.h
-  ../MainProject/src/Server_Files/ServerEntityManager.cpp
-  ../MainProject/src/Server_Files/ServerEntityManager.h
-  ../MainProject/src/Server_Files/ServerJobSystem.cpp
-  ../MainProject/src/Server_Files/ServerJobSystem.h
-  ../MainProject/src/Server_Files/ServerDestructionQueue.cpp
-  ../MainProject/src/Server_Files/ServerDestructionQueue.h
-  ../MainProject/src/server_entry.h
-  ../MainProject/src/PeerGameFiles/LocalMapManager.cpp
-  ../MainProject/src/PeerGameFiles/LocalMapManager.h
-  ../MainProject/src/camera_manager.cpp
-  ../MainProject/src/camera_manager.h
+  # Component system
   ../MainProject/src/Component.cpp
   ../MainProject/src/Component.h
   ../MainProject/src/engineComponents.cpp
   ../MainProject/src/engineComponents.h
+  # UUID system
+  ../MainProject/src/UUID.cpp
+  ../MainProject/src/UUID.h
+  # Camera
+  ../MainProject/src/camera_manager.cpp
+  ../MainProject/src/camera_manager.h
+  # Job system
+  ../MainProject/src/JobSystem.cpp
+  ../MainProject/src/JobSystem.h
+  # Render system
+  ../MainProject/src/Render.cpp
+  ../MainProject/src/Render.h
+  # Event system
+  ../MainProject/src/EventSystem/EventTypes.h
+  ../MainProject/src/EventSystem/Event.h
+  ../MainProject/src/EventSystem/EventHandler.h
+  ../MainProject/src/EventSystem/event_handler.h
+  ../MainProject/src/EventSystem/event_manager.h
+  # Event delegates
+  ../MainProject/src/EventDelegates/InputEvents.cpp
+  ../MainProject/src/EventDelegates/InputEvents.h
+  ../MainProject/src/EventDelegates/PhysicsEvents.cpp
+  ../MainProject/src/EventDelegates/PhysicsEvents.h
+  ../MainProject/src/EventDelegates/RenderEvents.cpp
+  ../MainProject/src/EventDelegates/RenderEvents.h
+  ../MainProject/src/EventDelegates/ObjectEvents.cpp
+  ../MainProject/src/EventDelegates/ObjectEvents.h
 )
 
-# Link libraries for KrishGame P2P (SDL + 0MQ)
-target_include_directories(krish_game_p2p PRIVATE 
+# Link libraries for KrishGame client-server (SDL + 0MQ)
+target_include_directories(krish_game PRIVATE 
   ${ZMQ_INCLUDE_DIRS} 
   ${CPPZMQ_INCLUDE_DIRS}
   ../MainProject/src
   ../MainProject
 )
-target_link_directories(krish_game_p2p PRIVATE ${ZMQ_LIBRARY_DIRS})
-target_link_libraries(krish_game_p2p PRIVATE SDL3::SDL3 SDL3_image::SDL3_image ${ZMQ_LIBRARIES})
+target_link_directories(krish_game PRIVATE ${ZMQ_LIBRARY_DIRS})
+target_link_libraries(krish_game PRIVATE SDL3::SDL3 SDL3_image::SDL3_image ${ZMQ_LIBRARIES})
 
 # Debug compilation options
-target_compile_options(krish_game_p2p PRIVATE
+target_compile_options(krish_game PRIVATE
   $<$<CONFIG:Debug>:-O0 -g3 -fno-omit-frame-pointer -fno-inline>
 )
 
 # Debug definitions
-target_compile_definitions(krish_game_p2p PRIVATE
+target_compile_definitions(krish_game PRIVATE
   $<$<CONFIG:Debug>:DEBUG=1>
   $<$<CONFIG:Release>:NDEBUG=1>
 )
@@ -115,6 +131,6 @@ if(ENABLE_SANITIZERS AND CMAKE_BUILD_TYPE STREQUAL "Debug" AND NOT WIN32)
           -fno-optimize-sibling-calls
   )
 
-  target_compile_options(krish_game_p2p PRIVATE ${SANITIZER_FLAGS})
-  target_link_options(krish_game_p2p PRIVATE ${SANITIZER_FLAGS})
+  target_compile_options(krish_game PRIVATE ${SANITIZER_FLAGS})
+  target_link_options(krish_game PRIVATE ${SANITIZER_FLAGS})
 endif()

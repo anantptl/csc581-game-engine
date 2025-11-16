@@ -1,22 +1,24 @@
 #pragma once
-#include "../MainProject/src/PeerGame.h"
+#include "../MainProject/src/Client_Files/NetworkedGame.h"
 #include "../MainProject/src/entity_id.h"
 #include <chrono>
 
+class Engine;
+
 /**
  * @class KrishGame
- * @brief Krish's custom P2P game implementation using the game engine
+ * @brief Krish's custom client-server game implementation using the game engine
  *
- * This class implements the PeerGame interface to create Krish's own P2P
+ * This class extends NetworkedGame to create Krish's own client-server
  * networked game. The engine will call init(), update(), fixedUpdate(), and
- * render() methods to run the game logic with P2P networking capabilities.
+ * render() methods to run the game logic with client-server networking capabilities.
  */
-class KrishGame : public PeerGame {
+class KrishGame : public NetworkedGame {
   public:
     /**
      * @brief Early banner/config hook called before engine initialization
      */
-    void firstWord() override;
+    void firstWord(Engine* engine) override;
     /**
      * @brief Initialize your game - called once at startup
      * @return 0 on success, non-zero on failure
@@ -49,12 +51,15 @@ class KrishGame : public PeerGame {
     void render() override;
 
   private:
-    // KrishGame-specific textures (in addition to PeerGame textures)
+    // KrishGame-specific textures (in addition to NetworkedGame textures)
     int checkpointTextureID = -1;
 
-    // KrishGame-specific entities (in addition to PeerGame entities)
+    // KrishGame-specific entities (in addition to NetworkedGame entities)
     EntityID checkpointID;
     EntityID lastStaticPlatformID;
+    
+    // Store player entity pointer for easy access (since cat is private in NetworkedGame)
+    Entity* playerEntity_ = nullptr;
 
     // Spawn points, death zones, and boundaries
     std::vector<EntityID> spawnPoints;

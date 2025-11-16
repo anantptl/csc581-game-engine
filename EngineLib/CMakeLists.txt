@@ -35,8 +35,8 @@ add_library(GameEngine STATIC
     ../MainProject/src/entity_id.h
     ../MainProject/src/entity_pool.cpp
     ../MainProject/src/entity_pool.h
-    ../MainProject/src/Client_Files/destruction_queue.cpp
-    ../MainProject/src/Client_Files/destruction_queue.h
+    ../MainProject/src/destruction_queue.cpp
+    ../MainProject/src/destruction_queue.h
     ../MainProject/src/Client_Files/entity_manager.cpp
     ../MainProject/src/Client_Files/entity_manager.h
 
@@ -52,12 +52,43 @@ add_library(GameEngine STATIC
     ../MainProject/src/data_structs.h
 
     # Job system (thread pool)
-    ../MainProject/src/Client_Files/JobSystem.cpp
-    ../MainProject/src/Client_Files/JobSystem.h
+    ../MainProject/src/JobSystem.cpp
+    ../MainProject/src/JobSystem.h
 
-    # Game implementations (P2P networking only)
-    ../MainProject/src/PeerGame.cpp
-    ../MainProject/src/PeerGame.h
+    # Component system
+    ../MainProject/src/Component.cpp
+    ../MainProject/src/Component.h
+    ../MainProject/src/engineComponents.cpp
+    ../MainProject/src/engineComponents.h
+
+    # UUID system
+    ../MainProject/src/UUID.cpp
+    ../MainProject/src/UUID.h
+
+    # Camera
+    ../MainProject/src/camera_manager.cpp
+    ../MainProject/src/camera_manager.h
+
+    # Render system
+    ../MainProject/src/Render.cpp
+    ../MainProject/src/Render.h
+
+    # Event system
+    ../MainProject/src/EventSystem/EventTypes.h
+    ../MainProject/src/EventSystem/Event.h
+    ../MainProject/src/EventSystem/EventHandler.h
+    ../MainProject/src/EventSystem/event_handler.h
+    ../MainProject/src/EventSystem/event_manager.h
+
+    # Event delegates
+    ../MainProject/src/EventDelegates/InputEvents.cpp
+    ../MainProject/src/EventDelegates/InputEvents.h
+    ../MainProject/src/EventDelegates/PhysicsEvents.cpp
+    ../MainProject/src/EventDelegates/PhysicsEvents.h
+    ../MainProject/src/EventDelegates/RenderEvents.cpp
+    ../MainProject/src/EventDelegates/RenderEvents.h
+    ../MainProject/src/EventDelegates/ObjectEvents.cpp
+    ../MainProject/src/EventDelegates/ObjectEvents.h
 
     # Networking (ZeroMQ based)
     ../MainProject/src/Client_Files/network_manager.cpp
@@ -65,18 +96,19 @@ add_library(GameEngine STATIC
     ../MainProject/src/network_structs.h
 
     # Server-side helpers
-    ../MainProject/src/server_entry.cpp
-    ../MainProject/src/server_entry.h
-    ../MainProject/src/Server_Files/GameServer.cpp
-    ../MainProject/src/Server_Files/GameServer.h
-    ../MainProject/src/Server_Files/Server_Object_Manager.cpp
-    ../MainProject/src/Server_Files/Server_Object_Manager.h
+    ../MainProject/src/Server_GameClient_Code/server_entry.cpp
+    ../MainProject/src/Server_GameClient_Code/server_entry.h
+    ../MainProject/src/Server_GameClient_Code/GameServer.cpp
+    ../MainProject/src/Server_GameClient_Code/GameServer.h
+    ../MainProject/src/Server_GameClient_Code/Server_Object_Manager.cpp
+    ../MainProject/src/Server_GameClient_Code/Server_Object_Manager.h
+    ../MainProject/src/Server_GameClient_Code/serialize.h
+    ../MainProject/src/Server_GameClient_Code/ReplayManager.cpp
+    ../MainProject/src/Server_GameClient_Code/ReplayManager.h
     ../MainProject/src/Server_Files/Server_Networking.cpp
     ../MainProject/src/Server_Files/Server_Networking.h
     ../MainProject/src/Server_Files/ServerEntityManager.cpp
     ../MainProject/src/Server_Files/ServerEntityManager.h
-    ../MainProject/src/Server_Files/ServerJobSystem.cpp
-    ../MainProject/src/Server_Files/ServerJobSystem.h
     ../MainProject/src/Server_Files/ServerRenderer.cpp
     ../MainProject/src/Server_Files/ServerRenderer.h
     ../MainProject/src/Server_Files/ServerDestructionQueue.cpp
