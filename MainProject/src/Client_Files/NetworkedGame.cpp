@@ -332,7 +332,15 @@ void NetworkedGame::update(float dtSeconds) {
                 pData->velocity->direction.x = 0.0f;
             }
 
-            if (inputManager.keyPressed(UP)) {
+            // Check boost keys first (most specific to least specific)
+            if (inputManager.keyPressed(ULTRA_BOOST)) {
+                // Ultra boost: 4x normal speed for maximum jump
+                pData->velocity->direction.y = -moveSpeed * 4.0f;
+            } else if (inputManager.keyPressed(BOOST)) {
+                // Boost: 2x normal speed for enhanced jump
+                pData->velocity->direction.y = -moveSpeed * 2.0f;
+            } else if (inputManager.keyPressed(UP)) {
+                // Normal up movement
                 pData->velocity->direction.y = -moveSpeed;
             } else if (inputManager.keyPressed(DOWN)) {
                 pData->velocity->direction.y = moveSpeed;
