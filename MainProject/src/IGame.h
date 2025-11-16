@@ -1,6 +1,7 @@
 // this file was created with minor AI Assistance
 
 #pragma once
+class Engine;
 
 struct IGame {
 
@@ -12,7 +13,7 @@ struct IGame {
     /**
      * @brief Called before everything else intializes
      */
-    virtual void firstWord() = 0;
+    virtual void firstWord(Engine* engine) = 0;
 
     /**
      * @brief Called once before first loop

@@ -5,13 +5,14 @@
 #include "../entity.h"
 #include "../entity_id.h"
 #include "../entity_pool.h"
+#include "../EventSystem/event_manager.h"
 #include "../data_structs.h"
 #include <SDL3/SDL.h>
 #include <string>
 #include <vector>
 
 
-
+class Engine;
 /**
  * @class EntityManager
  * @brief Singleton class that manages all game entities and textures with
@@ -47,8 +48,9 @@ class EntityManager {
      * @brief Initializes the EntityManager with capacity limits
      * @param entityCap Maximum number of entities to pre-allocate space for
      * @param textureCap Maximum number of textures to pre-allocate space for
+     * @param eventManager
      */
-    void init(int entityCap, int textureCap);
+    void init(int entityCap, int textureCap, EventManager *eventManager);
 
     /**
      * @brief Loads a texture from file and returns its ID
@@ -162,19 +164,19 @@ class EntityManager {
      * @brief Updates all entities with physics and animation
      * @param deltaTime Time elapsed since last update in seconds
      */
-    void updateEntities(float deltaTime);
+    void updateEntities(float deltaTime) const;
 
     /**
      * @brief Renders all entities to the screen
      * @param renderer SDL renderer to use for drawing
      */
-    void renderEntities(SDL_Renderer *renderer);
+    void renderEntities(SDL_Renderer *renderer) const;
 
     /**
      *
      * @param renderer
      */
-    void renderDebug(SDL_Renderer *renderer);
+    void renderDebug(SDL_Renderer *renderer) const;
 
     /**
      * @brief Gets all active EntityIDs (for iteration)
@@ -189,6 +191,8 @@ class EntityManager {
     [[nodiscard]] std::string getPoolStats() const;
 
 private:
+    EventManager* eventManager;
+
     /** @brief Private constructor to enforce singleton pattern */
     EntityManager();
 

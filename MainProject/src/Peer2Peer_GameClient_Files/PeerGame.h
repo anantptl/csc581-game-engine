@@ -8,7 +8,7 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
-#include "../Client_Files/JobSystem.h"
+#include "../JobSystem.h"
 #include "../Engine.h"
 #include "../Server_GameClient_Code/server_entry.h"
 #include "PeerGameServerHandling.h"

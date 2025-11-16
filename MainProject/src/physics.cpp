@@ -547,3 +547,37 @@ void Physics::positionalCorrection(Entity &A, Entity &B,
         pDataB->position->y += corr.y * invMB;
     }
 }
+
+void Physics::UpdateEntity(Entity &entity, float deltaTime) {
+    auto *pData = entity.getComponent<PhysicsData>();
+    std::unique_ptr<Velocity>::pointer velocity = pData->velocity.get();
+    std::unique_ptr<Acceleration>::pointer acceleration = pData->acceleration.get();
+    bool physicsApplied = pData->physicsApplied;
+    std::unique_ptr<FloatPair>::pointer position = pData->position.get();
+    std::vector<SDL_FPoint> &vertices = pData->vertices;
+    std::vector<SDL_FPoint> &verticesStable = pData->verticesStable;
+
+    if ((velocity || acceleration) &&
+    physicsApplied) {
+        velocity->direction.x +=
+            acceleration->direction.x * deltaTime;
+        velocity->direction.y +=
+            acceleration->direction.y * deltaTime;
+        // Clear per-frame acceleration to avoid unbounded accumulation
+        acceleration->direction = {0.0f, 0.0f};
+        position->x += velocity->direction.x * deltaTime;
+        position->y += velocity->direction.y * deltaTime;
+    } else if (velocity) {
+        position->x += velocity->direction.x *
+                               velocity->magnitude * deltaTime;
+        position->y += velocity->direction.y *
+                               velocity->magnitude * deltaTime;
+    }
+
+    for (int i = 0; i < vertices.size(); i++) {
+        vertices[i].x =
+            verticesStable[i].x + position->x;
+        vertices[i].y =
+            verticesStable[i].y + position->y;
+    }
+}

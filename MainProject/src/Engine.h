@@ -10,8 +10,12 @@
 #include "Client_Files/window_manager.h"
 #include <memory>
 
-#include "Client_Files/JobSystem.h"
+#include "JobSystem.h"
 #include "Client_Files/network_manager.h"
+#include "EventDelegates/ObjectEvents.h"
+#include "EventDelegates/PhysicsEvents.h"
+#include "EventDelegates/RenderEvents.h"
+#include "EventSystem/event_manager.h"
 
 /**
  * @class Engine
@@ -60,7 +64,17 @@ class Engine {
      */
     inputHandler inputManager;
 
+    EventManager eventManager;
+
+    JobSystem& jobSystem() {return jobSystem_;}
+
   private:
+    PhysicsEvents physicsEvents;
+    ObjectEvents objectEvents;
+    RenderEvents renderEvents;
+
+    JobSystem jobSystem_;
+
     /** @brief Owned game implementation defining update/render hooks. */
     std::unique_ptr<IGame> game_;
     /** @brief Flag controlling the main loop execution. */
@@ -79,7 +93,5 @@ class Engine {
 inline EntityManager &entityManager = EntityManager::getInstance();
 /** @brief Global reference to the singleton window manager. */
 inline WindowManager &windowManager = WindowManager::getInstance();
-/** @brief Global reference to the singleton job system. */
-inline JobSystem &jobSystem = JobSystem::getInstance();
 /** @brief Global reference to the configuration singleton. */
 inline Config &config = Config::getInstance();

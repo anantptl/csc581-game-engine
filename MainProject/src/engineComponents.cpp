@@ -1,7 +1,8 @@
 #include "engineComponents.h"
 
 #include "entity.h"
-
+#include "physics.h"
+#include "Render.h"
 
 void PhysicsData::init() {
     size = std::make_unique<FloatPair>(FloatPair{0.0f, 0.0f});
@@ -15,29 +16,7 @@ void PhysicsData::init() {
 }
 
 void PhysicsData::update(float deltaTime) {
-    if ((velocity || acceleration) &&
-        physicsApplied) {
-        velocity->direction.x +=
-            acceleration->direction.x * deltaTime;
-        velocity->direction.y +=
-            acceleration->direction.y * deltaTime;
-        // Clear per-frame acceleration to avoid unbounded accumulation
-        acceleration->direction = {0.0f, 0.0f};
-        position->x += velocity->direction.x * deltaTime;
-        position->y += velocity->direction.y * deltaTime;
-        } else if (velocity) {
-            position->x += velocity->direction.x *
-                                   velocity->magnitude * deltaTime;
-            position->y += velocity->direction.y *
-                                   velocity->magnitude * deltaTime;
-        }
-
-    for (int i = 0; i < vertices.size(); i++) {
-        vertices[i].x =
-            verticesStable[i].x + position->x;
-        vertices[i].y =
-            verticesStable[i].y + position->y;
-    }
+    Physics::UpdateEntity(*owner_, deltaTime);
 }
 
 void PhysicsData::onDestroy() {
@@ -54,18 +33,8 @@ void GraphicsData::init() {
     animation_delay = 50;
 }
 
-void GraphicsData::update(float dt) {
-    frameCounter++;
-    textureBox.x = owner_->getComponent<PhysicsData>()->position->x;
-    textureBox.y = owner_->getComponent<PhysicsData>()->position->y;
-
-    if (owner_->ownerClientId > -1) {
-        if (texture && texture->framesInTexture > 1) {
-            if (frameCounter % animation_delay == 0) {
-                currentFrame = (currentFrame + 1) % texture->framesInTexture;
-            }
-        }
-    }
+void GraphicsData::update(float deltaTime) {
+    Render::UpdateEntity(owner_, deltaTime);
 }
 
 void GraphicsData::onDestroy() {

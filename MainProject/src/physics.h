@@ -139,7 +139,9 @@ class Physics {
     static void positionalCorrection(Entity &A, Entity &B,
                                      const CollisionInfo &M);
 
-  private:
+    static void UpdateEntity(Entity &entity, float deltaTime);
+
+private:
     /** @brief Global gravity strength value */
     static int gravityWeight;
 

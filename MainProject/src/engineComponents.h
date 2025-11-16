@@ -74,7 +74,7 @@ struct GraphicsData: public Component {
     int animation_delay = 50;
 
     void init() override;
-    void update(float dt) override;
+    void update(float deltaTime) override;
     void onDestroy() override;
     [[nodiscard]] std::string getName() const override{return "Graphics";};
 };

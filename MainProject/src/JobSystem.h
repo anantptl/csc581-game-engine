@@ -24,19 +24,16 @@ using Job = std::function<void()>;
  * thread-safe singleton; use getInstance() to access the global instance.
  */
 class JobSystem {
-  public:
+public:
     /**
-     * @brief Get the global JobSystem instance.
-     * @return Reference to the singleton instance.
+     * @brief Construct a JobSystem. Private to enforce singleton.
      */
-    static JobSystem& getInstance() {
-        static JobSystem instance;
-        static std::once_flag flag;
-        std::call_once(flag, [&]{ instance.initialize(std::thread::hardware_concurrency()); });
-        return instance;
-    }
+    JobSystem() = default;
 
-
+    /**
+     * @brief Destroy the JobSystem, ensuring cleanup of worker resources.
+     */
+    ~JobSystem();
     /**
      * @brief Deleted copy constructor to enforce singleton semantics.
      */
@@ -75,15 +72,6 @@ class JobSystem {
     void cleanup();
 
   private:
-    /**
-     * @brief Construct a JobSystem. Private to enforce singleton.
-     */
-    JobSystem();
-
-    /**
-     * @brief Destroy the JobSystem, ensuring cleanup of worker resources.
-     */
-    ~JobSystem();
 
     /** Mutex guarding access to the queue and coordination state. */
     std::mutex m_;
