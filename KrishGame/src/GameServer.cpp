@@ -1,0 +1,120 @@
+#include "GameServer.h"
+#include "debug_system.h"
+#include "Server_GameClient_Code/Server_Object_Manager.h"
+
+GameServer::GameServer() : running_(false), brickTextureID_(0) {}
+
+GameServer::~GameServer() {
+    DEBUG_LOG("GameServer", "Destructor called");
+    stop();
+    DEBUG_LOG("GameServer", "Destructor completed");
+}
+
+bool GameServer::initialize() {
+    int pullPort = 5555;
+    int pubPort = 5556;
+
+    if (!serverNetworkManager.initializeServer(pullPort, pubPort)) {
+        std::cerr << "Failed to initialize network manager on ports "
+                  << pullPort << "/" << pubPort << std::endl;
+        std::cerr << "Trying alternative ports..." << std::endl;
+
+        pullPort = 5557;
+        pubPort = 5558;
+
+        if (!serverNetworkManager.initializeServer(pullPort, pubPort)) {
+            std::cerr << "Failed to initialize network manager on "
+                         "alternative ports "
+                      << pullPort << "/" << pubPort << std::endl;
+            std::cerr << "Please check if another server is running or try "
+                         "different ports"
+                      << std::endl;
+            return false;
+        }
+    }
+
+    Server_Object_Manager::initialize(&eventManager);
+
+    // Use texture ID 1 for brick.png (matches client-side loading)
+    // The client loads brick.png with texture ID 1, so server uses the same ID
+    brickTextureID_ = 1;
+
+    // Create static platforms using brick texture
+    Server_Object_Manager::createStaticPlatforms(brickTextureID_);
+
+    // Create moving platform at position (600, 300) using brick texture
+    movingPlatform_ = Server_Object_Manager::createMovingPlatform(brickTextureID_, 600.0f, 300.0f);
+    
+    if (movingPlatform_) {
+        movingPlatformID_ = movingPlatform_->entityID;
+    }
+
+    running_ = true;
+    std::cout << "KrishGame server initialized successfully" << std::endl;
+    return true;
+}
+
+void GameServer::run() {
+    using clock = std::chrono::steady_clock;
+    auto last = clock::now();
+    running_ = true;
+
+    while (running_) {
+        if (serverNetworkManager.terminateServer)
+            break;
+        auto now = clock::now();
+        float dt = std::chrono::duration<float>(now - last).count();
+        dt = std::min(dt, 0.25f); // clamp delta time
+
+        serverNetworkManager.serverPollIncoming(/*maxMessages=*/1024);
+
+        updateGame(dt);
+        serverEntityManager.processDestructions();
+        serverNetworkManager.broadcastStateUpdate();
+
+        last = now;
+
+        // Aim for ~60 Hz
+        auto target = std::chrono::milliseconds(16);
+        auto elapsed = clock::now() - last; // time spent this frame
+        if (elapsed < target) {
+            std::this_thread::sleep_for(target - elapsed);
+        }
+    }
+}
+
+void GameServer::stop() {
+    running_ = false;
+}
+
+void GameServer::updateGame(float deltaTime) {
+    serverNetworkManager.updateLiveClientFreshness(deltaTime);
+    
+    // Update moving platform position (server-side authority)
+    if (movingPlatform_) {
+        auto *pDataMPlat = movingPlatform_->getComponent<PhysicsData>();
+        if (!pDataMPlat) {
+            return;
+        }
+
+        // Check boundaries and reverse direction if needed
+        if (moveRight_ && pDataMPlat->position->x + 100 >= rightLimit_) {
+            pDataMPlat->position->x -= platformSpeed_;
+            moveRight_ = false;
+        } else if (!moveRight_ && pDataMPlat->position->x <= leftLimit_) {
+            pDataMPlat->position->x += platformSpeed_;
+            moveRight_ = true;
+        }
+
+        // Move platform based on current direction
+        if (moveRight_) {
+            pDataMPlat->position->x += platformSpeed_;
+        } else {
+            pDataMPlat->position->x -= platformSpeed_;
+        }
+
+        // Update world vertices for collision detection
+        Physics::updateWorldVertices(*movingPlatform_);
+    }
+}
+
