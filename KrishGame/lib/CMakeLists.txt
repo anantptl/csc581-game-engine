@@ -33,6 +33,8 @@ add_library(GameEngine STATIC
     ../src/NetworkedGame.h
     ../src/GameServer.cpp
     ../src/GameServer.h
+    ../src/Cient_Game_Files/PlayerController.cpp
+    ../src/Cient_Game_Files/PlayerController.h
 
     # Server_GameClient_Code files
     ${GAME_ENGINE_SOURCE_DIR}/Server_GameClient_Code/server_entry.cpp
@@ -123,6 +125,8 @@ add_library(GameEngine STATIC
     ${GAME_ENGINE_SOURCE_DIR}/EventEngineDelegates/RenderEvents.h
     ${GAME_ENGINE_SOURCE_DIR}/EventEngineDelegates/ObjectEvents.cpp
     ${GAME_ENGINE_SOURCE_DIR}/EventEngineDelegates/ObjectEvents.h
+    ${GAME_ENGINE_SOURCE_DIR}/EventEngineDelegates/ClientNetworkEvents.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/EventEngineDelegates/ClientNetworkEvents.h
 )
 
 # Public include directories

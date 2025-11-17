@@ -49,6 +49,38 @@ bool GameServer::initialize() {
         movingPlatformID_ = movingPlatform_->entityID;
     }
 
+    // Create enemy mask dude at same spawn location as cat (50, 50)
+    // Use texture ID 2 for enemy (12 frames for animation)
+    serverEntityManager.addTexture(2, 12);
+    Entity* enemy_ = serverEntityManager.createEntity(
+        {50.0f, 50.0f}, {3.0f, 3.0f}, 2);
+    
+    if (enemy_) {
+        auto *pData = enemy_->getComponent<PhysicsData>();
+        auto *gData = enemy_->getComponent<GraphicsData>();
+        enemy_->setPhysicsApplied(false);
+        enemy_->setGravityApplied(false);
+        gData->textureID = 2;
+        gData->currentFrame = 0;
+        *(gData->scaling) = {3.0f, 3.0f};
+    }
+
+    // Create checkpoint cup 20 units higher than enemy (50, 30)
+    // Use texture ID 3 for checkpoint cup (1 frame)
+    serverEntityManager.addTexture(3, 1);
+    Entity* checkpointCup_ = serverEntityManager.createEntity(
+        {50.0f, 30.0f}, {3.0f, 3.0f}, 3);
+    
+    if (checkpointCup_) {
+        auto *pData = checkpointCup_->getComponent<PhysicsData>();
+        auto *gData = checkpointCup_->getComponent<GraphicsData>();
+        checkpointCup_->setPhysicsApplied(false);
+        checkpointCup_->setGravityApplied(false);
+        gData->textureID = 3;
+        gData->currentFrame = 0;
+        *(gData->scaling) = {3.0f, 3.0f};
+    }
+
     running_ = true;
     std::cout << "KrishGame server initialized successfully" << std::endl;
     return true;
