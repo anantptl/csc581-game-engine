@@ -14,6 +14,9 @@
 #include "../camera_manager.h"
 #include "../Server_GameClient_Code/ReplayManager.h"
 
+class ClientNetworkEvents;
+class PlayerController;
+
 class Engine;
 /**
  * \brief Class responsible for running a networked game loop.
@@ -160,6 +163,9 @@ class NetworkedGame : public IGame {
     Entity* cat;
     /** \brief Network manager handling socket I/O and protocol details. */
     NetworkManager networkManager_;
+
+    PlayerController* playerController;
+    ClientNetworkEvents* clientNetworkedEvents;
 
     /** Replay-specific variables */
     ReplayManager replayManager_;

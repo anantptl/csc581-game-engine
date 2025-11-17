@@ -1,6 +1,6 @@
 // this file was created with minor AI Assistance
 
-#include "input.h"
+#include "InputSystem.h"
 #include "EventSystem/Event.h"
 #include "EventSystem/EventTypes.h"
 #include "EventSystem/event_manager.h"
@@ -8,12 +8,12 @@
 #include <iostream>
 #include <vector>
 
-inputHandler::inputHandler() { initializeCombinations(); }
+InputSystem::InputSystem() { initializeCombinations(); }
 
-void inputHandler::initializeCombinations() {
+void InputSystem::initializeCombinations() {
     // Define combinations and their component keys
     // ULTRA_BOOST is composed of BOOST, UP, and SPAWN
-    combinationComponents_[ULTRA_BOOST] = {BOOST, UP, SPAWN};
+    combinationComponents_[ULTRA_BOOST] = {BOOST, UP, SPACE};
 
     // BOOST is composed of UP
     combinationComponents_[BOOST] = {UP};
@@ -22,7 +22,7 @@ void inputHandler::initializeCombinations() {
     // Example: combinationComponents_[NEW_COMBO] = {KEY1, KEY2, KEY3};
 }
 
-bool inputHandler::checkCombinationActive(KeyID combinationKey,
+bool InputSystem::checkCombinationActive(KeyID combinationKey,
                                           const bool *keyboardState) const {
     // Check combination based on raw keyboard state
     switch (combinationKey) {
@@ -38,7 +38,7 @@ bool inputHandler::checkCombinationActive(KeyID combinationKey,
     }
 }
 
-KeyID inputHandler::findMostSpecificActiveCombination(
+KeyID InputSystem::findMostSpecificActiveCombination(
     const bool *keyboardState) const {
     KeyID mostSpecific = static_cast<KeyID>(-1); // Invalid key
     int maxComponents = 0;
@@ -61,9 +61,9 @@ KeyID inputHandler::findMostSpecificActiveCombination(
     return mostSpecific;
 }
 
-inputHandler::~inputHandler() {}
+InputSystem::~InputSystem() {}
 
-bool inputHandler::keyPressed(KeyID key) {
+bool InputSystem::keyPressed(KeyID key) {
     SDL_PumpEvents();
     const bool *keyboardState = SDL_GetKeyboardState(NULL);
 
@@ -102,7 +102,7 @@ bool inputHandler::keyPressed(KeyID key) {
         return keyboardState[SDL_SCANCODE_A];
     } else if (key == RIGHT) {
         return keyboardState[SDL_SCANCODE_D];
-    } else if (key == SPAWN) {
+    } else if (key == SPACE) {
         return keyboardState[SDL_SCANCODE_SPACE];
     } else if (key == SCALE) {
         return keyboardState[SDL_SCANCODE_Q];
@@ -133,9 +133,9 @@ bool inputHandler::keyPressed(KeyID key) {
     return false;
 }
 
-bool inputHandler::keyReleased(KeyID key) { return !keyPressed(key); }
+bool InputSystem::keyReleased(KeyID key) { return !keyPressed(key); }
 
-MouseState inputHandler::getMouseState() const {
+MouseState InputSystem::getMouseState() const {
     float x = 0.0f;
     float y = 0.0f;
     // Ensure SDL's input state is up to date if the main loop hasn't pumped
@@ -149,13 +149,13 @@ MouseState inputHandler::getMouseState() const {
     return state;
 }
 
-bool inputHandler::mouseButtonDown(Uint8 button) const {
+bool InputSystem::mouseButtonDown(Uint8 button) const {
     SDL_PumpEvents();
     SDL_MouseButtonFlags buttons = SDL_GetMouseState(nullptr, nullptr);
     return (buttons & SDL_BUTTON_MASK(button)) != 0;
 }
 
-bool inputHandler::keysPressedCombination(const std::vector<KeyID> &keys) {
+bool InputSystem::keysPressedCombination(const std::vector<KeyID> &keys) {
     if (keys.empty()) {
         return false;
     }
@@ -169,11 +169,11 @@ bool inputHandler::keysPressedCombination(const std::vector<KeyID> &keys) {
     return true;
 }
 
-void inputHandler::setEventManager(EventManager *eventManager) {
+void InputSystem::setEventManager(EventManager *eventManager) {
     eventManager_ = eventManager;
 }
 
-void inputHandler::update() {
+void InputSystem::update() {
     if (!eventManager_) {
         // If no event manager, just update state tracking
         SDL_PumpEvents();
@@ -226,6 +226,7 @@ void inputHandler::update() {
                       << std::endl;
             Event event(EventTypes::KEY_PRESSED);
             event.setInt("KeyID", static_cast<int>(keyID));
+
             eventManager_->queue(event);
         } else if (newlyReleased[key]) {
             Event event(EventTypes::KEY_RELEASED);
@@ -283,7 +284,7 @@ void inputHandler::update() {
     previousMouseY_ = mouse.y;
 }
 
-const char *inputHandler::getKeyName(KeyID key) const {
+const char *InputSystem::getKeyName(KeyID key) const {
     switch (key) {
     case UP:
         return "UP";
@@ -297,7 +298,7 @@ const char *inputHandler::getKeyName(KeyID key) const {
         return "BOOST";
     case ULTRA_BOOST:
         return "ULTRA_BOOST";
-    case SPAWN:
+    case SPACE:
         return "SPAWN";
     case SCALE:
         return "SCALE";

@@ -32,7 +32,9 @@ using EventParam = std::variant<
     std::string,
     Entity*,
     SDL_FPoint,
-    __uint128_t
+    __uint128_t,
+    uint32_t,
+    FloatPair
 >;
 
 /**
@@ -82,7 +84,9 @@ public:
     void setString(const std::string& name, const std::string& v) { m_params[name] = EventParam(v); }
     void setEntity(const std::string& name, Entity* e)          { m_params[name] = EventParam(e); }
     void setSDL_FPoint(const std::string& name, SDL_FPoint f) {m_params[name] = EventParam(f);}
-    void setUUID  (const std::string&name, __uint128_t u) {m_params[name] = EventParam(u);}
+    void setUUID  (const std::string& name, __uint128_t u) {m_params[name] = EventParam(u);}
+    void setUInt32 (const std::string& name, uint32_t u) {m_params[name] = EventParam(u);}
+    void setFloatPair (const std::string& name, FloatPair f) {m_params[name] = EventParam(f);};
 
     // Parameter queries
 

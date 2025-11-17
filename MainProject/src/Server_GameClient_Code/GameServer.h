@@ -8,7 +8,9 @@
 #include <chrono>
 #include <iostream>
 #include <thread>
+#include "../EventEngineDelegates/ObjectEvents.h"
 
+class ObjectEvents;
 /**
  * @class GameServer
  * @brief Encapsulates server lifecycle and per-frame update logic for the game.
@@ -42,6 +44,10 @@ class GameServer {
      * @brief Signal the server loop to stop.
      */
     void stop();
+
+    EventManager eventManager;
+
+    ObjectEvents object_events;
 
   private:
     /**
@@ -85,8 +91,6 @@ class GameServer {
      * pixels.
      */
     const int rightLimit_ = 1200;
-
-    const EventManager eventManager;
 
     /**
      * @brief Advance server-side simulation for one frame.

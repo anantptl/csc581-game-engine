@@ -44,13 +44,11 @@ add_executable(server
  src/Server_Files/ServerRenderer.h
  src/Server_Files/ServerEntityManager.cpp
  src/Server_Files/ServerEntityManager.h
- #src/Server_Files/ServerJobSystem.cpp
- #src/Server_Files/ServerJobSystem.h
   src/JobSystem.cpp
   src/JobSystem.h
-        src/destruction_queue.cpp
-        src/destruction_queue.h
-        src/Server_GameClient_Code/server_main.cpp
+  src/destruction_queue.cpp
+  src/destruction_queue.h
+  src/Server_GameClient_Code/server_main.cpp
  src/camera_manager.cpp
  src/camera_manager.h
  src/Component.cpp
@@ -59,12 +57,10 @@ add_executable(server
  src/engineComponents.h
         src/UUID.cpp
         src/UUID.h
-        src/EventDelegates/InputEvents.cpp
-        src/EventDelegates/InputEvents.h
         src/Render.cpp
         src/Render.h
-        src/EventDelegates/ObjectEvents.cpp
-        src/EventDelegates/ObjectEvents.h
+  src/EventEngineDelegates/ObjectEvents.cpp
+  src/EventEngineDelegates/ObjectEvents.h
 )
 
 # Client executable (with SDL)
@@ -75,7 +71,7 @@ add_executable(client
        src/Client_Files/entity_manager.cpp
  src/entity_pool.cpp
         src/destruction_queue.cpp
- src/input.cpp
+        src/InputSystem.cpp
        src/Client_Files/window_manager.cpp
  src/Engine.cpp
     #    src/Legacy_Code/Game.cpp
@@ -111,18 +107,22 @@ add_executable(client
         src/EventSystem/EventTypes.h
         src/EventSystem/Event.h
         src/EventSystem/EventHandler.h
-        src/EventDelegates/PhysicsEvents.cpp
-        src/EventDelegates/PhysicsEvents.h
+        src/EventEngineDelegates/PhysicsEvents.cpp
+        src/EventEngineDelegates/PhysicsEvents.h
         src/Render.cpp
         src/Render.h
-        src/EventDelegates/InputEvents.cpp
-        src/EventDelegates/InputEvents.h
-        src/EventDelegates/RenderEvents.cpp
-        src/EventDelegates/RenderEvents.h
-        src/EventDelegates/ObjectEvents.cpp
-        src/EventDelegates/ObjectEvents.h
+        src/EventEngineDelegates/InputEvents.cpp
+        src/EventEngineDelegates/InputEvents.h
+        src/EventEngineDelegates/RenderEvents.cpp
+        src/EventEngineDelegates/RenderEvents.h
+        src/EventEngineDelegates/ObjectEvents.cpp
+        src/EventEngineDelegates/ObjectEvents.h
  src/Server_GameClient_Code/serialize.h
  src/Server_GameClient_Code/ReplayManager.cpp
+        src/Cient_Game_Files/PlayerController.cpp
+        src/Cient_Game_Files/PlayerController.h
+        src/EventEngineDelegates/ClientNetworkEvents.cpp
+        src/EventEngineDelegates/ClientNetworkEvents.h
 )
 
 ## Single player executable (with SDL, no networking)

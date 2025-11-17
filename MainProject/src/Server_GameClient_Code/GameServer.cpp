@@ -1,6 +1,7 @@
 // this file was restructred from a file that had extensive AI assistance
 
 #include "GameServer.h"
+#include "../EventSystem/EventTypes.h""
 
 GameServer::GameServer() : running_(false) {}
 
@@ -12,6 +13,7 @@ GameServer::~GameServer() {
 
 bool GameServer::initialize() {
 
+    eventManager.registerHandler({EventTypes::SPAWN, EventTypes::DEATH}, &object_events);
 
     int pullPort = 5555;
     int pubPort = 5556;
@@ -35,7 +37,7 @@ bool GameServer::initialize() {
         }
     }
 
-    Server_Object_Manager::initialize();
+    Server_Object_Manager::initialize(&eventManager);
 
     Server_Object_Manager::createStaticPlatforms(0);
 
@@ -62,6 +64,7 @@ void GameServer::run() {
 
         updateGame(dt);
         serverEntityManager.processDestructions();
+        serverEntityManager.eventManager->processQueuedEvents();
         serverNetworkManager.broadcastStateUpdate();
 
         last = now;

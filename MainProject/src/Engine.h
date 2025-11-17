@@ -5,17 +5,17 @@
 #include "IGame.h"
 #include "Client_Files/Timeline.h"
 #include "Client_Files/entity_manager.h"
-#include "input.h"
+#include "InputSystem.h"
 #include "physics.h"
 #include "Client_Files/window_manager.h"
 #include <memory>
 
 #include "JobSystem.h"
 #include "Client_Files/network_manager.h"
-#include "EventDelegates/ObjectEvents.h"
-#include "EventDelegates/PhysicsEvents.h"
-#include "EventDelegates/RenderEvents.h"
-#include "EventDelegates/InputEvents.h"
+#include "EventEngineDelegates/ObjectEvents.h"
+#include "EventEngineDelegates/PhysicsEvents.h"
+#include "EventEngineDelegates/RenderEvents.h"
+#include "EventEngineDelegates/InputEvents.h"
 #include "EventSystem/event_manager.h"
 
 /**
@@ -63,11 +63,13 @@ class Engine {
      * @brief Public input manager used for handling keyboard/mouse/gamepad
      * input.
      */
-    inputHandler inputManager;
+    InputSystem inputManager;
 
     EventManager eventManager;
 
     JobSystem& jobSystem() {return jobSystem_;}
+
+    Timeline& gameTimeline() {return gameTimeline_;}
 
   private:
     PhysicsEvents physicsEvents;

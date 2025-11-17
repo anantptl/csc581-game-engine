@@ -156,7 +156,7 @@ int PeerGame::init() {
 
 void PeerGame::update(float dtSeconds) {
 
-    inputHandler inputManager;
+    InputSystem inputManager;
 
     std::vector<Entity*> activeEntityPtrs = entityManager.getActiveEntities();
     std::vector<EntityID> activeEntities;

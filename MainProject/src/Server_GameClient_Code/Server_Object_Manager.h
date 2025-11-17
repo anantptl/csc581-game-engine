@@ -20,7 +20,7 @@ class Server_Object_Manager {
      *
      * Should be called once during server startup before creating objects.
      */
-    static void initialize();
+    static void initialize(EventManager *eventManager);
 
     /**
      * @brief Create and register all static platforms.
@@ -38,6 +38,7 @@ class Server_Object_Manager {
      */
     static Entity *createMovingPlatform(int texture, float startingX = 600.0f, float startingY = 300.0f);
 
+    EventManager *eventManager;
   private:
 };
 

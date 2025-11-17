@@ -128,7 +128,7 @@ void TheGame::update(float dtSeconds) {
     currentTime = std::chrono::steady_clock::now();
     deltaTime = std::chrono::duration<float>(currentTime - lastTime).count();
 
-    inputHandler inputManager;
+    InputSystem inputManager;
 
     // Update component systems
     ComponentSystemManager::update(dtSeconds);

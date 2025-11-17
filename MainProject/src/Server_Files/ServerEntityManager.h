@@ -8,7 +8,7 @@
 #include <SDL3/SDL.h>
 #include <string>
 #include <vector>
-
+#include "../EventSystem/event_manager.h"
 
 
 /**
@@ -47,7 +47,7 @@ class ServerEntityManager {
      * @param entityCap Maximum number of entities to pre-allocate space for
      * @param textureCap Maximum number of textures to pre-allocate space for
      */
-    void init(int entityCap, int textureCap);
+    void init(int entityCap, int textureCap, EventManager* eventManager);
 
     /**
      * @brief Loads a texture from file and returns its ID
@@ -194,6 +194,8 @@ class ServerEntityManager {
      * @return String containing pool statistics for debugging
      */
     [[nodiscard]] std::string getPoolStats() const;
+
+    EventManager* eventManager;
 
   private:
     /** @brief Private constructor to enforce singleton pattern */

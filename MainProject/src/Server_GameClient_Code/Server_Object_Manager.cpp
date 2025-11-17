@@ -3,8 +3,8 @@
 #include "Server_Object_Manager.h"
 
 
-void Server_Object_Manager::initialize() {
-    serverEntityManager.init(10000, 100);
+void Server_Object_Manager::initialize(EventManager *eventManager) {
+    serverEntityManager.init(10000, 100, eventManager);
 }
 
 void Server_Object_Manager::createStaticPlatforms(int textureID) {

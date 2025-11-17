@@ -3,13 +3,20 @@
 //
 
 #include "InputEvents.h"
+
+#include "../Engine.h"
 #include "../EventSystem/Event.h"
 #include "../EventSystem/EventTypes.h"
-#include "../input.h"
 
+// currently inactive
 void InputEvents::onEvent(const Event &event) {
     switch (event.type()) {
-        case EventTypes::KEY_PRESSED:
+        case EventTypes::KEY_PRESSED: {
+            int key = event.getAs<int>("KeyID").value();
+            if (key == SCALE) {
+                windowManager.cycleScalingMode();
+            }
+        }
         case EventTypes::KEY_RELEASED: {
             auto keyOpt = event.getAs<int>("KeyID");
             if (keyOpt.has_value()) {

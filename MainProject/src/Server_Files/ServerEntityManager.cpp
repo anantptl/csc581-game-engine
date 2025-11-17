@@ -7,7 +7,7 @@
 #include <SDL3_image/SDL_image.h>
 #include <iostream>
 #include <sstream>
-
+#include "../EventSystem/EventTypes.h"
 #include "../Server_GameClient_Code/Server_Object_Manager.h"
 
 ServerEntityManager::ServerEntityManager()
@@ -32,7 +32,7 @@ ServerEntityManager::~ServerEntityManager() {
     DEBUG_LOG("ServerEntityManager", "Destructor completed");
 }
 
-void ServerEntityManager::init(int entityCap, int textureCap) {
+void ServerEntityManager::init(int entityCap, int textureCap, EventManager *eventManager) {
     DEBUG_LOG(
         "ServerEntityManager",
         "Initializing with entity capacity: " + std::to_string(entityCap) +
@@ -43,7 +43,7 @@ void ServerEntityManager::init(int entityCap, int textureCap) {
     for (int i = 0; i < textureCap; i++) {
         textures.emplace_back(nullptr);
     }
-
+    this->eventManager = eventManager;
     INFO_LOG("ServerEntityManager",
              "ServerEntityManager initialized with " +
                  std::to_string(entityCap) + " entity capacity and " +
@@ -56,7 +56,10 @@ Entity* ServerEntityManager::createEntity(FloatPair position, FloatPair scaling,
     Entity* entity = createEntityHelper(position, scaling, textureID, clientId, id);
 
     entity->initializeVariables();
-
+    Event event(EventTypes::SPAWN);
+    event.setEntity("Entity", entity);
+    event.setUUID("UUID", entity->UUID);
+    eventManager->queue(event);
     return entity;
 }
 
@@ -151,7 +154,10 @@ bool ServerEntityManager::destroyEntityImmediate(Entity* entity) {
               "Destroying entity immediately with ID (index: " +
                   std::to_string(entity->entityID.index) +
                   ", generation: " + std::to_string(entity->entityID.generation) + ")");
-
+    Event event(EventTypes::DEATH);
+    event.setEntity("Entity", entity);
+    event.setUUID("UUID", entity->UUID);
+    eventManager->queue(event);
     bool success = entityPool_.destroyEntity(entity);
 
     const EntityID* id = &entity->entityID;

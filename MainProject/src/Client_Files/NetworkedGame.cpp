@@ -13,8 +13,8 @@
 // #include "../Legacy_Code/ComponentSystems.hpp"
 // #include "../Legacy_Code/EntityComponentBridge.hpp"
 #include "../debug_system.h"
-
-// #include "ReplayManager.h"
+#include "../Cient_Game_Files/PlayerController.h"
+#include "../EventEngineDelegates/ClientNetworkEvents.h"
 #include "../Server_GameClient_Code/ReplayManager.h"
 // #include "serialize.h"
 #include "../EventSystem/EventTypes.h"
@@ -40,7 +40,6 @@ static uint32_t generateClientId() {
 
 void NetworkedGame::firstWord(Engine* engine) {
     this->engine = engine;
-
     config.setGravityWeight(500); // pixels per second squared
     config.setMaxEntities(10000);
     config.setMaxTextures(100);
@@ -64,6 +63,9 @@ void NetworkedGame::firstWord(Engine* engine) {
 
     // IMPORTANT: start the client thread once
     networkManager_.runClient();
+
+    clientNetworkedEvents = new ClientNetworkEvents();
+    clientNetworkedEvents->networkManager = &networkManager_;
 
     std::cout << "Connected to server as client ID: " << clientId_ << std::endl;
 }
@@ -142,6 +144,12 @@ int NetworkedGame::init() {
     // the player cat entity
     cat = entityManager.createEntity({50, 50.0f}, {1.0f, 1.0f},
                                        spriteTextureID_, clientId_);
+    Event event(EventTypes::NETWORKED_SPAWN);
+    event.setUInt32("OwnerClientId", clientId_);
+    event.setFloatPair("Position", *cat->getComponent<PhysicsData>()->position);
+    event.setInt("TextureId", spriteTextureID_);
+    event.setUUID("UUID", cat->UUID);
+    engine->eventManager.queue(event);
     myLocalId_ = cat->entityID;
     if (cat) {
         auto *pDataCat = cat->getComponent<PhysicsData>();
@@ -170,7 +178,11 @@ int NetworkedGame::init() {
     lastConstantScaleTime = 0;
 
     g_CameraManager = new CameraManager(windowManager.getWindowWidth(), windowManager.getWindowHeight());
-
+    playerController = new PlayerController();
+    playerController->engine = engine;
+    playerController->player = cat;
+    engine->eventManager.registerHandler({EventTypes::KEY_PRESSED, EventTypes::KEY_RELEASED}, playerController);
+    engine->eventManager.registerHandler({EventTypes::NETWORKED_SPAWN, EventTypes::NETWORKED_DESTROY, EventTypes::NETWORKED_UPDATE}, clientNetworkedEvents);
     return 0;
 }
 
@@ -178,13 +190,11 @@ void NetworkedGame::update(float dtSeconds) {
     // currentTime = std::chrono::steady_clock::now();
     // deltaTime = std::chrono::duration<float>(currentTime - lastTime).count();
 
-    inputHandler inputManager;
-
     static Uint32 lastRecToggle = 0;
     const Uint32 debounceMs = 250;
     
-    // Check for 'R' key (you'll need to define this keybind)
-    if (inputManager.keyPressed(START_RECORDING) && !inReplayMode_ && (SDL_GetTicks() - lastRecToggle > debounceMs)) 
+    // Check for 'R' key
+    if (engine->inputManager.keyPressed(START_RECORDING) && !inReplayMode_ && (SDL_GetTicks() - lastRecToggle > debounceMs))
     {
         if (replayManager_.isRecording()) {
             replayManager_.stopRecording();
@@ -196,18 +206,18 @@ void NetworkedGame::update(float dtSeconds) {
         lastRecToggle = SDL_GetTicks();
     }
 
+    // Replay Logic - INACTIVE
     if (inReplayMode_) {
 
-        // Replay Logic
         static Uint32 lastSeek = 0;
         const Uint32 seekDebounceMs = 100; // Shorter debounce for seeking
         Uint32 nowMs = SDL_GetTicks();
         if (nowMs - lastSeek > seekDebounceMs) {
-            if (inputManager.keyPressed(REWIND_REPLAY)) { // e.g., Left Arrow
+            if (engine->inputManager.keyPressed(REWIND_REPLAY)) { // e.g., Left Arrow
                 // Seeks back 5 seconds (300 frames @ 60hz)
                 seekReplay(-300); 
                 lastSeek = nowMs;
-            } else if (inputManager.keyPressed(FAST_FORWARD_REPLAY)) { // e.g., Right Arrow
+            } else if (engine->inputManager.keyPressed(FAST_FORWARD_REPLAY)) { // e.g., Right Arrow
                 // Seeks forward 5 seconds
                 seekReplay(300);
                 lastSeek = nowMs;
@@ -236,6 +246,8 @@ void NetworkedGame::update(float dtSeconds) {
             replayTimeAccumulator_ -= SERVER_TICK_RATE;
         }
     }
+
+
     else {
         // Update component systems
         // ComponentSystemManager::update(dtSeconds);
@@ -295,7 +307,6 @@ void NetworkedGame::update(float dtSeconds) {
         //engine->jobSystem().runJobs(collisionJobs);
 
         // updates local moving platform if not connected to a server
-
         if (!networkConnected_) {
             auto *pDataMovingPlatform = movingPlatform->getComponent<PhysicsData>();
             if (moveRight &&
@@ -316,101 +327,28 @@ void NetworkedGame::update(float dtSeconds) {
             Physics::updateWorldVertices(*movingPlatform);
         }
 
-        // for all physics applied objects, apply movement
-        // DO NOT BLINDLY USE THIS FOR OBJECT MOVEMENT
-        for (Entity* entity : spawnedEntities) {
-            auto *pData = entity->getComponent<PhysicsData>();
-            if (!entity || !pData->physicsApplied)
-                continue;
-            float moveSpeed = 200.0f;
-
-            if (inputManager.keyPressed(LEFT)) {
-                pData->velocity->direction.x = -moveSpeed;
-            } else if (inputManager.keyPressed(RIGHT)) {
-                pData->velocity->direction.x = moveSpeed;
-            } else {
-                pData->velocity->direction.x = 0.0f;
-            }
-
-            // Check boost keys first (most specific to least specific)
-            if (inputManager.keyPressed(ULTRA_BOOST)) {
-                // Ultra boost: 4x normal speed for maximum jump
-                pData->velocity->direction.y = -moveSpeed * 4.0f;
-            } else if (inputManager.keyPressed(BOOST)) {
-                // Boost: 2x normal speed for enhanced jump
-                pData->velocity->direction.y = -moveSpeed * 2.0f;
-            } else if (inputManager.keyPressed(UP)) {
-                // Normal up movement
-                pData->velocity->direction.y = -moveSpeed;
-            } else if (inputManager.keyPressed(DOWN)) {
-                pData->velocity->direction.y = moveSpeed;
-            }
-
-            if (entity->UUID == cat->UUID) {
-                g_CameraManager->update(pData->position->x, pData->position->y, dtSeconds);
-            }
-        }
-
-        if (inputManager.keyPressed(SCALE)) {
-            auto now = std::chrono::steady_clock::now();
-            if (now - lastSpawnTime > spawnDebounceDelay) {
-                windowManager.cycleScalingMode();
-                lastSpawnTime = now;
-            }
-        }
-
-        if (!requestedInitialCreate_ && networkConnected_) {
-            requestedInitialCreate_ = true;
-            NetStruct c{};
-            c.ownerClientId = clientId_;
-            c.position = *(cat->getComponent<PhysicsData>()->position);;
-            c.scaling = {1.0f, 1.0f};
-            c.textureId = spriteTextureID_;
-            c.uuid = cat->UUID;
-            networkManager_.queueCreate(c);
-
-            //destroy all old server entities
-            std::vector<Entity*> entities = entityManager.getActiveEntities();
-            for (auto entity : entities)
-            {
-                if (entity->UUID != cat->UUID)
-                {
-                    entityManager.destroyEntity(entity);
-                }
-            }
-        }
-
         lastTime = currentTime;
 
         // VERIFY THIS IS CONNECTED TO SERVER
         if (clientId_ != -1 && networkConnected_) {
-
-            // grab local copy of my object
-            if (cat) {
-                NetStruct snap;
-                snap.ownerClientId = clientId_;
-                snap.uuid = cat->UUID; // IMPORTANT: server ID, not local ID
-                snap.position = *(cat->getComponent<PhysicsData>()->position);
-                snap.velocity = cat->getComponent<PhysicsData>()->velocity->direction;
-
-                std::vector<NetStruct> batch;
-                batch.push_back(snap);
-
-                networkManager_.queueMoveBatch(batch);
-            }
+            Event event = Event(EventTypes::NETWORKED_UPDATE);
+            event.setUInt32("OwnerClientId", clientId_);
+            event.setFloatPair("Position", *cat->getComponent<PhysicsData>()->position);
+            event.setFloatPair("Velocity", cat->getComponent<PhysicsData>()->velocity->direction);
+            event.setUUID("UUID", cat->UUID);
+            engine->eventManager.queue(event);
         }
 
         ServerState serverState;
-        if (networkManager_.receiveStateUpdate(serverState) && requestedInitialCreate_) {
+        if (networkManager_.receiveStateUpdate(serverState)) {
             // Check to see if we are recording the replay
             // If we are, add it to the replay file.
             if (replayManager_.isRecording()) replayManager_.writeFrame(serverState);
             applyServerState(serverState);
         }
     }
-
-    // Shared logic
-    entityManager.processDestructions();
+    auto *pData = cat->getComponent<PhysicsData>();
+    g_CameraManager->update(pData->position->x, pData->position->y, engine->gameTimeline().getDeltaTime());
 }
 
 void NetworkedGame::fixedUpdate(float dtSeconds) {}
@@ -418,9 +356,9 @@ void NetworkedGame::fixedUpdate(float dtSeconds) {}
 void NetworkedGame::render() {}
 
 void NetworkedGame::end() {
-    NetStruct netDestroy;
-    netDestroy.uuid = cat->UUID;
-    networkManager_.queueDestroy(netDestroy);
+    Event event(EventTypes::NETWORKED_DESTROY);
+    event.setUUID("UUID", cat->UUID);
+    engine->eventManager.raise(event); //intentional raise to ensure destruction.
 
     // // Shutdown component system
     // ComponentSystemManager::shutdown();

@@ -11,7 +11,6 @@
 #include <thread>
 #include <vector>
 #include <zmq.hpp>
-
 #include "../network_structs.h"
 
 /**
