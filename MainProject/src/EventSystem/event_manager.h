@@ -22,7 +22,6 @@ class EventManager {
 public:
     EventManager() = default;
 
-
     /**
      * @brief Register handler for a single event type.
      *
@@ -125,4 +124,5 @@ private:
 
     // FIFO event queue for deferred processing
     std::queue<Event> m_queue;
+
 };
