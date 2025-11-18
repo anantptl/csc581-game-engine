@@ -9,7 +9,7 @@
 #include <mutex>
 #include <random>
 #include <sstream>
-
+#include "../EventSystem/EventTypes.h"
 #include "../Server_GameClient_Code/Server_Object_Manager.h"
 #include "../network_structs.h"
 
@@ -232,6 +232,8 @@ void Server_Networking::handleCreate(int clientId, const uint8_t *payload,
             entity->setGravityApplied(c->gravityApplied);
             entity->isActive = c->isActive;
         }
+        Event event(EventTypes::NETWORKED_SPAWN);
+        serverEntityManager.eventManager->queue(event);
 
     }
 }
@@ -248,7 +250,8 @@ void Server_Networking::handleDestroy(int clientId, const uint8_t *payload,
         if (entity->ownerClientId != static_cast<int>(clientId)) {
             continue; // reject destroy request
         }
-
+        Event event(EventTypes::NETWORKED_DESTROY);
+        serverEntityManager.eventManager->queue(event);
         serverEntityManager.destroyEntity(entity);
     }
 }

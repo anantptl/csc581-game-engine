@@ -61,6 +61,8 @@ add_executable(server
         src/Render.h
   src/EventEngineDelegates/ObjectEvents.cpp
   src/EventEngineDelegates/ObjectEvents.h
+        src/EventEngineDelegates/EngineNetworkEvents.cpp
+        src/EventEngineDelegates/EngineNetworkEvents.h
 )
 
 # Client executable (with SDL)

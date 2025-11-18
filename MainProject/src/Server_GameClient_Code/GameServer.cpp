@@ -14,7 +14,8 @@ GameServer::~GameServer() {
 bool GameServer::initialize() {
 
     eventManager.registerHandler({EventTypes::SPAWN, EventTypes::DEATH}, &object_events);
-
+    eventManager.registerHandler({EventTypes::NETWORKED_DESTROY, EventTypes::NETWORKED_SPAWN, EventTypes::NETWORKED_UPDATE}, &engineNetworkEvents);
+    engineNetworkEvents.serverNetworking = &serverNetworkManager;
     int pullPort = 5555;
     int pubPort = 5556;
 
@@ -65,7 +66,8 @@ void GameServer::run() {
         updateGame(dt);
         serverEntityManager.processDestructions();
         serverEntityManager.eventManager->processQueuedEvents();
-        serverNetworkManager.broadcastStateUpdate();
+        Event event(EventTypes::NETWORKED_UPDATE);
+        eventManager.queue(event);
 
         last = now;
 
