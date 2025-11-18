@@ -139,7 +139,7 @@ int NetworkedGame::init() {
 
     // Check if we are in replay mode
     // If we are, then skip creating the player
-    if (inReplayMode_) return 0;
+    // if (inReplayMode_) return 0;
 
     // the player cat entity
     cat = entityManager.createEntity({50, 50.0f}, {1.0f, 1.0f},
@@ -208,7 +208,7 @@ void NetworkedGame::update(float dtSeconds) {
 
     // Replay Logic - INACTIVE
     if (inReplayMode_) {
-
+        g_CameraManager->update(600.0f, 600.0f, engine->gameTimeline().getDeltaTime());
         static Uint32 lastSeek = 0;
         const Uint32 seekDebounceMs = 100; // Shorter debounce for seeking
         Uint32 nowMs = SDL_GetTicks();
@@ -235,7 +235,7 @@ void NetworkedGame::update(float dtSeconds) {
             ServerState nextState;
             if (replayManager_.getNextFrame(nextState)) {
                 // We have a frame, apply it
-                printDeserializedState(nextState);
+                // printDeserializedState(nextState);
                 applyServerState(nextState);
             } else {
                 // Replay is over. You could pause or signal the engine to stop.
@@ -344,11 +344,14 @@ void NetworkedGame::update(float dtSeconds) {
             // Check to see if we are recording the replay
             // If we are, add it to the replay file.
             if (replayManager_.isRecording()) replayManager_.writeFrame(serverState);
+            // printDeserializedState(serverState);
             applyServerState(serverState);
         }
+        auto *pData = cat->getComponent<PhysicsData>();
+        g_CameraManager->update(pData->position->x, pData->position->y, engine->gameTimeline().getDeltaTime());
     }
-    auto *pData = cat->getComponent<PhysicsData>();
-    g_CameraManager->update(pData->position->x, pData->position->y, engine->gameTimeline().getDeltaTime());
+    // auto *pData = cat->getComponent<PhysicsData>();
+    // g_CameraManager->update(pData->position->x, pData->position->y, engine->gameTimeline().getDeltaTime());
 }
 
 void NetworkedGame::fixedUpdate(float dtSeconds) {}
