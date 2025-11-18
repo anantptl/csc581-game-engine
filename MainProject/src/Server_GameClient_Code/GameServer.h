@@ -9,6 +9,7 @@
 #include <iostream>
 #include <thread>
 #include "../EventEngineDelegates/ObjectEvents.h"
+#include "../EventEngineDelegates/EngineNetworkEvents.h"
 
 class ObjectEvents;
 /**
@@ -48,7 +49,7 @@ class GameServer {
     EventManager eventManager;
 
     ObjectEvents object_events;
-
+    EngineNetworkEvents engineNetworkEvents;
   private:
     /**
      * @brief Indicates whether the server main loop is currently running.
