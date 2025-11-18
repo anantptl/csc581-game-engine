@@ -1,6 +1,6 @@
 #include "GameServer.h"
-#include "debug_system.h"
 #include "Server_GameClient_Code/Server_Object_Manager.h"
+#include "debug_system.h"
 
 GameServer::GameServer() : running_(false), brickTextureID_(0) {}
 
@@ -43,18 +43,19 @@ bool GameServer::initialize() {
     Server_Object_Manager::createStaticPlatforms(brickTextureID_);
 
     // Create moving platform at position (600, 300) using brick texture
-    movingPlatform_ = Server_Object_Manager::createMovingPlatform(brickTextureID_, 600.0f, 300.0f);
-    
+    movingPlatform_ = Server_Object_Manager::createMovingPlatform(
+        brickTextureID_, 600.0f, 300.0f);
+
     if (movingPlatform_) {
         movingPlatformID_ = movingPlatform_->entityID;
     }
 
-    // Create enemy mask dude at same spawn location as cat (50, 50)
+    // Create enemy mask dude at starting position (960, 530)
     // Use texture ID 2 for enemy (12 frames for animation)
     serverEntityManager.addTexture(2, 12);
-    Entity* enemy_ = serverEntityManager.createEntity(
-        {50.0f, 50.0f}, {3.0f, 3.0f}, 2);
-    
+    enemy_ =
+        serverEntityManager.createEntity({960.0f, 530.0f}, {3.0f, 3.0f}, 2);
+
     if (enemy_) {
         auto *pData = enemy_->getComponent<PhysicsData>();
         auto *gData = enemy_->getComponent<GraphicsData>();
@@ -68,9 +69,9 @@ bool GameServer::initialize() {
     // Create checkpoint cup 20 units higher than enemy (50, 30)
     // Use texture ID 3 for checkpoint cup (1 frame)
     serverEntityManager.addTexture(3, 1);
-    Entity* checkpointCup_ = serverEntityManager.createEntity(
-        {50.0f, 30.0f}, {3.0f, 3.0f}, 3);
-    
+    Entity *checkpointCup_ =
+        serverEntityManager.createEntity({1440.0f, 500.0f}, {3.0f, 3.0f}, 3);
+
     if (checkpointCup_) {
         auto *pData = checkpointCup_->getComponent<PhysicsData>();
         auto *gData = checkpointCup_->getComponent<GraphicsData>();
@@ -115,13 +116,11 @@ void GameServer::run() {
     }
 }
 
-void GameServer::stop() {
-    running_ = false;
-}
+void GameServer::stop() { running_ = false; }
 
 void GameServer::updateGame(float deltaTime) {
     serverNetworkManager.updateLiveClientFreshness(deltaTime);
-    
+
     // Update moving platform position (server-side authority)
     if (movingPlatform_) {
         auto *pDataMPlat = movingPlatform_->getComponent<PhysicsData>();
@@ -148,5 +147,32 @@ void GameServer::updateGame(float deltaTime) {
         // Update world vertices for collision detection
         Physics::updateWorldVertices(*movingPlatform_);
     }
-}
 
+    // Update enemy position (server-side authority)
+    if (enemy_) {
+        auto *pDataEnemy = enemy_->getComponent<PhysicsData>();
+        if (!pDataEnemy) {
+            return;
+        }
+
+        // Check boundaries and reverse direction if needed
+        if (enemyMoveRight_ && pDataEnemy->position->x >= enemyRightLimit_) {
+            pDataEnemy->position->x -= enemySpeed_;
+            enemyMoveRight_ = false;
+        } else if (!enemyMoveRight_ &&
+                   pDataEnemy->position->x <= enemyLeftLimit_) {
+            pDataEnemy->position->x += enemySpeed_;
+            enemyMoveRight_ = true;
+        }
+
+        // Move enemy based on current direction
+        if (enemyMoveRight_) {
+            pDataEnemy->position->x += enemySpeed_;
+        } else {
+            pDataEnemy->position->x -= enemySpeed_;
+        }
+
+        // Update world vertices for collision detection
+        Physics::updateWorldVertices(*enemy_);
+    }
+}
