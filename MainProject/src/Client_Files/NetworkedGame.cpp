@@ -238,6 +238,12 @@ void NetworkedGame::update(float dtSeconds) {
                 // Example: gameTimeline_.togglePause(); // If you pass timeline in
                 break;
             }
+            //camera lock on the first thing that is not a server object
+            for (auto e : nextState.entities) {
+                if (e.ownerClientId > -1) {
+                    g_CameraManager->update(e.position.x, e.position.y, engine->gameTimeline().getDeltaTime());
+                }
+            }
             replayTimeAccumulator_ -= SERVER_TICK_RATE;
         }
     }
