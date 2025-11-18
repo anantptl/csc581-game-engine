@@ -94,6 +94,11 @@ class NetworkedGame : public IGame {
      */
     void seekReplay(int frameDelta);
 
+    /**
+     * \brief Toggles the state of the game recording.
+     */
+    void toggleRecording();
+
   private:
     Engine* engine;
 

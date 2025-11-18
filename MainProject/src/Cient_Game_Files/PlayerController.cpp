@@ -21,7 +21,7 @@ void PlayerController::onEvent(const Event &event) {
                 break;
             case BOOST:
                 pData->velocity->direction.y = -moveSpeed * 2.0f;
-                ; break;
+                break;
             case UP:
                 pData->velocity->direction.y = -moveSpeed;
                 break;
@@ -33,6 +33,16 @@ void PlayerController::onEvent(const Event &event) {
                 break;
             case RIGHT:
                 pData->velocity->direction.x = moveSpeed;
+                break;
+            case START_RECORDING:
+                if (game) game->toggleRecording();
+                break;
+            case REWIND_REPLAY:
+                if (game) game->seekReplay(-300);
+                break;
+
+            case FAST_FORWARD_REPLAY:
+                if (game) game->seekReplay(300);
                 break;
         }
     }

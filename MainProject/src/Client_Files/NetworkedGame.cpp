@@ -181,8 +181,13 @@ int NetworkedGame::init() {
     playerController = new PlayerController();
     playerController->engine = engine;
     playerController->player = cat;
+
+    playerController->game = this;
     engine->eventManager.registerHandler({EventTypes::KEY_PRESSED, EventTypes::KEY_RELEASED}, playerController);
     engine->eventManager.registerHandler({EventTypes::NETWORKED_SPAWN, EventTypes::NETWORKED_DESTROY, EventTypes::NETWORKED_UPDATE}, clientNetworkedEvents);
+
+    // engine->eventManager.registerHandler({KeyID::START_RECORDING}, clientNetworkedEvents);
+    // engine->eventManager.registerHandler({KeyID::STOP_RECORDING}, clientNetworkedEvents);
     return 0;
 }
 
@@ -192,37 +197,24 @@ void NetworkedGame::update(float dtSeconds) {
 
     static Uint32 lastRecToggle = 0;
     const Uint32 debounceMs = 250;
-    
-    // Check for 'R' key
-    if (engine->inputManager.keyPressed(START_RECORDING) && !inReplayMode_ && (SDL_GetTicks() - lastRecToggle > debounceMs))
-    {
-        if (replayManager_.isRecording()) {
-            replayManager_.stopRecording();
-            INFO_LOG("NetworkedGame", "Stopped recording replay.");
-        } else {
-            replayManager_.startRecording("my_match.replay");
-            INFO_LOG("NetworkedGame", "Started recording replay.");
-        }
-        lastRecToggle = SDL_GetTicks();
-    }
 
     // Replay Logic - INACTIVE
     if (inReplayMode_) {
-        g_CameraManager->update(600.0f, 600.0f, engine->gameTimeline().getDeltaTime());
-        static Uint32 lastSeek = 0;
-        const Uint32 seekDebounceMs = 100; // Shorter debounce for seeking
-        Uint32 nowMs = SDL_GetTicks();
-        if (nowMs - lastSeek > seekDebounceMs) {
-            if (engine->inputManager.keyPressed(REWIND_REPLAY)) { // e.g., Left Arrow
-                // Seeks back 5 seconds (300 frames @ 60hz)
-                seekReplay(-300); 
-                lastSeek = nowMs;
-            } else if (engine->inputManager.keyPressed(FAST_FORWARD_REPLAY)) { // e.g., Right Arrow
-                // Seeks forward 5 seconds
-                seekReplay(300);
-                lastSeek = nowMs;
-            }
-        }
+        // g_CameraManager->update(600.0f, 600.0f, engine->gameTimeline().getDeltaTime());
+        // static Uint32 lastSeek = 0;
+        // const Uint32 seekDebounceMs = 100; // Shorter debounce for seeking
+        // Uint32 nowMs = SDL_GetTicks();
+        // if (nowMs - lastSeek > seekDebounceMs) {
+        //     if (engine->inputManager.keyPressed(REWIND_REPLAY)) { // e.g., Left Arrow
+        //         // Seeks back 5 seconds (300 frames @ 60hz)
+        //         seekReplay(-300); 
+        //         lastSeek = nowMs;
+        //     } else if (engine->inputManager.keyPressed(FAST_FORWARD_REPLAY)) { // e.g., Right Arrow
+        //         // Seeks forward 5 seconds
+        //         seekReplay(300);
+        //         lastSeek = nowMs;
+        //     }
+        // }
 
         // dtSeconds is scaled/paused by Engine.cpp
         replayTimeAccumulator_ += dtSeconds;
@@ -370,7 +362,9 @@ void NetworkedGame::end() {
 
 void NetworkedGame::applyServerState(const ServerState &state) {
     // discard older data that may have arrived late
-    if (state.timestamp <= lastStateUpdate_)
+    // if (state.timestamp <= lastStateUpdate_)
+    //     return;
+    if (!inReplayMode_ && state.timestamp <= lastStateUpdate_)
         return;
 
     //grab local list
@@ -452,5 +446,18 @@ void NetworkedGame::seekReplay(int frameDelta) {
     ServerState seekedState;
     if (replayManager_.getNextFrame(seekedState)) {
         applyServerState(seekedState);
+    }
+}
+
+void NetworkedGame::toggleRecording() {
+    // Cannot record if we are currently watching a replay
+    if (inReplayMode_) return;
+
+    if (replayManager_.isRecording()) {
+        replayManager_.stopRecording();
+        INFO_LOG("NetworkedGame", "Stopped recording replay.");
+    } else {
+        replayManager_.startRecording("my_match.replay");
+        INFO_LOG("NetworkedGame", "Started recording replay.");
     }
 }

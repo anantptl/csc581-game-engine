@@ -49,7 +49,8 @@ enum KeyID {
 
     // Replay controls
     START_RECORDING,       /**< Start the recording of the replay */
-    STOP_RECORDING,         /**< End the recording of the replay */
+    STOP_RECORDING,        /**< End the recording of the replay */
+    TOGGLE_RECORDING,      /**< Toggle the recording of the replay */
     PLAY_REPLAY,           /**< Play replay */
     QUIT_REPLAY,           /**< Quit replay */
     REWIND_REPLAY,         /**< Rewind replay */

@@ -1,7 +1,7 @@
 // this file was restructred from a file that had extensive AI assistance
 
 #include "GameServer.h"
-#include "../EventSystem/EventTypes.h""
+#include "../EventSystem/EventTypes.h"
 
 GameServer::GameServer() : running_(false) {}
 
