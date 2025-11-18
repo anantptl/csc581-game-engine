@@ -144,6 +144,10 @@ int NetworkedGame::init() {
         }
     }
 
+    // Initialize camera manager (needed for rendering even in replay mode)
+    g_CameraManager = new CameraManager(windowManager.getWindowWidth(),
+                                        windowManager.getWindowHeight());
+
     // Check if we are in replay mode
     // If we are, then skip creating the player
     if (inReplayMode_)
@@ -185,8 +189,6 @@ int NetworkedGame::init() {
     lastScaleTime = 0;
     lastConstantScaleTime = 0;
 
-    g_CameraManager = new CameraManager(windowManager.getWindowWidth(),
-                                        windowManager.getWindowHeight());
     playerController = new PlayerController();
     playerController->engine = engine;
     playerController->player = cat;
@@ -374,10 +376,10 @@ void NetworkedGame::update(float dtSeconds) {
                 replayManager_.writeFrame(serverState);
             applyServerState(serverState);
         }
+        auto *pData = cat->getComponent<PhysicsData>();
+        g_CameraManager->update(pData->position->x, pData->position->y,
+                                engine->gameTimeline().getDeltaTime());
     }
-    auto *pData = cat->getComponent<PhysicsData>();
-    g_CameraManager->update(pData->position->x, pData->position->y,
-                            engine->gameTimeline().getDeltaTime());
 }
 
 void NetworkedGame::fixedUpdate(float dtSeconds) {}
@@ -397,7 +399,8 @@ void NetworkedGame::end() {
 
 void NetworkedGame::applyServerState(const ServerState &state) {
     // discard older data that may have arrived late
-    if (state.timestamp <= lastStateUpdate_)
+    // In replay mode, we want to process all states regardless of timestamp
+    if (!inReplayMode_ && state.timestamp <= lastStateUpdate_)
         return;
 
     // grab local list ONCE before the loop
@@ -457,7 +460,8 @@ void NetworkedGame::applyServerState(const ServerState &state) {
         // desired
         // EXPAND THIS FOR MULITPLE LOCAL CONTROLLED ENTITIES BY CHECKING CLIENT
         // ID.
-        if (ed.ownerClientId == clientId_ && ed.uuid == cat->UUID) {
+        // In replay mode, cat may be null, so check for it
+        if (cat && ed.ownerClientId == clientId_ && ed.uuid == cat->UUID) {
             // optional reconciliation if drift is large:
             // float dx = entity->position->x - ed.position.x; etc.
             // pData->velocity->direction.x = ed.velocity.x;
@@ -474,8 +478,9 @@ void NetworkedGame::applyServerState(const ServerState &state) {
     localEntities = entityManager.getActiveEntities();
     for (auto e : localEntities) {
         __uint128_t skey = e->UUID;
+        // In replay mode, cat may be null, so check for it
         if (liveServerKeys.find(skey) == liveServerKeys.end() &&
-            e->UUID != cat->UUID)
+            (!cat || e->UUID != cat->UUID))
             entityManager.destroyEntity(e);
     }
     liveServerKeys.clear();
