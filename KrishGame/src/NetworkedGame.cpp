@@ -82,9 +82,9 @@ int NetworkedGame::init() {
     spriteTextureID_ =
         entityManager.loadTexture(windowManager.getRenderer(),
                                   "../media/darkworld_enemy_nyx_awake.png", 8);
-    int enemyTextureID_ = entityManager.loadTexture(
+    enemyTextureID_ = entityManager.loadTexture(
         windowManager.getRenderer(), "../media/enemy_mask_dude.png", 12);
-    int checkpointCupTextureID_ = entityManager.loadTexture(
+    checkpointCupTextureID_ = entityManager.loadTexture(
         windowManager.getRenderer(), "../media/checkpoint_cup.png", 8);
 
     if (brickTextureID_ == -1 || spriteTextureID_ == -1 ||
@@ -312,6 +312,39 @@ void NetworkedGame::update(float dtSeconds) {
             if (!c.A->getComponent<PhysicsData>()->physicsApplied &&
                 !c.B->getComponent<PhysicsData>()->physicsApplied)
                 continue; // change to return for job system
+            
+            // Check for player-enemy or player-cup collisions
+            if (cat) {
+                Entity* other = nullptr;
+                bool isPlayerCollision = false;
+                
+                if (c.A->UUID == cat->UUID) {
+                    other = c.B;
+                    isPlayerCollision = true;
+                } else if (c.B->UUID == cat->UUID) {
+                    other = c.A;
+                    isPlayerCollision = true;
+                }
+                
+                if (isPlayerCollision && other) {
+                    int otherTextureID = other->getComponent<GraphicsData>()->textureID;
+                    
+                    // Player touched enemy - DIE!
+                    // Server uses texture ID 2 for enemy, client may use enemyTextureID_
+                    if (otherTextureID == 2 || otherTextureID == enemyTextureID_) {
+                        std::cout << "YOU DIED! The enemy got you!" << std::endl;
+                        std::exit(0);
+                    }
+                    
+                    // Player touched championship cup - WIN!
+                    // Server uses texture ID 3 for cup, client may use checkpointCupTextureID_
+                    if (otherTextureID == 3 || otherTextureID == checkpointCupTextureID_) {
+                        std::cout << "YOU WIN! You reached the championship cup!" << std::endl;
+                        std::exit(0);
+                    }
+                }
+            }
+            
             Event event(EventTypes::COLLISION);
             event.setEntity("EntityA", c.A);
             event.setEntity("EntityB", c.B);

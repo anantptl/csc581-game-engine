@@ -79,8 +79,8 @@ add_library(GameEngine STATIC
     ${GAME_ENGINE_SOURCE_DIR}/Client_Files/entity_manager.h
     ${GAME_ENGINE_SOURCE_DIR}/Client_Files/window_manager.cpp
     ${GAME_ENGINE_SOURCE_DIR}/Client_Files/window_manager.h
-    ${GAME_ENGINE_SOURCE_DIR}/Client_Files/Timeline.cpp
-    ${GAME_ENGINE_SOURCE_DIR}/Client_Files/Timeline.h
+    ${GAME_ENGINE_SOURCE_DIR}/Timeline.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/Timeline.h
     ${GAME_ENGINE_SOURCE_DIR}/Client_Files/network_manager.cpp
     ${GAME_ENGINE_SOURCE_DIR}/Client_Files/network_manager.h
     ${GAME_ENGINE_SOURCE_DIR}/network_structs.h
