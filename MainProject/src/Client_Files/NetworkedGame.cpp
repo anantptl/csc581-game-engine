@@ -35,7 +35,8 @@ static uint32_t generateClientId() {
     std::uniform_int_distribution<uint32_t> dist(1u, 0x7FFFFFFFu);
     return dist(rng);
 }
-
+static std::mt19937 rng(std::random_device{}());
+static std::uniform_real_distribution<float> rainDistX(-1500.0f, 3500.0f);
 
 
 void NetworkedGame::firstWord(Engine* engine) {
@@ -80,6 +81,10 @@ int NetworkedGame::init() {
     spriteTextureID_ =
         entityManager.loadTexture(windowManager.getRenderer(),
                                   "../media/darkworld_enemy_nyx_awake.png", 8);
+
+    rainTextureID_ = entityManager.loadTexture(windowManager.getRenderer(), "../media/rain.png", 1);
+
+
 
     if (brickTextureID_ == -1 || spriteTextureID_ == -1) {
         std::cerr << "Failed to load textures." << std::endl;
@@ -351,8 +356,45 @@ void NetworkedGame::update(float dtSeconds) {
         auto *pData = cat->getComponent<PhysicsData>();
         g_CameraManager->update(pData->position->x, pData->position->y, engine->gameTimeline().getDeltaTime());
     }
-    // auto *pData = cat->getComponent<PhysicsData>();
-    // g_CameraManager->update(pData->position->x, pData->position->y, engine->gameTimeline().getDeltaTime());
+
+    dtCounter += dtSeconds;
+
+    // Spawn new raindrop every 0.05 sec
+    if (dtCounter >= 0.02f) {
+        dtCounter = 0;
+
+        float randX = rainDistX(rng);
+
+        Entity* rain = entityManager.createEntity({randX, -500}, {1.0f, 1.0f}, rainTextureID_);
+        rain->getComponent<GraphicsData>()->currentFrame = 0;
+        rain->getComponent<PhysicsData>()->physicsApplied = true;
+        rain->getComponent<PhysicsData>()->gravityApplied = false;
+        rain->getComponent<PhysicsData>()->velocity->direction = {0.0f, 2000.0f};
+        rain->getComponent<PhysicsData>()->vertices.clear();
+        rain->getComponent<PhysicsData>()->verticesStable.clear();
+        rain->localOnly = true;
+
+        rainDrops.push_back({ rain, 0.0f });
+    }
+
+    for (auto& drop : rainDrops) {
+        drop.dropTime += dtSeconds;
+        if (drop.dropTime >= 2.0f && drop.rainDrop) {
+            entityManager.destroyEntity(drop.rainDrop);
+            drop.rainDrop = nullptr;   // mark for deletion
+        }
+    }
+
+    rainDrops.erase(
+        std::remove_if(
+            rainDrops.begin(),
+            rainDrops.end(),
+            [](const RainDrop& r){ return r.rainDrop == nullptr; }
+        ),
+        rainDrops.end()
+    );
+
+
 }
 
 void NetworkedGame::fixedUpdate(float dtSeconds) {}
@@ -427,7 +469,12 @@ void NetworkedGame::applyServerState(const ServerState &state) {
     }
     for (auto e : localEntities) {
         __uint128_t skey = e->UUID;
-        if (liveServerKeys.find(skey) == liveServerKeys.end() && e->UUID != cat->UUID)
+        if (inReplayMode_) {
+            if (liveServerKeys.find(skey) == liveServerKeys.end() && !e->localOnly) {
+                entityManager.destroyEntity(e);
+            }
+        }
+        else if (liveServerKeys.find(skey) == liveServerKeys.end() && e->UUID != cat->UUID && !e->localOnly)
             entityManager.destroyEntity(e);
     }
     liveServerKeys.clear();

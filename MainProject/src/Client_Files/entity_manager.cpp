@@ -358,6 +358,8 @@ void EntityManager::renderDebug(SDL_Renderer *renderer) const {
         if (!entity || !gData->texture)
             continue;
         currentPoints = entity->getComponent<PhysicsData>()->vertices;
+        if (currentPoints.empty())
+            continue;
         SDL_FPoint screenA;
         SDL_FPoint screenB;
         for (int i = 0; i < currentPoints.size() - 1; i++) {

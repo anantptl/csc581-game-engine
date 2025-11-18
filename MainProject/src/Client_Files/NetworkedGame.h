@@ -10,6 +10,8 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
+
+#include "entity_manager.h"
 #include "network_manager.h"
 #include "../camera_manager.h"
 #include "../Server_GameClient_Code/ReplayManager.h"
@@ -24,6 +26,12 @@ class Engine;
  * Coordinates initialization, updates, rendering, teardown, and
  * synchronization of local state with server-provided state.
  */
+
+struct RainDrop {
+    Entity* rainDrop;
+    float dropTime;
+};
+
 class NetworkedGame : public IGame {
   public:
     /**
@@ -176,4 +184,9 @@ class NetworkedGame : public IGame {
     ReplayManager replayManager_;
     bool inReplayMode_ = false;
     float replayTimeAccumulator_ = 0.0f; // For syncing playback
+
+    int rainTextureID_;
+    float dtCounter = 0;
+    std::vector<RainDrop> rainDrops;
+
 };

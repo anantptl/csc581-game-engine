@@ -43,8 +43,8 @@ int main(int argc, char *argv[]) {
 
         INFO_LOG(
             "ClientMain",
-            "Running client engine with targetFps=120.0, maxRunSeconds=300.0");
-        int result = engine.run(/*targetFps=*/120.0, /*maxRunSeconds=*/300.0);
+            "Running client engine with targetFps=240.0, maxRunSeconds=300.0");
+        int result = engine.run(/*targetFps=*/240.0, /*maxRunSeconds=*/300.0);
 
         INFO_LOG("ClientMain", "Client engine finished with result: " +
                                    std::to_string(result));

@@ -151,7 +151,7 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
         std::vector<Entity*> activeEntities =
             entityManager.getActiveEntities();
         for (Entity* entity : activeEntities) {
-            if (!entity || !entity->getComponent<PhysicsData>()->physicsApplied)
+            if (!entity || !entity->getComponent<PhysicsData>()->gravityApplied)
                 continue;
             Event event(EventTypes::APPLY_GRAVITY);
             event.setEntity("Entity", entity);

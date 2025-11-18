@@ -107,6 +107,8 @@ CollisionInfo Physics::checkCollision(Entity &a,Entity &b) {
     Entity &B = swapped ? a : b;
     auto *pDataA = A.getComponent<PhysicsData>();
     auto *pDataB = B.getComponent<PhysicsData>();
+    if (pDataA->verticesStable.empty() || pDataB->verticesStable.empty())
+        return {false, {0, 0}, 0};
     std::vector<SDL_FPoint> vertsA =
         (pDataA->shape == SHAPE_ELLIPSE)
             ? approximateEllipse(*pDataA->position, *pDataA->ellipseRadii, pDataA->rotation,
@@ -574,10 +576,12 @@ void Physics::UpdateEntity(Entity &entity, float deltaTime) {
                                velocity->magnitude * deltaTime;
     }
 
-    for (int i = 0; i < vertices.size(); i++) {
-        vertices[i].x =
-            verticesStable[i].x + position->x;
-        vertices[i].y =
-            verticesStable[i].y + position->y;
+    if (!vertices.empty()) {
+        for (int i = 0; i < vertices.size(); i++) {
+            vertices[i].x =
+                verticesStable[i].x + position->x;
+            vertices[i].y =
+                verticesStable[i].y + position->y;
+        }
     }
 }
