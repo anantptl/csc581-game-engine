@@ -89,6 +89,31 @@ class GameServer {
     const float platformSpeed_ = 2.0f;
 
     /**
+     * @brief Pointer to the enemy entity instance.
+     */
+    Entity *enemy_ = nullptr;
+
+    /**
+     * @brief Direction flag for enemy movement; true when moving right.
+     */
+    bool enemyMoveRight_ = false; // Start moving left from 960 to 860
+
+    /**
+     * @brief Left boundary (inclusive) for enemy horizontal movement in pixels.
+     */
+    const float enemyLeftLimit_ = 860.0f;
+
+    /**
+     * @brief Right boundary (inclusive) for enemy horizontal movement in pixels.
+     */
+    const float enemyRightLimit_ = 960.0f;
+
+    /**
+     * @brief Movement speed for the enemy in pixels per frame.
+     */
+    const float enemySpeed_ = 2.0f;
+
+    /**
      * @brief Advance server-side simulation for one frame.
      * @param deltaTime Delta time in seconds since the previous update.
      */
