@@ -142,6 +142,8 @@ public:
         if (opt.has_value()) return *opt;
         return defaultVal;
     }
+    
+    float timestamp;
 
 private:
     int   eventType;

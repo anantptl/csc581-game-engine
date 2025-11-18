@@ -3,7 +3,7 @@
 #pragma once
 #include "Config.h"
 #include "IGame.h"
-#include "Client_Files/Timeline.h"
+#include "Timeline.h"
 #include "Client_Files/entity_manager.h"
 #include "InputSystem.h"
 #include "physics.h"

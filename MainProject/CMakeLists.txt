@@ -79,10 +79,10 @@ add_executable(client
     #    src/Legacy_Code/Game.cpp
        src/Client_Files/network_manager.cpp
  src/Config.cpp
-       src/Client_Files/Timeline.cpp
+        src/Timeline.cpp
  src/debug_system.cpp
  src/Config.h
-       src/Client_Files/Timeline.h
+        src/Timeline.h
        src/data_structs.h
  src/Engine.h
  src/IGame.h
@@ -125,6 +125,8 @@ add_executable(client
         src/Cient_Game_Files/PlayerController.h
         src/EventEngineDelegates/ClientNetworkEvents.cpp
         src/EventEngineDelegates/ClientNetworkEvents.h
+        src/EventEngineDelegates/ReplayEvents.cpp
+        src/EventEngineDelegates/ReplayEvents.h
 )
 
 ## Single player executable (with SDL, no networking)

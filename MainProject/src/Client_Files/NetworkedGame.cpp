@@ -142,32 +142,35 @@ int NetworkedGame::init() {
     // if (inReplayMode_) return 0;
 
     // the player cat entity
-    cat = entityManager.createEntity({50, 50.0f}, {1.0f, 1.0f},
+    if (!inReplayMode_) {
+        cat = entityManager.createEntity({50, 50.0f}, {1.0f, 1.0f},
                                        spriteTextureID_, clientId_);
-    Event event(EventTypes::NETWORKED_SPAWN);
-    event.setUInt32("OwnerClientId", clientId_);
-    event.setFloatPair("Position", *cat->getComponent<PhysicsData>()->position);
-    event.setInt("TextureId", spriteTextureID_);
-    event.setUUID("UUID", cat->UUID);
-    engine->eventManager.queue(event);
-    myLocalId_ = cat->entityID;
-    if (cat) {
-        auto *pDataCat = cat->getComponent<PhysicsData>();
-        cat->getComponent<GraphicsData>()->currentFrame = 0;
-        pDataCat->physicsApplied = true;
-        pDataCat->gravityApplied = true;
-        pDataCat->velocity->direction = {0.0f, 0.0f};
-        spawnedEntities.push_back(cat);
+        Event event(EventTypes::NETWORKED_SPAWN);
+        event.setUInt32("OwnerClientId", clientId_);
+        event.setFloatPair("Position", *cat->getComponent<PhysicsData>()->position);
+        event.setInt("TextureId", spriteTextureID_);
+        event.setUUID("UUID", cat->UUID);
+        engine->eventManager.queue(event);
+        myLocalId_ = cat->entityID;
+        if (cat) {
+            auto *pDataCat = cat->getComponent<PhysicsData>();
+            cat->getComponent<GraphicsData>()->currentFrame = 0;
+            pDataCat->physicsApplied = true;
+            pDataCat->gravityApplied = true;
+            pDataCat->velocity->direction = {0.0f, 0.0f};
+            spawnedEntities.push_back(cat);
 
-        // Convert to component system
-        // EntityComponentBridge::convertEntityToComponents(catID, *catEntity);
-        // EntityComponentBridge::addPhysicsComponent(catID, 1.0f, true);
-        // EntityComponentBridge::addRenderComponent(catID, spriteTextureID_,
-        //                                           true);
-        // EntityComponentBridge::addNetworkComponent(catID, clientId_, false);
-        // EntityComponentBridge::addTransformComponent(catID, {50.0f, 50.0f},
-        //                                              {1.0f, 1.0f});
+            // Convert to component system
+            // EntityComponentBridge::convertEntityToComponents(catID, *catEntity);
+            // EntityComponentBridge::addPhysicsComponent(catID, 1.0f, true);
+            // EntityComponentBridge::addRenderComponent(catID, spriteTextureID_,
+            //                                           true);
+            // EntityComponentBridge::addNetworkComponent(catID, clientId_, false);
+            // EntityComponentBridge::addTransformComponent(catID, {50.0f, 50.0f},
+            //                                              {1.0f, 1.0f});
+        }
     }
+
 
     currentTime = std::chrono::steady_clock::now();
     lastTime = currentTime;
