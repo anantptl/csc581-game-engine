@@ -46,6 +46,8 @@ enum KeyID {
     PAUSE_TOGGLE,       /**< Toggle pause/resume timeline */
     SPEED_INC,          /**< Increase time scale (e.g., arrow up) */
     SPEED_DEC,          /**< Decrease time scale (e.g., arrow down) */
+    SHRINK_MODE,        /**< Shrinks the player model */
+    GROW_MODE,          /**< Grows the player model */
 
     // Replay controls
     START_RECORDING,       /**< Start the recording of the replay */

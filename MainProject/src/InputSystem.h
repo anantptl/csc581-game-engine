@@ -3,6 +3,7 @@
 #ifndef GRAVITYGAME_INPUT_H
 #define GRAVITYGAME_INPUT_H
 
+#pragma once
 #include <SDL3/SDL.h>
 #include <map>
 #include <vector>

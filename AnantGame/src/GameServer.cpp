@@ -1,6 +1,7 @@
 // this file was restructred from a file that had extensive AI assistance
 
 #include "GameServer.h"
+#include "EventSystem/EventTypes.h"
 
 GameServer::GameServer() : running_(false) {}
 
@@ -12,7 +13,9 @@ GameServer::~GameServer() {
 
 bool GameServer::initialize() {
 
-
+    eventManager.registerHandler({EventTypes::SPAWN, EventTypes::DEATH}, &object_events);
+    eventManager.registerHandler({EventTypes::NETWORKED_DESTROY, EventTypes::NETWORKED_SPAWN, EventTypes::NETWORKED_UPDATE}, &engineNetworkEvents);
+    engineNetworkEvents.serverNetworking = &serverNetworkManager;
     int pullPort = 5555;
     int pubPort = 5556;
 
@@ -35,12 +38,12 @@ bool GameServer::initialize() {
         }
     }
 
-    Server_Object_Manager::initialize();
+    Server_Object_Manager::initialize(&eventManager);
 
     Server_Object_Manager::createStaticPlatforms(0);
 
     movingPlatform_ = Server_Object_Manager::createMovingPlatform(2);
-
+    
     movingPlatformVert_ = Server_Object_Manager::createMovingPlatform(2, 1400.0f, 300.0f);
 
     staticPlatform_ = Server_Object_Manager::createMovingPlatform(2, 1800.0f, 100.0f);
@@ -66,7 +69,9 @@ void GameServer::run() {
 
         updateGame(dt);
         serverEntityManager.processDestructions();
-        serverNetworkManager.broadcastStateUpdate();
+        serverEntityManager.eventManager->processQueuedEvents();
+        Event event(EventTypes::NETWORKED_UPDATE);
+        eventManager.queue(event);
 
         last = now;
 
@@ -81,10 +86,11 @@ void GameServer::run() {
 
 void GameServer::stop() {
     running_ = false;
+    //serverNetworkManager.broadcastNewOwnership();
 }
 
-void GameServer::updateGame(float dt) {
-    serverNetworkManager.updateLiveClientFreshness(dt);
+void GameServer::updateGame(float deltaTime) {
+    serverNetworkManager.updateLiveClientFreshness(deltaTime);
     if (movingPlatform_) {
         auto *pDataMPlat = movingPlatform_->getComponent<PhysicsData>();
         auto *gDataMPlat = movingPlatform_->getComponent<GraphicsData>();
@@ -101,17 +107,6 @@ void GameServer::updateGame(float dt) {
         } else {
             pDataMPlat->position->x -= 2.0f;
         }
-
-        // NetStruct entityData = { -1,
-        //     pDataMPlat->position->x, pDataMPlat->position->y,
-        //     pDataMPlat->velocity->direction.x, pDataMPlat->velocity->direction.y,
-        //     gDataMPlat->scaling->x, gDataMPlat->scaling->y,
-        //     gDataMPlat->textureID,
-        //     1, //hard coded
-        //     pDataMPlat->physicsApplied,
-        //     movingPlatform_->getComponent<EntityData>()->isActive,
-        //     EntityID(movingPlatformID_.index, movingPlatformID_.generation)};
-        // serverNetworkManager.updateEntity(entityData);
     }
 
     if (movingPlatformVert_) {
@@ -130,56 +125,6 @@ void GameServer::updateGame(float dt) {
         } else {
             pDataMPlat->position->y += 2.0f;
         }
-
-        // NetStruct entityData = { -1,
-        //     pDataMPlat->position->x, pDataMPlat->position->y,
-        //     pDataMPlat->velocity->direction.x, pDataMPlat->velocity->direction.y,
-        //     gDataMPlat->scaling->x, gDataMPlat->scaling->y,
-        //     gDataMPlat->textureID,
-        //     1, //hard coded
-        //     pDataMPlat->physicsApplied,
-        //     movingPlatformVert_->getComponent<EntityData>()->isActive,
-        //     EntityID(movingPlatformVertID_.index, movingPlatformVertID_.generation)};
-        // serverNetworkManager.updateEntity(entityData);
     }
 
-    // std::vector<EntityID> activeEntities = entityManager.getActiveEntities();
-    // for (EntityID entityID : activeEntities) {
-    //     Entity *entity = entityManager.getEntity(entityID);
-    //     if (entity && entity->physicsApplied) {
-    //         Physics::applyGravity(*entity, dt);
-    //     }
-    // }
-    //
-    // std::vector<Pair> contacts;
-    // for (EntityID baseID : activeEntities) {
-    //     for (EntityID checkingID : activeEntities) {
-    //         if (baseID == checkingID)
-    //             continue;
-    //
-    //         Entity *baseEntity = entityManager.getEntity(baseID);
-    //         Entity *checkingEntity = entityManager.getEntity(checkingID);
-    //
-    //         if (!baseEntity || !checkingEntity)
-    //             continue;
-    //         if (!baseEntity->physicsApplied)
-    //             continue;
-    //
-    //         CollisionInfo collisionInfo =
-    //             Physics::checkCollision(*baseEntity, *checkingEntity);
-    //         if (collisionInfo.colliding) {
-    //             contacts.push_back({baseEntity, checkingEntity,
-    //             collisionInfo});
-    //         }
-    //     }
-    // }
-    //
-    // for (const Pair &c : contacts) {
-    //     if (!c.A->physicsApplied && !c.B->physicsApplied)
-    //         continue;
-    //     Physics::resolveCollision(*c.A, *c.B, c.M);
-    //     Physics::positionalCorrection(*c.A, *c.B, c.M);
-    // }
-    //
-    // entityManager.updateEntities(dt);
 }

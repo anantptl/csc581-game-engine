@@ -130,6 +130,13 @@ bool InputSystem::keyPressed(KeyID key) {
     } else if (key == FAST_FORWARD_REPLAY) {
         return keyboardState[SDL_SCANCODE_U];
     }
+
+    // Other Key Bindings
+    else if   (key == SHRINK_MODE) {
+        return keyboardState[SDL_SCANCODE_K];
+    } else if (key == GROW_MODE) {
+        return keyboardState[SDL_SCANCODE_L];
+    }
     return false;
 }
 
@@ -322,6 +329,10 @@ const char *InputSystem::getKeyName(KeyID key) const {
         return "REWIND_REPLAY";
     case FAST_FORWARD_REPLAY:
         return "FAST_FORWARD_REPLAY";
+    case SHRINK_MODE:
+        return "SHRINK_MODE";
+    case GROW_MODE:
+        return "GROW_MODE";
     default:
         return "UNKNOWN";
     }
