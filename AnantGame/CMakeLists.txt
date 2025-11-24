@@ -32,12 +32,3 @@ add_executable(client
     src/client_main.cpp
 )
 target_link_libraries(client PRIVATE GameEngine)
-
-
-# # Peer-to-Peer executable
-# add_executable(p2p
-#     src/peer2peer_main.cpp
-#     src/PeerGame.cpp
-#     src/PeerGame.h
-# )
-# target_link_libraries(p2p PRIVATE GameEngine)

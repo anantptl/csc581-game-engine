@@ -12,7 +12,12 @@
 #include <vector>
 #include "Client_Files/network_manager.h"
 #include "camera_manager.h"
+#include "Server_GameClient_Code/ReplayManager.h"
 
+class ClientNetworkEvents;
+class PlayerController;
+
+class Engine;
 /**
  * \brief Class responsible for running a networked game loop.
  *
@@ -25,7 +30,7 @@ class NetworkedGame : public IGame {
      * \brief Print or emit the first word/banner for the game (debug/intro
      * hook).
      */
-    void firstWord() override;
+    void firstWord(Engine *engine) override;
 
     /**
      * \brief Initialize the networked game and its resources.
@@ -74,27 +79,45 @@ class NetworkedGame : public IGame {
      * networking/ownership).
      * @return The entity ID of the cat.
      */
-    EntityID getCatID() const { return playerID; }
+
+    
+    /**
+     * \brief Initializes the client to load and play a replay.
+     * @param filename The name of the replay file to be read.
+     * @return true if the replay was successfully loaded, otherwise false.
+     */
+    bool initForReplay(const std::string& filename);
+
+    /**
+     * \brief Seeks through the replay using a frame delta
+     * @param frameDelta The difference in frame(s) to seek
+     */
+    void seekReplay(int frameDelta);
+
+    /**
+     * \brief Toggles the state of the game recording.
+     */
+    void toggleRecording();
+
+    Entity* getOrbEntity() { return orbEntity; }
 
   private:
+    Engine* engine;
+
     /** \brief Client identifier assigned by the server, or -1 if unassigned. */
     int clientId_ = -1;
     /** \brief Timestamp (monotonic, ms since epoch or ticks) of the last
      * applied server state. */
     uint64_t lastStateUpdate_ = 0;
-    /** \brief Map of server entity IDs (SID) to local entity IDs (LID). */
-    std::unordered_map<uint64_t, EntityID> sid2lid_;
-    /** \brief Map of local entity IDs (LID) back to server entity IDs (SID). */
-    std::unordered_map<uint64_t, EntityID> lid2sid_;
     /** \brief Set of server entity keys known to be alive in the latest
      * snapshot. */
-    std::unordered_set<uint64_t> liveServerKeys;
+    std::unordered_set<__uint128_t> liveServerKeys;
 
     /** \brief Local and server entity IDs representing this client's avatar. */
     EntityID myLocalId_, myServerId_;
 
     /** \brief All entities spawned locally during the session. */
-    std::vector<EntityID> spawnedEntities;
+    std::vector<Entity*> spawnedEntities;
     /** \brief Timepoint of the previous frame. */
     std::chrono::steady_clock::time_point lastTime;
     /** \brief Timepoint of the current frame. */
@@ -107,7 +130,8 @@ class NetworkedGame : public IGame {
     /** \brief Debounce delay when applying constant scale changes. */
     std::chrono::milliseconds constantScaleDebounceDelay{200};
     /** \brief Cached entity ID for this client's primary entity. */
-    EntityID myEntityId_;
+    Entity playerEntity;
+    Entity* orbEntity;
 
     /** \brief Texture handle for brick assets. */
     int brickTextureID_;
@@ -115,6 +139,8 @@ class NetworkedGame : public IGame {
     int spriteTextureID_;
     /** \brief Texture id for mossy platform sprite (render resource handle) */
     int platformTextureID_;
+    /** \brief Texture id for a power-up orb */
+    int orbTextureID_;
 
     /** \brief Whether the initial create request was sent to the server. */
     bool requestedInitialCreate_ = false;
@@ -140,7 +166,8 @@ class NetworkedGame : public IGame {
     /** \brief Current movement direction for platform motion. */
     bool moveRight = true;
 
-    // Owned in GameServer.h
+    int updateCounter = 0;
+
     /** \brief Moving platform entity pointer (owned elsewhere). */
     Entity *movingPlatform;
     /** \brief Vertically platform entity pointer (owned elsewhere). */
@@ -148,15 +175,16 @@ class NetworkedGame : public IGame {
     /** \brief Static platform entity pointer (owned elsewhere). */
     Entity *staticPlatform;
 
-    /** \brief Local id of the moving platform entity. */
-    EntityID movingPlatformID;
-    /** \brief Local id of the vertically moving platform entity. */
-    EntityID movingPlatformVertID;
-    /** \brief Local id of the static platform entity. */
-    EntityID staticPlatformID;
-
-    /** \brief Local id of the cat entity controlled by this client. */
-    EntityID playerID;
+    /** \brief Entity ID of the cat character associated with this client. */
+    Entity* cat;
     /** \brief Network manager handling socket I/O and protocol details. */
     NetworkManager networkManager_;
+
+    PlayerController* playerController;
+    ClientNetworkEvents* clientNetworkedEvents;
+
+    /** \brief Replay-specific variables */
+    ReplayManager replayManager_;
+    bool inReplayMode_ = false;
+    float replayTimeAccumulator_ = 0.0f; // For syncing playback
 };

@@ -129,6 +129,10 @@ class NetworkedGame : public IGame {
     int brickTextureID_;
     /** \brief Texture handle for sprite sheet assets. */
     int spriteTextureID_;
+    /** \brief Texture handle for enemy mask dude. */
+    int enemyTextureID_;
+    /** \brief Texture handle for checkpoint cup. */
+    int checkpointCupTextureID_;
 
     /** \brief Whether the initial create request was sent to the server. */
     bool requestedInitialCreate_ = false;
