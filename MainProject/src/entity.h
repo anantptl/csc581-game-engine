@@ -13,7 +13,7 @@
 
 
 /**
- * @class Entity
+ * @struct Entity
  * @brief Represents a game entity with position, texture, physics, and
  * animation capabilities
  *
@@ -22,7 +22,7 @@
  * rendering, and animation. Entities can have physics applied to them and
  * support sprite sheet animations.
  */
-class Entity {
+struct Entity {
 
   public:
     /**

@@ -37,20 +37,18 @@ Entity* EntityPool::createEntity(int clientId, __uint128_t uuid) {
 
     EntitySlot &slot = slots_[index];
     slot.generation++;
+    void* mem = slot.storage;
     EntityID id(index, slot.generation);
+    Entity* ent;
     if (uuid == 0)
-        slot.entity = new Entity(clientId, id);
+        ent = new (mem) Entity(clientId, id);  // placement new
     else
-        slot.entity = new Entity(clientId, id, uuid);
+        ent = new (mem) Entity(clientId, id, uuid);  // placement new
     slot.isActive = true;
 
     activeCount_++;
 
-
-    std::cout << "EntityPool: Created entity at index " << index
-              << " (generation " << slot.generation << ")" << std::endl;
-
-    return slots_[index].entity;
+    return ent;
 }
 
 bool EntityPool::destroyEntity(Entity* entity) {
@@ -68,11 +66,9 @@ bool EntityPool::destroyEntity(Entity* entity) {
                      "already be destroyed"
                   << std::endl;
         return false;
-    }
-
-    if (slot.entity) {
-        delete slot.entity;
-        slot.entity = nullptr;
+    } else
+    {
+        slot.get()->~Entity();  // explicitly call destructor
     }
 
     slot.isActive = false;
@@ -82,18 +78,18 @@ bool EntityPool::destroyEntity(Entity* entity) {
 
     activeCount_--;
 
-    std::cout << "EntityPool: Destroyed entity at index " << id->index
-              << " (new generation " << slot.generation << ")" << std::endl;
 
     return true;
 }
 
-Entity *EntityPool::getEntity(EntityID id) const {
-    if (!isValid(id)) {
-        return nullptr;
-    }
+Entity* EntityPool::getEntity(EntityID id) {
+    if (!isValid(id)) return nullptr;
+    return slots_[id.index].get();         // non-const slot → Entity*
+}
 
-    return slots_[id.index].entity;
+const Entity* EntityPool::getEntity(EntityID id) const {
+    if (!isValid(id)) return nullptr;
+    return slots_[id.index].get();         // const slot → const Entity*
 }
 
 bool EntityPool::isValid(EntityID id) const {
@@ -102,8 +98,7 @@ bool EntityPool::isValid(EntityID id) const {
     }
 
     const EntitySlot &slot = slots_[id.index];
-    return slot.isActive && slot.generation == id.generation &&
-           slot.entity != nullptr;
+    return slot.isActive && slot.generation == id.generation;
 }
 
 std::vector<Entity*> EntityPool::getActiveEntities() const {
@@ -111,9 +106,9 @@ std::vector<Entity*> EntityPool::getActiveEntities() const {
     activeEntities.reserve(activeCount_);
 
     for (uint32_t i = 0; i < maxEntities_; ++i) {
-        const EntitySlot &slot = slots_[i];
-        if (slot.isActive && slot.entity != nullptr) {
-            activeEntities.emplace_back(slot.entity);
+        std::vector<EntitySlot>::value_type slot = slots_[i];
+        if (slot.isActive) {
+            activeEntities.emplace_back(slot.get());
         }
     }
 
@@ -123,9 +118,8 @@ std::vector<Entity*> EntityPool::getActiveEntities() const {
 void EntityPool::clear() {
     for (uint32_t i = 0; i < maxEntities_; ++i) {
         EntitySlot &slot = slots_[i];
-        if (slot.entity) {
-            delete slot.entity;
-            slot.entity = nullptr;
+        if (slot.isActive) {
+            slot.get()->~Entity();  // explicitly call destructor
         }
         slot.isActive = false;
         slot.generation = 0;

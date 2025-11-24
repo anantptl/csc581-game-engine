@@ -26,9 +26,6 @@ void DestructionQueue::scheduleDestruction(Entity* entity) {
 
     pendingDestruction_.push_back(entity);
 
-    std::cout << "DestructionQueue: Scheduled entity for destruction (index: "
-              << id->index << ", generation: " << id->generation << ")"
-              << std::endl;
 }
 
 void DestructionQueue::processDestructions(EntityPool &entity_pool) {
@@ -36,8 +33,6 @@ void DestructionQueue::processDestructions(EntityPool &entity_pool) {
         return;
     }
 
-    std::cout << "DestructionQueue: Processing " << pendingDestruction_.size()
-              << " pending destructions" << std::endl;
 
     for (Entity* entity : pendingDestruction_) {
         if (entity->entityID.isValid()) {
@@ -51,8 +46,6 @@ void DestructionQueue::processDestructions(EntityPool &entity_pool) {
 
     pendingDestruction_.clear();
 
-    std::cout << "DestructionQueue: Finished processing destructions"
-              << std::endl;
 }
 
 void DestructionQueue::clear() {

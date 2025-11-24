@@ -16,9 +16,19 @@
  * old EntityIDs pointing to this slot.
  */
 struct EntitySlot {
-    Entity *entity = nullptr; // Pointer to the entity (nullptr if empty)
-    uint32_t generation = 0;  // Generation counter (0 = empty slot)
-    bool isActive = false;    // Whether this slot is currently in use
+    alignas(Entity) unsigned char storage[sizeof(Entity)];
+    bool isActive = false;
+    uint32_t generation = 0;
+
+    // Entity* get() {
+    //     return std::launder(reinterpret_cast<Entity*>(storage));
+    // }
+    Entity* get() {
+        return std::launder(reinterpret_cast<Entity*>(storage));
+    }
+    const Entity* get() const {
+        return std::launder(reinterpret_cast<const Entity*>(storage));
+    }
 
     /**
      * @brief Check if this slot is empty
@@ -30,7 +40,7 @@ struct EntitySlot {
      * @brief Check if this slot is active
      * @return True if slot is active and has a valid entity
      */
-    bool isActiveSlot() const { return isActive && entity != nullptr; }
+    bool isActiveSlot() const { return isActive; }
 };
 
 /**
@@ -68,13 +78,14 @@ class EntityPool {
      * @return True if entity was successfully destroyed, false if ID is invalid
      */
     bool destroyEntity(Entity* id);
+    Entity* getEntity(EntityID id);
 
     /**
      * @brief Get entity by EntityID
      * @param id EntityID to look up
      * @return Pointer to entity, or nullptr if ID is invalid
      */
-    Entity *getEntity(EntityID id) const;
+    const Entity* getEntity(EntityID id) const;
 
     /**
      * @brief Check if an EntityID is valid

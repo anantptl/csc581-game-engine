@@ -143,7 +143,7 @@ class EntityManager {
      * @param id EntityID to look up
      * @return Pointer to entity, or nullptr if ID is invalid
      */
-    Entity *getEntity(EntityID id) const;
+    Entity *getEntity(EntityID id);
 
     /**
      * @brief Check if an EntityID is valid

@@ -4,7 +4,7 @@
 #include <SDL3/SDL.h>
 #include "entity_id.h"
 
-class Entity;
+struct Entity;
 /**
  * @brief  this is used to define what shape an entity is. By default, an entity
  * is a polygon and setup as a rectangle with the dimensions of its texture.
