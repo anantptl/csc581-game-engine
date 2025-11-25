@@ -10,7 +10,7 @@
 #include <SDL3/SDL.h>
 #include <string>
 #include <vector>
-
+#include "../ComponentSystem/ComponentPool.h"
 
 class Engine;
 /**
@@ -24,6 +24,11 @@ class Engine;
  * singleton pattern to ensure only one instance exists throughout the
  * application.
  */
+
+// helper for static_assert(false) in templated if constexpr
+template<typename>
+inline constexpr bool always_false_v = false;
+
 class EntityManager {
   public:
     /**
@@ -190,8 +195,27 @@ class EntityManager {
      */
     [[nodiscard]] std::string getPoolStats() const;
 
+    // Add a component of type T to this entity.
+    // Args are forwarded to T's constructor.
+    template<typename T, typename... Args>
+    T* addComponent(Entity& entity, Args&&... args);
+
+    // Get a component of type T from this entity (fast path via Entity's map).
+    template<typename T>
+    T* getComponent(Entity& entity);
+
+    // Remove T component of this entity (from pool).
+    template<typename T>
+    void removeComponent(Entity& entity);
+
 private:
+    /** @brief Entity pool for efficient memory management */
+    EntityPool entityPool_;
     EventManager* eventManager;
+
+    ComponentPool<PhysicsData> physicsPool_;
+    ComponentPool<GraphicsData> graphicsPool_;
+    //ComponentPool<Player>       playerPool_; // this is an example, add componenets as so
 
     /** @brief Private constructor to enforce singleton pattern */
     EntityManager();
@@ -201,8 +225,10 @@ private:
 
     mutable std::mutex accessMutex;
 
-    /** @brief Entity pool for efficient memory management */
-    EntityPool entityPool_;
+
+    // Utility to pick the correct pool at compile-time
+    template<typename T>
+    ComponentPool<T>& getPoolFor();
 
     /** @brief Destruction queue for deferred entity removal */
     DestructionQueue destructionQueue_;
@@ -215,3 +241,48 @@ private:
     Entity* createEntityHelper(FloatPair position, FloatPair scaling,
                                 int textureID, int clientId, __uint128_t id = 0);
 };
+
+// this shouldn't be needed, but exists nontheless. it's existence is for specific pool usages, add pools that
+// need to be retrieved raw.
+template<typename T>
+ComponentPool<T>& EntityManager::getPoolFor() {
+    if constexpr (std::is_same_v<T, PhysicsData>) {
+        return physicsPool_;
+    } else if constexpr (std::is_same_v<T, GraphicsData>) {
+        return graphicsPool_;
+    //} else if constexpr (std::is_same_v<T, Player>) {  example code for more pools.
+    //    return playerPool_;
+    } else {
+        static_assert(always_false_v<T>,
+                      "No ComponentPool registered for this component type");
+    }
+}
+
+template<typename T, typename... Args>
+T* EntityManager::addComponent(Entity& entity, Args&&... args) {
+    static_assert(std::is_base_of_v<Component, T>,
+                  "T must derive from Component");
+
+    auto& pool = getPoolFor<T>();
+    T* comp = pool.emplace(entity.entityID, std::forward<Args>(args)...);
+
+    comp->setOwner(&entity);
+    comp->init();
+
+    entity.registerComponent<T>(comp); // store pointer inside Entity
+
+    return comp;
+}
+
+template<typename T>
+T* EntityManager::getComponent(Entity& entity) {
+    return entity.getComponent<T>();
+}
+
+template<typename T>
+void EntityManager::removeComponent(Entity& entity) {
+    auto& pool = getPoolFor<T>();
+    pool.remove(entity.entityID);
+    // you can also clear from entity.components if you want:
+    // entity.registerComponent<T>(nullptr); // or erase from map (add a method)
+}

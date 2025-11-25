@@ -17,9 +17,9 @@
 // Feel free to move this around and edit it as long as it maintains the functionality
 extern CameraManager* g_CameraManager;
 
-#include "../engineComponents.h"
+#include "../ComponentSystem/engineComponents.h"
 
-EntityManager::EntityManager() : entityPool_(10000) {
+EntityManager::EntityManager() : entityPool_(10000), physicsPool_(10000), graphicsPool_(10000) {
 }
 
 EntityManager::~EntityManager() {
@@ -105,16 +105,16 @@ Entity* EntityManager::createEntityHelper(FloatPair position,
         throw std::runtime_error("Failed to create entity in pool");
     }
 
-    entity->addComponent<PhysicsData>();
-    entity->addComponent<GraphicsData>();
+    addComponent<PhysicsData>(*entity);
+    addComponent<GraphicsData>(*entity);
     entity->initComponents();
     auto pData = entity->getComponent<PhysicsData>();
     auto gData = entity->getComponent<GraphicsData>();
 
-    pData->position->x = position.x;
-    pData->position->y = position.y;
-    gData->scaling->x = scaling.x;
-    gData->scaling->y = scaling.y;
+    pData->position.x = position.x;
+    pData->position.y = position.y;
+    gData->scaling.x = scaling.x;
+    gData->scaling.y = scaling.y;
 
     if (textureID >= 0 && textureID < textures.size()) {
         setEntityTexture(entity, textureID);
@@ -147,7 +147,8 @@ bool EntityManager::destroyEntityImmediate(Entity* entity) {
     event.setEntity("Entity", entity);
     event.setUUID("UUID", entity->UUID);
     eventManager->queue(event);
-
+    physicsPool_.remove(entity->entityID);
+    graphicsPool_.remove(entity->entityID);
     bool success = entityPool_.destroyEntity(entity);
 
     const EntityID* id = &entity->entityID;
@@ -171,6 +172,8 @@ void EntityManager::destroyEntity(Entity* entity) {
     DEBUG_LOG("EntityManager", "Scheduling entity destruction for ID (index: " +
                                    std::to_string(entity->entityID.index) + ", generation: " +
                                    std::to_string(entity->entityID.generation) + ")");
+    physicsPool_.remove(entity->entityID);
+    graphicsPool_.remove(entity->entityID);
     destructionQueue_.scheduleDestruction(entity);
 }
 
@@ -252,10 +255,10 @@ void EntityManager::setEntityTexture(Entity *entity, int textureID) {
         gData->texture = texture;
         gData->textureBox.w = texture->srcRect.w /
         gData->texture->framesInTexture *
-        gData->scaling->x;
-        gData->textureBox.h = texture->srcRect.h * gData->scaling->y;
-        gData->textureBox.x = pData->position->x;
-        gData->textureBox.y = pData->position->y;
+        gData->scaling.x;
+        gData->textureBox.h = texture->srcRect.h * gData->scaling.y;
+        gData->textureBox.x = pData->position.x;
+        gData->textureBox.y = pData->position.y;
     }
 }
 
@@ -292,12 +295,12 @@ void EntityManager::renderEntities(SDL_Renderer *renderer) const {
         }
 
         SDL_FPoint screenPos = g_CameraManager->worldToScreen(
-            entity->getComponent<PhysicsData>()->position->x,
-            entity->getComponent<PhysicsData>()->position->y
+            entity->getComponent<PhysicsData>()->position.x,
+            entity->getComponent<PhysicsData>()->position.y
         );
 
-        halfX = srcRect.w * gData->scaling->x / 2;
-        halfY = srcRect.h * gData->scaling->y / 2;
+        halfX = srcRect.w * gData->scaling.x / 2;
+        halfY = srcRect.h * gData->scaling.y / 2;
 
         // Old rendering (Commented just in case something goes horribly wrong with the camera system)
         // SDL_FRect dstRect = {
@@ -308,8 +311,8 @@ void EntityManager::renderEntities(SDL_Renderer *renderer) const {
         SDL_FRect dstRect = {
             screenPos.x - halfX,
             screenPos.y - halfY,
-            srcRect.w * gData->scaling->x,
-            srcRect.h * gData->scaling->y
+            srcRect.w * gData->scaling.x,
+            srcRect.h * gData->scaling.y
         };
 
         SDL_RenderTexture(renderer, gData->texture->texture, &srcRect,

@@ -127,7 +127,7 @@ int NetworkedGame::init() {
             {600.0f, 300.0f}, {3.0f, 3.0f}, brickTextureID_);
         if (movingPlatform) {
             movingPlatform->setPhysicsApplied(false);
-            movingPlatform->getComponent<PhysicsData>()->velocity->direction.x =
+            movingPlatform->getComponent<PhysicsData>()->velocity.direction.x =
                 100.0f; // Move right at 100 px/s
             movingPlatform->localOnly = true;
             platforms.push_back(movingPlatform);
@@ -152,7 +152,7 @@ int NetworkedGame::init() {
                                        spriteTextureID_, clientId_);
         Event event(EventTypes::NETWORKED_SPAWN);
         event.setUInt32("OwnerClientId", clientId_);
-        event.setFloatPair("Position", *cat->getComponent<PhysicsData>()->position);
+        event.setFloatPair("Position",cat->getComponent<PhysicsData>()->position);
         event.setInt("TextureId", spriteTextureID_);
         event.setUUID("UUID", cat->UUID);
         engine->eventManager.queue(event);
@@ -162,7 +162,7 @@ int NetworkedGame::init() {
             cat->getComponent<GraphicsData>()->currentFrame = 0;
             pDataCat->physicsApplied = true;
             pDataCat->gravityApplied = true;
-            pDataCat->velocity->direction = {0.0f, 0.0f};
+            pDataCat->velocity.direction = {0.0f, 0.0f};
             spawnedEntities.push_back(cat);
 
             // Convert to component system
@@ -316,19 +316,19 @@ void NetworkedGame::update(float dtSeconds) {
         if (!networkConnected_) {
             auto *pDataMovingPlatform = movingPlatform->getComponent<PhysicsData>();
             if (moveRight &&
-                pDataMovingPlatform->position->x + movingPlatform->getComponent<GraphicsData>()->textureBox.w >=
+                pDataMovingPlatform->position.x + movingPlatform->getComponent<GraphicsData>()->textureBox.w >=
                     rightLimit) {
-                pDataMovingPlatform->position->x += -2.0f; // Move left
+                pDataMovingPlatform->position.x += -2.0f; // Move left
                 moveRight = false;
-            } else if (!moveRight && pDataMovingPlatform->position->x <= leftLimit) {
-                pDataMovingPlatform->position->x += 2.0f; // Move right
+            } else if (!moveRight && pDataMovingPlatform->position.x <= leftLimit) {
+                pDataMovingPlatform->position.x += 2.0f; // Move right
                 moveRight = true;
             }
 
             if (moveRight) {
-                pDataMovingPlatform->position->x += 2.0f; // Move right at 2 px/s
+                pDataMovingPlatform->position.x += 2.0f; // Move right at 2 px/s
             } else {
-                pDataMovingPlatform->position->x += -2.0f; // Move left at 2 px/s
+                pDataMovingPlatform->position.x += -2.0f; // Move left at 2 px/s
             }
             Physics::updateWorldVertices(*movingPlatform);
         }
@@ -339,8 +339,8 @@ void NetworkedGame::update(float dtSeconds) {
         if (clientId_ != -1 && networkConnected_) {
             Event event = Event(EventTypes::NETWORKED_UPDATE);
             event.setUInt32("OwnerClientId", clientId_);
-            event.setFloatPair("Position", *cat->getComponent<PhysicsData>()->position);
-            event.setFloatPair("Velocity", cat->getComponent<PhysicsData>()->velocity->direction);
+            event.setFloatPair("Position", cat->getComponent<PhysicsData>()->position);
+            event.setFloatPair("Velocity", cat->getComponent<PhysicsData>()->velocity.direction);
             event.setUUID("UUID", cat->UUID);
             engine->eventManager.queue(event);
         }
@@ -354,7 +354,7 @@ void NetworkedGame::update(float dtSeconds) {
             applyServerState(serverState);
         }
         auto *pData = cat->getComponent<PhysicsData>();
-        g_CameraManager->update(pData->position->x, pData->position->y, engine->gameTimeline().getDeltaTime());
+        g_CameraManager->update(pData->position.x, pData->position.y, engine->gameTimeline().getDeltaTime());
     }
 
     dtCounter += dtSeconds;
@@ -369,7 +369,7 @@ void NetworkedGame::update(float dtSeconds) {
         rain->getComponent<GraphicsData>()->currentFrame = 0;
         rain->getComponent<PhysicsData>()->physicsApplied = true;
         rain->getComponent<PhysicsData>()->gravityApplied = false;
-        rain->getComponent<PhysicsData>()->velocity->direction = {0.0f, 2000.0f};
+        rain->getComponent<PhysicsData>()->velocity.direction = {0.0f, 2000.0f};
         rain->getComponent<PhysicsData>()->vertices.clear();
         rain->getComponent<PhysicsData>()->verticesStable.clear();
         rain->localOnly = true;
@@ -461,10 +461,10 @@ void NetworkedGame::applyServerState(const ServerState &state) {
             // pData->velocity->direction.y = ed.velocity.y;
         } else {
             // For others: authoritative server transform
-            pData->position->x = ed.position.x;
-            pData->position->y = ed.position.y;
-            pData->velocity->direction.x = ed.velocity.x;
-            pData->velocity->direction.y = ed.velocity.y;
+            pData->position.x = ed.position.x;
+            pData->position.y = ed.position.y;
+            pData->velocity.direction.x = ed.velocity.x;
+            pData->velocity.direction.y = ed.velocity.y;
         }
     }
     for (auto e : localEntities) {

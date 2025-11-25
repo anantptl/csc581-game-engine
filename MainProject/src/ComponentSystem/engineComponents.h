@@ -4,7 +4,7 @@
 #include <vector>
 
 #include "Component.h"
-#include "data_structs.h"
+#include "../data_structs.h"
 
 // all components must abide by Component class structure
 
@@ -17,11 +17,11 @@ struct PhysicsData: public Component {
     float rotation = 0.0f;
 
     // movement calculation variables
-    std::unique_ptr<FloatPair>    size;
-    std::unique_ptr<FloatPair>    position;
-    std::unique_ptr<Velocity>     velocity;
-    std::unique_ptr<Acceleration> acceleration;
-    std::unique_ptr<Acceleration> angledAcceleration;
+    FloatPair size;
+    FloatPair position;
+    Velocity  velocity;
+    Acceleration acceleration;
+    Acceleration angledAcceleration;
 
 
     // friction logic
@@ -39,7 +39,7 @@ struct PhysicsData: public Component {
     //ellipse
     float width = 0.0f;
     float height = 0.0f;
-    std::unique_ptr<FloatPair> ellipseRadii;
+    FloatPair ellipseRadii;
 
     //polygons
     /** @brief POLYGON: List of points used for collision detection. Points are
@@ -69,7 +69,7 @@ struct GraphicsData: public Component {
     int textureID = -1;
     int currentFrame = 0;
     SDL_FRect textureBox = {0, 0, 0, 0};
-    std::unique_ptr<FloatPair>    scaling;
+    FloatPair scaling;
     int frameCounter = 0;
     int animation_delay = 50;
 

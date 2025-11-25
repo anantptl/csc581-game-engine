@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 #include "../EventSystem/event_manager.h"
-
+#include "../ComponentSystem/ComponentPool.h"
 
 /**
  * @class ServerEntityManager
@@ -22,6 +22,10 @@
  * singleton pattern to ensure only one instance exists throughout the
  * application.
  */
+
+template<typename>
+inline constexpr bool always_false_v = false;
+
 class ServerEntityManager {
   public:
     /**
@@ -197,6 +201,19 @@ class ServerEntityManager {
 
     EventManager* eventManager;
 
+    // Add a component of type T to this entity.
+    // Args are forwarded to T's constructor.
+    template<typename T, typename... Args>
+    T* addComponent(Entity& entity, Args&&... args);
+
+    // Get a component of type T from this entity (fast path via Entity's map).
+    template<typename T>
+    T* getComponent(Entity& entity);
+
+    // Remove T component of this entity (from pool).
+    template<typename T>
+    void removeComponent(Entity& entity);
+
   private:
     /** @brief Private constructor to enforce singleton pattern */
     ServerEntityManager();
@@ -208,6 +225,9 @@ class ServerEntityManager {
 
     /** @brief Entity pool for efficient memory management */
     EntityPool entityPool_;
+
+    ComponentPool<PhysicsData> physicsPool_;
+    ComponentPool<GraphicsData> graphicsPool_;
 
     /** @brief Destruction queue for deferred entity removal */
     DestructionQueue destructionQueue_;
@@ -221,4 +241,53 @@ class ServerEntityManager {
     /** @brief helper used to set up entity variables */
     Entity* createEntityHelper(FloatPair position, FloatPair scaling,
                                 int textureID, int clientId, __uint128_t id = 0);
+
+
+    // Utility to pick correct pool at compile-time
+    template<typename T>
+    ComponentPool<T>& getPoolFor();
 };
+
+
+template<typename T>
+ComponentPool<T>& ServerEntityManager::getPoolFor() {
+    if constexpr (std::is_same_v<T, PhysicsData>) {
+        return physicsPool_;
+    } else if constexpr (std::is_same_v<T, GraphicsData>) {
+        return graphicsPool_;
+    //} else if constexpr (std::is_same_v<T, Player>) {
+        //return playerPool_;
+    } else {
+        static_assert(always_false_v<T>,
+                      "No ComponentPool registered for this component type");
+    }
+}
+
+template<typename T, typename... Args>
+T* ServerEntityManager::addComponent(Entity& entity, Args&&... args) {
+    static_assert(std::is_base_of_v<Component, T>,
+                  "T must derive from Component");
+
+    auto& pool = getPoolFor<T>();
+    T* comp = pool.emplace(entity.entityID, std::forward<Args>(args)...);
+
+    comp->setOwner(&entity); // your Component base likely has this
+    comp->init();            // run component-specific init
+
+    entity.registerComponent<T>(comp); // store pointer inside Entity
+
+    return comp;
+}
+
+template<typename T>
+T* ServerEntityManager::getComponent(Entity& entity) {
+    return entity.getComponent<T>();
+}
+
+template<typename T>
+void ServerEntityManager::removeComponent(Entity& entity) {
+    auto& pool = getPoolFor<T>();
+    pool.remove(entity.entityID);
+    // you can also clear from entity.components if you want:
+    // entity.registerComponent<T>(nullptr); // or erase from map (add a method)
+}

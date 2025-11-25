@@ -90,18 +90,18 @@ void GameServer::updateGame(float deltaTime) {
     if (movingPlatform_) {
         auto *pDataMPlat = movingPlatform_->getComponent<PhysicsData>();
         auto *gDataMPlat = movingPlatform_->getComponent<GraphicsData>();
-        if (moveRight_ && pDataMPlat->position->x + 100 >= rightLimit_) {
-            pDataMPlat->position->x -= 2.0f;
+        if (moveRight_ && pDataMPlat->position.x + 100 >= rightLimit_) {
+            pDataMPlat->position.x -= 2.0f;
             moveRight_ = false;
-        } else if (!moveRight_ && pDataMPlat->position->x <= leftLimit_) {
-            pDataMPlat->position->x += 2.0f;
+        } else if (!moveRight_ && pDataMPlat->position.x <= leftLimit_) {
+            pDataMPlat->position.x += 2.0f;
             moveRight_ = true;
         }
 
         if (moveRight_) {
-            pDataMPlat->position->x += 2.0f;
+            pDataMPlat->position.x += 2.0f;
         } else {
-            pDataMPlat->position->x -= 2.0f;
+            pDataMPlat->position.x -= 2.0f;
         }
     }
 

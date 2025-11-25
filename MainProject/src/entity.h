@@ -6,11 +6,13 @@
 #include "data_structs.h"
 #include <mutex>
 #include <utility>
-#include "Component.h"  // must come before PhysicsData.h
+#include "ComponentSystem/Component.h"
 #include <unordered_map>
 #include <typeindex>
-#include "engineComponents.h"
+#include "ComponentSystem/engineComponents.h"
 
+class EntityManager; //forward declare for friend class
+class ServerEntityManager;
 
 /**
  * @class Entity
@@ -22,7 +24,24 @@
  * rendering, and animation. Entities can have physics applied to them and
  * support sprite sheet animations.
  */
-class Entity {
+
+constexpr uint32_t MAX_COMPONENTS = 8;
+
+// global counter shared by all component types
+inline uint8_t g_ComponentTypeCounter = 0;
+
+template<typename T>
+struct AutoComponentID {
+    static uint8_t value() {
+        static const uint8_t id = g_ComponentTypeCounter++;
+        return id;
+    }
+};
+
+
+
+
+struct Entity {
 
   public:
     /**
@@ -43,7 +62,7 @@ class Entity {
      * Frees memory allocated for position, scaling, velocity, and acceleration.
      * Note: Texture memory is managed separately by the EntityManager.
      */
-    ~Entity();
+    ~Entity() = default;
 
     // Deep copy
     // Entity(const Entity& other);
@@ -53,18 +72,15 @@ class Entity {
     // Entity(Entity&& other) noexcept;
     // Entity& operator=(Entity&& other) noexcept;
 
-    // Add a new component of type T
-    template<typename T, typename... Args>
-    T* addComponent(Args&&... args);
-
     // Retrieve an existing component of type T
     template<typename T>
-    T* getComponent();
 
     // THIS IS FOR COMPONENT UPDATES, NOT PHYSICS, RENDERING, ETC
     void update(float dt);
     //SAME AS ABOVE, FOR COMPONENTS ONLY
     void initComponents();
+
+    void update(float dt);
 
     /** @brief this is called after all variables, textures, and assets for this
      * entity is loaded in */
@@ -83,30 +99,31 @@ class Entity {
     bool localOnly = false;
     bool isActive = true;
     mutable std::mutex mtx;
+    template<typename T>
+
+    T* getComponent() {
+        const uint8_t cid = AutoComponentID<T>::value();
+        if (!(componentMask & (1ull << cid))) return nullptr;
+        return static_cast<T*>(components[cid]);
+    }
+
+    template<typename T>
+    void registerComponent(T* comp) {
+        const uint8_t cid = AutoComponentID<T>::value();
+        components[cid] = comp;
+        componentMask |= (1ull << cid);
+        componentCount++;
+    }
 
   private:
-    std::unordered_map<std::type_index, std::unique_ptr<Component>> components;
+    friend class EntityManager; // entity manager can see into all entity objects
+    friend class ServerEntityManager; // entity manager can see into all entity objects
 
-    std::string eName;
+    // Entity sees all components as Component*; T-casts happen in template accessors.
+    Component* components[MAX_COMPONENTS] = {};
+    uint64_t componentMask = 0;
+
+    FixedString<16> eName;
+
+    int componentCount = 0;
 };
-
-// Template Definitions - must be in header to allow for proper 'template' behavior.
-// otherwise, a template for every object type is required if declared in the cpp
-
-template<typename T, typename... Args>
-T* Entity::addComponent(Args&&... args) {
-    auto type = std::type_index(typeid(T));
-    auto comp = std::make_unique<T>(std::forward<Args>(args)...);
-    comp->setOwner(this);
-    T* ptr = comp.get();
-    components[type] = std::move(comp);
-    ptr->init();
-    return ptr;
-}
-
-template<typename T>
-T* Entity::getComponent() {
-    auto it = components.find(std::type_index(typeid(T)));
-    if (it == components.end()) return nullptr;
-    return static_cast<T*>(it->second.get());
-}

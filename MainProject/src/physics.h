@@ -8,7 +8,7 @@
 /**
  * forward declaration
  */
-class Entity;
+struct Entity;
 
 /**
  * **PHYSICS**

@@ -24,7 +24,7 @@ void Server_Object_Manager::createStaticPlatforms(int textureID) {
         if (platform) {
             platform->setPhysicsApplied(false);
             gData->textureID = textureID;
-            *(gData->scaling) = platformScaling; // *() <- this thing goes to the memory
+            (gData->scaling) = platformScaling; // *() <- this thing goes to the memory
                                  // location of platform->scaling
                                  // and yeets a deep copy into there
         }
@@ -41,8 +41,8 @@ Entity *Server_Object_Manager::createMovingPlatform(int textureID, float startin
         auto *gData = movingPlatform_->getComponent<GraphicsData>();
         movingPlatform_->setPhysicsApplied(false);
         gData->textureID = textureID;
-        movingPlatform_->getComponent<PhysicsData>()->velocity->direction.x = 100.0f;
-        *(gData->scaling) = {3.0f, 3.0f};
+        movingPlatform_->getComponent<PhysicsData>()->velocity.direction.x = 100.0f;
+        (gData->scaling) = {3.0f, 3.0f};
     }
 
     return movingPlatform_;

@@ -11,7 +11,7 @@
 #include "../data_structs.h"
 
 // Forward declare your engine entity type.
-class Entity;
+struct Entity;
 
 /**
  * @brief Type-safe union for event parameter values.

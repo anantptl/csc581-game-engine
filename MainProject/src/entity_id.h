@@ -15,8 +15,8 @@
  * its generation is incremented, making old EntityIDs invalid.
  */
 struct EntityID {
-    int generation; //dependent per client
-    int index; //dependent per client
+    uint32_t generation; //dependent per client
+    uint32_t index; //dependent per client
     /**
      * @brief Default constructor creates invalid EntityID
      */
@@ -39,7 +39,7 @@ struct EntityID {
      * @brief Check if this EntityID is valid (generation > 0)
      * @return True if valid, false otherwise
      */
-    bool isValid() const { return generation != 0; }
+    bool isValid() const { return generation > 0; }
 
     /**
      * @brief Equality comparison
@@ -68,13 +68,18 @@ struct EntityID {
         return generation < other.generation;
     }
 
-    /**
-     * @brief Hash function for use in unordered containers
-     * @return Hash value
-     */
-    size_t hash() const {
-        return static_cast<size_t>(index) |
-               (static_cast<size_t>(generation) << 24);
+};
+
+struct EntityIDHasher {
+    std::size_t operator()(const EntityID& id) const noexcept {
+        // simple 64-bit mix
+        uint64_t v = (static_cast<uint64_t>(id.generation) << 32) | id.index;
+        v ^= v >> 33;
+        v *= 0xff51afd7ed558ccdULL;
+        v ^= v >> 33;
+        v *= 0xc4ceb9fe1a85ec53ULL;
+        v ^= v >> 33;
+        return static_cast<std::size_t>(v);
     }
 };
 

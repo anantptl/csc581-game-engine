@@ -51,10 +51,9 @@ add_executable(server
   src/Server_GameClient_Code/server_main.cpp
  src/camera_manager.cpp
  src/camera_manager.h
- src/Component.cpp
- src/Component.h
- src/engineComponents.cpp
- src/engineComponents.h
+        src/ComponentSystem/Component.h
+        src/ComponentSystem/engineComponents.cpp
+        src/ComponentSystem/engineComponents.h
         src/UUID.cpp
         src/UUID.h
         src/Render.cpp
@@ -63,6 +62,7 @@ add_executable(server
   src/EventEngineDelegates/ObjectEvents.h
         src/EventEngineDelegates/EngineNetworkEvents.cpp
         src/EventEngineDelegates/EngineNetworkEvents.h
+        src/ComponentSystem/ComponentPool.h
 )
 
 # Client executable (with SDL)
@@ -100,10 +100,9 @@ add_executable(client
         src/Client_Files/NetworkedGame.h
  src/camera_manager.cpp
  src/camera_manager.h
-       src/Component.cpp
-       src/Component.h
-       src/engineComponents.cpp
-       src/engineComponents.h
+        src/ComponentSystem/Component.h
+        src/ComponentSystem/engineComponents.cpp
+        src/ComponentSystem/engineComponents.h
         src/UUID.cpp
         src/UUID.h
         src/EventSystem/EventTypes.h
@@ -127,6 +126,7 @@ add_executable(client
         src/EventEngineDelegates/ClientNetworkEvents.h
         src/EventEngineDelegates/ReplayEvents.cpp
         src/EventEngineDelegates/ReplayEvents.h
+        src/ComponentSystem/ComponentPool.h
 )
 
 ## Single player executable (with SDL, no networking)

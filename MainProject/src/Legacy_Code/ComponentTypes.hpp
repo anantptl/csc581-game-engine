@@ -8,7 +8,7 @@
 #include <vector>
 
 // Forward declarations
-class Entity;
+struct Entity;
 
 /**
  * @file ComponentTypes.hpp

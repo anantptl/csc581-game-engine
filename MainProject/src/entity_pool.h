@@ -16,22 +16,19 @@
  * old EntityIDs pointing to this slot.
  */
 struct EntitySlot {
-    Entity *entity = nullptr; // Pointer to the entity (nullptr if empty)
-    uint32_t generation = 0;  // Generation counter (0 = empty slot)
-    bool isActive = false;    // Whether this slot is currently in use
+    alignas(Entity) unsigned char storage[sizeof(Entity)];
+    Entity* entity = nullptr;
+    uint32_t generation = 0;
+    bool isActive = false;
 
-    /**
-     * @brief Check if this slot is empty
-     * @return True if slot is empty (generation == 0)
-     */
+    Entity* getEntityPtr() {
+        return reinterpret_cast<Entity*>(&storage[0]);
+    }
+
     bool isEmpty() const { return generation == 0; }
-
-    /**
-     * @brief Check if this slot is active
-     * @return True if slot is active and has a valid entity
-     */
     bool isActiveSlot() const { return isActive && entity != nullptr; }
 };
+
 
 /**
  * @class EntityPool
@@ -114,21 +111,9 @@ class EntityPool {
 
   private:
     std::vector<EntitySlot> slots_;    // Fixed-size entity slots
-    std::queue<uint32_t> freeIndices_; // Queue of recycled indices
+    std::vector<uint32_t>   freeIndices_;
     uint32_t nextIndex_;               // Next available index for new entities
     uint32_t maxEntities_;             // Maximum number of entities
     uint32_t activeCount_;             // Current number of active entities
 
-    /**
-     * @brief Get the next available index (either from free queue or
-     * nextIndex_)
-     * @return Available index, or maxEntities_ if pool is full
-     */
-    uint32_t getNextIndex();
-
-    /**
-     * @brief Add an index to the free queue for recycling
-     * @param index Index to recycle
-     */
-    void recycleIndex(uint32_t index);
 };

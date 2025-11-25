@@ -11,7 +11,7 @@
 #include "../Server_GameClient_Code/Server_Object_Manager.h"
 
 ServerEntityManager::ServerEntityManager()
-    : frameCounter(0), entityPool_(10000) {
+    : frameCounter(0), entityPool_(10000), physicsPool_(10000), graphicsPool_(10000) {
     DEBUG_LOG("ServerEntityManager", "Constructor called");
 }
 
@@ -111,16 +111,16 @@ Entity* ServerEntityManager::createEntityHelper(FloatPair position,
         throw std::runtime_error("Failed to create entity in pool");
     }
 
-    entity->addComponent<PhysicsData>();
-    entity->addComponent<GraphicsData>();
+    addComponent<PhysicsData>(*entity);
+    addComponent<GraphicsData>(*entity);
     entity->initComponents();
     auto pData = entity->getComponent<PhysicsData>();
     auto gData = entity->getComponent<GraphicsData>();
 
-    pData->position->x = position.x;
-    pData->position->y = position.y;
-    gData->scaling->x = scaling.x;
-    gData->scaling->y = scaling.y;
+    pData->position.x = position.x;
+    pData->position.y = position.y;
+    gData->scaling.x = scaling.x;
+    gData->scaling.y = scaling.y;
 
     if (textureID >= 0 && textureID < textures.size()) {
         gData->textureID = textureID;
@@ -158,6 +158,8 @@ bool ServerEntityManager::destroyEntityImmediate(Entity* entity) {
     event.setEntity("Entity", entity);
     event.setUUID("UUID", entity->UUID);
     eventManager->queue(event);
+    physicsPool_.remove(entity->entityID);
+    graphicsPool_.remove(entity->entityID);
     bool success = entityPool_.destroyEntity(entity);
 
     const EntityID* id = &entity->entityID;
@@ -181,6 +183,8 @@ void ServerEntityManager::destroyEntity(Entity* entity) {
     DEBUG_LOG("EntityManager", "Scheduling entity destruction for ID (index: " +
                                    std::to_string(entity->entityID.index) + ", generation: " +
                                    std::to_string(entity->entityID.generation) + ")");
+    physicsPool_.remove(entity->entityID);
+    graphicsPool_.remove(entity->entityID);
     destructionQueue_.scheduleDestruction(entity);
 }
 
@@ -251,10 +255,10 @@ void ServerEntityManager::setEntityTexture(Entity *entity, int textureID) {
         gData->texture = texture;
         gData->textureBox.w = texture->srcRect.w /
         gData->texture->framesInTexture *
-        gData->scaling->x;
-        gData->textureBox.h = texture->srcRect.h * gData->scaling->y;
-        gData->textureBox.x = pData->position->x;
-        gData->textureBox.y = pData->position->y;
+        gData->scaling.x;
+        gData->textureBox.h = texture->srcRect.h * gData->scaling.y;
+        gData->textureBox.x = pData->position.x;
+        gData->textureBox.y = pData->position.y;
     }
 }
 

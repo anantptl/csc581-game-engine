@@ -14,8 +14,8 @@ void Render::UpdateEntity(Entity* entity, float deltaTime) {
     int animation_delay = gData->animation_delay;
 
     frameCounter++;
-    textureBox.x = pData->position->x;
-    textureBox.y = pData->position->y;
+    textureBox.x = pData->position.x;
+    textureBox.y = pData->position.y;
 
     if (entity->ownerClientId > -1) {
         if (texture && texture->framesInTexture > 1) {

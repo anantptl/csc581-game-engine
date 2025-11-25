@@ -10,22 +10,31 @@
 #include "physics.h"
 #include "UUID.h"
 
-Entity::Entity() : ownerClientId(-1), UUID(UUID::genUUID()), entityID({0,0}) {}
-
-Entity::Entity(int clientId, EntityID id) : ownerClientId(clientId), UUID(UUID::genUUID()), entityID(id) {}
-
-Entity::Entity(int clientId, EntityID id, __uint128_t uuid) : ownerClientId(clientId), UUID(uuid), entityID(id){}
-
-Entity::~Entity() {
-    for (auto& [_, component] : components)
-        component->onDestroy();
+Entity::Entity()
+    : ownerClientId(-1),
+      UUID(UUID::genUUID()),
+      entityID({0,0})
+{
 }
 
+Entity::Entity(int clientId, EntityID id)
+    : ownerClientId(clientId),
+      UUID(UUID::genUUID()),
+      entityID(id)
+{
+}
+
+Entity::Entity(int clientId, EntityID id, __uint128_t uuid)
+    : ownerClientId(clientId),
+      UUID(uuid),
+      entityID(id)
+{
+}
 
 void Entity::initializeVariables() {
 
-    auto pData = this->getComponent<PhysicsData>();
-    auto gData = this->getComponent<GraphicsData>();
+    auto* pData = this->getComponent<PhysicsData>();
+    auto* gData = this->getComponent<GraphicsData>();
 
 
     if (pData->mass <= 0.0f) {
@@ -48,7 +57,7 @@ void Entity::initializeVariables() {
         const float a = pData->width * 0.5f;
         const float b = pData->height * 0.5f;
         pData->inertia = 0.25f * pData->mass * (a * a + b * b);
-        pData->ellipseRadii = std::make_unique<FloatPair>(FloatPair{a, b});;
+        pData->ellipseRadii = {a, b};
         break;
     }
 
@@ -105,19 +114,29 @@ void Entity::setPhysicsApplied(bool physics) {
 }
 
 void Entity::setGravityApplied(bool gravity) {
-    auto *pData = this->getComponent<PhysicsData>();
-    pData->physicsApplied = gravity;
+    if (auto* phys = getComponent<PhysicsData>()) {
+        phys->gravityApplied = gravity;
+    }
 }
 
 
 void Entity::update(float dt) {
-    for (auto& [_, component] : components)
-        component->update(dt);
+    // Iterate over fixed array of component pointers
+    for (uint32_t i = 0; i < componentCount; i++) {
+        Component* comp = components[i];
+        if (comp) {
+            comp->update(dt);
+        }
+    }
 }
 
 void Entity::initComponents() {
-    for (auto& [_, component] : components) {
-        component->init();
-        component->setOwner(this);
+    // Iterate over fixed array of component pointers
+    for (uint32_t i = 0; i < componentCount; i++) {
+        Component* comp = components[i];
+        if (comp) {
+            comp->setOwner(this);
+            comp->init();
+        }
     }
 }

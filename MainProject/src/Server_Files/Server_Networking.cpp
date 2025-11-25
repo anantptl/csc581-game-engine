@@ -207,8 +207,8 @@ void Server_Networking::handleMoveBatch(int clientId, const uint8_t *payload,
 
         auto pData = entity->getComponent<PhysicsData>();
 
-        *(pData->position) = snap->position;
-        pData->velocity->direction = snap->velocity;
+        (pData->position) = snap->position;
+        pData->velocity.direction = snap->velocity;
 
     }
 }
@@ -289,12 +289,12 @@ void Server_Networking::broadcastStateUpdate() {
         auto *pData = entity->getComponent<PhysicsData>();
         auto *gData = entity->getComponent<GraphicsData>();;
         netStruct.uuid = {entity->UUID};
-        netStruct.position = *(pData->position);
-        netStruct.velocity = pData->velocity->direction;
+        netStruct.position = (pData->position);
+        netStruct.velocity = pData->velocity.direction;
         netStruct.ownerClientId = entity->ownerClientId;
         netStruct.isActive = entity->isActive;
         netStruct.textureId = gData->textureID;
-        netStruct.scaling = {gData->scaling->x, gData->scaling->y};
+        netStruct.scaling = {gData->scaling.x, gData->scaling.y};
         netStruct.isActive = entity->isActive;
         netStruct.physicsApplied = pData->physicsApplied;
         netStruct.gravityApplied = pData->gravityApplied;
@@ -348,12 +348,12 @@ void Server_Networking::broadcastNewOwnership()
             auto *pData = entity->getComponent<PhysicsData>();
             auto *gData = entity->getComponent<GraphicsData>();
             netStruct.uuid = {entity->UUID};
-            netStruct.position = *(pData->position);
-            netStruct.velocity = pData->velocity->direction;
+            netStruct.position = (pData->position);
+            netStruct.velocity = pData->velocity.direction;
             netStruct.ownerClientId = entity->ownerClientId;
             netStruct.isActive = entity->isActive;
             netStruct.textureId = gData->textureID;
-            netStruct.scaling = {gData->scaling->x, gData->scaling->y};
+            netStruct.scaling = {gData->scaling.x, gData->scaling.y};
             out[k++] = netStruct;
         }
     }

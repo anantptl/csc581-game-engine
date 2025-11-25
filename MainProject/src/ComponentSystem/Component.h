@@ -1,7 +1,7 @@
 #pragma once
 #include <string>
 
-class Entity;
+struct Entity;
 
 /**
  * @brief Base class for all components that can be attached to an Entity.
@@ -16,7 +16,7 @@ public:
     virtual void onDestroy() {}
 
     // helpful to know what components we have - also allows for dirty identification of components, hashes/guid
-    // systems required later beyond csc584
+    // systems required later beyond csc581
     virtual std::string getName() const = 0;
 
     // Assigns the owning entity

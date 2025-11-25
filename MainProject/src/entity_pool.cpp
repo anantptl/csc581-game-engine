@@ -13,6 +13,10 @@ EntityPool::EntityPool(uint32_t maxEntities)
         slots_[i] = EntitySlot();
     }
 
+    freeIndices_.reserve(maxEntities);
+    for (uint32_t i = 0; i < maxEntities; ++i) {
+        freeIndices_.push_back(maxEntities - 1 - i);
+    }
     std::cout << "EntityPool initialized with capacity: " << maxEntities_
               << std::endl;
 }
@@ -23,75 +27,60 @@ EntityPool::~EntityPool() {
 }
 
 Entity* EntityPool::createEntity(int clientId, __uint128_t uuid) {
-    if (activeCount_ >= maxEntities_) {
-        std::cerr << "EntityPool: Cannot create entity - pool is full ("
-                  << activeCount_ << "/" << maxEntities_ << ")" << std::endl;
-        throw std::runtime_error("EntityPool: Cannot create entity - pool is full");
+    if (freeIndices_.empty()) {
+        throw std::runtime_error("EntityPool is full");
     }
 
-    uint32_t index = getNextIndex();
-    if (index >= maxEntities_) {
-        std::cerr << "EntityPool: No available indices" << std::endl;
-        throw std::runtime_error("EntityPool: No available indices");
-    }
+    uint32_t index = freeIndices_.back();
+    freeIndices_.pop_back();
+    auto& slot = slots_[index];
 
-    EntitySlot &slot = slots_[index];
     slot.generation++;
-    EntityID id(index, slot.generation);
-    if (uuid == 0)
-        slot.entity = new Entity(clientId, id);
-    else
-        slot.entity = new Entity(clientId, id, uuid);
-    slot.isActive = true;
 
+    EntityID id(index, slot.generation);
+
+    Entity* loc = slot.getEntityPtr();
+
+    if (uuid == 0)
+        slot.entity = new (loc) Entity(clientId, id);
+    else
+        slot.entity = new (loc) Entity(clientId, id, uuid);
+
+    slot.isActive = true;
     activeCount_++;
 
-
-    std::cout << "EntityPool: Created entity at index " << index
-              << " (generation " << slot.generation << ")" << std::endl;
-
-    return slots_[index].entity;
+    return slot.entity;
 }
 
+
 bool EntityPool::destroyEntity(Entity* entity) {
-    const EntityID* id = &entity->entityID;
-    if (!id->isValid() || id->index >= maxEntities_) {
-        std::cerr << "EntityPool: Invalid EntityID for destruction"
-                  << std::endl;
+    if (!entity)
         return false;
-    }
 
-    EntitySlot &slot = slots_[id->index];
-
-    if (!slot.isActive || slot.generation != id->generation) {
-        std::cerr << "EntityPool: EntityID generation mismatch - entity may "
-                     "already be destroyed"
-                  << std::endl;
+    uint32_t index = entity->entityID.index;
+    if (index >= slots_.size())
         return false;
-    }
 
-    if (slot.entity) {
-        delete slot.entity;
-        slot.entity = nullptr;
-    }
+    EntitySlot& slot = slots_[index];
 
+    if (!slot.isActive)
+        return false;
+
+    // Call destructor but DO NOT free memory
+    slot.entity->~Entity();
+
+    slot.entity = nullptr;
     slot.isActive = false;
-    slot.generation++;
-
-    recycleIndex(id->index);
-
+    freeIndices_.push_back(index);
     activeCount_--;
-
-    std::cout << "EntityPool: Destroyed entity at index " << id->index
-              << " (new generation " << slot.generation << ")" << std::endl;
 
     return true;
 }
 
+
 Entity *EntityPool::getEntity(EntityID id) const {
-    if (!isValid(id)) {
+    if (!id.isValid() || id.index >= slots_.size())
         return nullptr;
-    }
 
     return slots_[id.index].entity;
 }
@@ -123,40 +112,20 @@ std::vector<Entity*> EntityPool::getActiveEntities() const {
 void EntityPool::clear() {
     for (uint32_t i = 0; i < maxEntities_; ++i) {
         EntitySlot &slot = slots_[i];
-        if (slot.entity) {
-            delete slot.entity;
-            slot.entity = nullptr;
+        if (slot.isActive && slot.entity) {
+            slot.entity->~Entity();
         }
+        slot.entity = nullptr;
         slot.isActive = false;
         slot.generation = 0;
     }
 
-    while (!freeIndices_.empty()) {
-        freeIndices_.pop();
-    }
+    freeIndices_.clear();
+    freeIndices_.reserve(maxEntities_);
+    for (uint32_t i = 0; i < maxEntities_; ++i)
+        freeIndices_.push_back(maxEntities_ - 1 - i);
 
-    nextIndex_ = 0;
     activeCount_ = 0;
-
-    std::cout << "EntityPool: Cleared all entities" << std::endl;
 }
 
-uint32_t EntityPool::getNextIndex() {
-    if (!freeIndices_.empty()) {
-        uint32_t index = freeIndices_.front();
-        freeIndices_.pop();
-        return index;
-    }
 
-    if (nextIndex_ < maxEntities_) {
-        return nextIndex_++;
-    }
-
-    return maxEntities_;
-}
-
-void EntityPool::recycleIndex(uint32_t index) {
-    if (index < maxEntities_) {
-        freeIndices_.push(index);
-    }
-}

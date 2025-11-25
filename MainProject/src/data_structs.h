@@ -1,10 +1,11 @@
 // this file has minor AI assistance
 
 #pragma once
+#include <cstring>
 #include <SDL3/SDL.h>
 #include "entity_id.h"
 
-class Entity;
+struct Entity;
 /**
  * @brief  this is used to define what shape an entity is. By default, an entity
  * is a polygon and setup as a rectangle with the dimensions of its texture.
@@ -63,4 +64,36 @@ struct Color {
     Uint8 g;
     Uint8 b;
     Uint8 a;
+};
+
+template<size_t N>
+struct FixedString {
+    char data[N];
+
+    FixedString() { data[0] = '\0'; }
+
+    FixedString(const char* s) {
+        *this = s;
+    }
+
+    FixedString(const std::string& s) {
+        *this = s;
+    }
+
+    FixedString& operator=(const std::string& s) {
+        std::strncpy(data, s.c_str(), N - 1);
+        data[N - 1] = '\0';
+        return *this;
+    }
+
+    FixedString& operator=(const char* s) {
+        if (!s) { data[0] = '\0'; return *this; }
+        std::strncpy(data, s, N - 1);
+        data[N - 1] = '\0';
+        return *this;
+    }
+
+    operator std::string() const {
+        return std::string(data);
+    }
 };
