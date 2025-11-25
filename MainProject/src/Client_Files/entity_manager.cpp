@@ -124,8 +124,6 @@ Entity* EntityManager::createEntityHelper(FloatPair position,
                   << " (texture count: " << textures.size() << ")" << std::endl;
     }
 
-    std::cout << "EntityManager: Created entity with ID (index: " << entity->entityID.index
-              << ", generation: " << entity->entityID.generation << ")" << std::endl;
 
     return entity;
 }
@@ -177,7 +175,7 @@ void EntityManager::destroyEntity(Entity* entity) {
     destructionQueue_.scheduleDestruction(entity);
 }
 
-Entity *EntityManager::getEntity(EntityID id) const {
+Entity *EntityManager::getEntity(EntityID id) {
     // TRACK_MUTEX_LOCK("EntityManager::accessMutex");
     std::lock_guard<std::mutex> lock(accessMutex);
     // TRACK_MUTEX_UNLOCK("EntityManager::accessMutex");

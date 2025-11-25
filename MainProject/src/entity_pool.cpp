@@ -35,6 +35,7 @@ Entity* EntityPool::createEntity(int clientId, __uint128_t uuid) {
     freeIndices_.pop_back();
     auto& slot = slots_[index];
 
+    EntitySlot &slot = slots_[index];
     slot.generation++;
 
     EntityID id(index, slot.generation);
@@ -47,6 +48,7 @@ Entity* EntityPool::createEntity(int clientId, __uint128_t uuid) {
         slot.entity = new (loc) Entity(clientId, id, uuid);
 
     slot.isActive = true;
+
     activeCount_++;
 
     return slot.entity;

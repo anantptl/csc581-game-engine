@@ -15,7 +15,7 @@ class EntityManager; //forward declare for friend class
 class ServerEntityManager;
 
 /**
- * @class Entity
+ * @struct Entity
  * @brief Represents a game entity with position, texture, physics, and
  * animation capabilities
  *
