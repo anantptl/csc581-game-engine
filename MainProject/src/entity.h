@@ -90,7 +90,7 @@ struct Entity {
 
     void setGravityApplied(bool gravity);
 
-    const std::string& name() const { return eName; }
+    std::string name() const { return eName; }
 
     const int ownerClientId;
     const __uint128_t  UUID;
