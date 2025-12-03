@@ -67,10 +67,10 @@ add_library(GameEngine STATIC
     ${GAME_ENGINE_SOURCE_DIR}/debug_system.h
     ${GAME_ENGINE_SOURCE_DIR}/camera_manager.cpp
     ${GAME_ENGINE_SOURCE_DIR}/camera_manager.h
-    ${GAME_ENGINE_SOURCE_DIR}/Component.cpp
-    ${GAME_ENGINE_SOURCE_DIR}/Component.h
-    ${GAME_ENGINE_SOURCE_DIR}/engineComponents.cpp
-    ${GAME_ENGINE_SOURCE_DIR}/engineComponents.h
+    ${GAME_ENGINE_SOURCE_DIR}/ComponentSystem/Component.h
+    ${GAME_ENGINE_SOURCE_DIR}/ComponentSystem/engineComponents.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/ComponentSystem/engineComponents.h
+    ${GAME_ENGINE_SOURCE_DIR}/ComponentSystem/ComponentPool.h
     ${GAME_ENGINE_SOURCE_DIR}/destruction_queue.cpp
     ${GAME_ENGINE_SOURCE_DIR}/destruction_queue.h
 
@@ -94,8 +94,6 @@ add_library(GameEngine STATIC
     ${GAME_ENGINE_SOURCE_DIR}/Server_Files/ServerEntityManager.h
     ${GAME_ENGINE_SOURCE_DIR}/Server_Files/ServerJobSystem.cpp
     ${GAME_ENGINE_SOURCE_DIR}/Server_Files/ServerJobSystem.h
-    ${GAME_ENGINE_SOURCE_DIR}/Server_Files/ServerDestructionQueue.cpp
-    ${GAME_ENGINE_SOURCE_DIR}/Server_Files/ServerDestructionQueue.h
 
     # Job system
     ${GAME_ENGINE_SOURCE_DIR}/JobSystem.cpp
@@ -125,8 +123,12 @@ add_library(GameEngine STATIC
     ${GAME_ENGINE_SOURCE_DIR}/EventEngineDelegates/RenderEvents.h
     ${GAME_ENGINE_SOURCE_DIR}/EventEngineDelegates/ObjectEvents.cpp
     ${GAME_ENGINE_SOURCE_DIR}/EventEngineDelegates/ObjectEvents.h
+    ${GAME_ENGINE_SOURCE_DIR}/EventEngineDelegates/EngineNetworkEvents.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/EventEngineDelegates/EngineNetworkEvents.h
     ${GAME_ENGINE_SOURCE_DIR}/EventEngineDelegates/ClientNetworkEvents.cpp
     ${GAME_ENGINE_SOURCE_DIR}/EventEngineDelegates/ClientNetworkEvents.h
+    ${GAME_ENGINE_SOURCE_DIR}/EventEngineDelegates/ReplayEvents.cpp
+    ${GAME_ENGINE_SOURCE_DIR}/EventEngineDelegates/ReplayEvents.h
 )
 
 # Public include directories

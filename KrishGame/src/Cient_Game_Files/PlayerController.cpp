@@ -17,23 +17,23 @@ void PlayerController::onEvent(const Event &event) {
         auto *pData = player->getComponent<PhysicsData>();
         switch (key) {
         case ULTRA_BOOST:
-            pData->velocity->direction.y = -moveSpeed * 4.0f;
+            pData->velocity.direction.y = -moveSpeed * 4.0f;
             break;
         case BOOST:
-            pData->velocity->direction.y = -moveSpeed * 2.0f;
+            pData->velocity.direction.y = -moveSpeed * 2.0f;
             ;
             break;
         case UP:
-            pData->velocity->direction.y = -moveSpeed;
+            pData->velocity.direction.y = -moveSpeed;
             break;
         case DOWN:
-            pData->velocity->direction.y = moveSpeed;
+            pData->velocity.direction.y = moveSpeed;
             break;
         case LEFT:
-            pData->velocity->direction.x = -moveSpeed;
+            pData->velocity.direction.x = -moveSpeed;
             break;
         case RIGHT:
-            pData->velocity->direction.x = moveSpeed;
+            pData->velocity.direction.x = moveSpeed;
             break;
         }
     }
@@ -43,7 +43,7 @@ void PlayerController::onEvent(const Event &event) {
         switch (key) {
         case LEFT:
         case RIGHT:
-            player->getComponent<PhysicsData>()->velocity->direction.x = 0.0f;
+            player->getComponent<PhysicsData>()->velocity.direction.x = 0.0f;
             break;
         }
     }

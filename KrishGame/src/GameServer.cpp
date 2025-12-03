@@ -63,7 +63,7 @@ bool GameServer::initialize() {
         enemy_->setGravityApplied(false);
         gData->textureID = 2;
         gData->currentFrame = 0;
-        *(gData->scaling) = {3.0f, 3.0f};
+        gData->scaling = {3.0f, 3.0f};
     }
 
     // Create checkpoint cup 20 units higher than enemy (50, 30)
@@ -79,7 +79,7 @@ bool GameServer::initialize() {
         checkpointCup_->setGravityApplied(false);
         gData->textureID = 3;
         gData->currentFrame = 0;
-        *(gData->scaling) = {3.0f, 3.0f};
+        gData->scaling = {3.0f, 3.0f};
     }
 
     running_ = true;
@@ -129,19 +129,19 @@ void GameServer::updateGame(float deltaTime) {
         }
 
         // Check boundaries and reverse direction if needed
-        if (moveRight_ && pDataMPlat->position->x + 100 >= rightLimit_) {
-            pDataMPlat->position->x -= platformSpeed_;
+        if (moveRight_ && pDataMPlat->position.x + 100 >= rightLimit_) {
+            pDataMPlat->position.x -= platformSpeed_;
             moveRight_ = false;
-        } else if (!moveRight_ && pDataMPlat->position->x <= leftLimit_) {
-            pDataMPlat->position->x += platformSpeed_;
+        } else if (!moveRight_ && pDataMPlat->position.x <= leftLimit_) {
+            pDataMPlat->position.x += platformSpeed_;
             moveRight_ = true;
         }
 
         // Move platform based on current direction
         if (moveRight_) {
-            pDataMPlat->position->x += platformSpeed_;
+            pDataMPlat->position.x += platformSpeed_;
         } else {
-            pDataMPlat->position->x -= platformSpeed_;
+            pDataMPlat->position.x -= platformSpeed_;
         }
 
         // Update world vertices for collision detection
@@ -156,20 +156,20 @@ void GameServer::updateGame(float deltaTime) {
         }
 
         // Check boundaries and reverse direction if needed
-        if (enemyMoveRight_ && pDataEnemy->position->x >= enemyRightLimit_) {
-            pDataEnemy->position->x -= enemySpeed_;
+        if (enemyMoveRight_ && pDataEnemy->position.x >= enemyRightLimit_) {
+            pDataEnemy->position.x -= enemySpeed_;
             enemyMoveRight_ = false;
         } else if (!enemyMoveRight_ &&
-                   pDataEnemy->position->x <= enemyLeftLimit_) {
-            pDataEnemy->position->x += enemySpeed_;
+                   pDataEnemy->position.x <= enemyLeftLimit_) {
+            pDataEnemy->position.x += enemySpeed_;
             enemyMoveRight_ = true;
         }
 
         // Move enemy based on current direction
         if (enemyMoveRight_) {
-            pDataEnemy->position->x += enemySpeed_;
+            pDataEnemy->position.x += enemySpeed_;
         } else {
-            pDataEnemy->position->x -= enemySpeed_;
+            pDataEnemy->position.x -= enemySpeed_;
         }
 
         // Update world vertices for collision detection
