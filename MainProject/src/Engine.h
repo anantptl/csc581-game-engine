@@ -7,7 +7,7 @@
 #include "Client_Files/entity_manager.h"
 #include "InputSystem.h"
 #include "physics.h"
-#include "Client_Files/window_manager.h"
+#include "window_manager.h"
 #include <memory>
 
 #include "JobSystem.h"
