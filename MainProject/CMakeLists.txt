@@ -21,63 +21,63 @@ pkg_check_modules(ZMQ REQUIRED libzmq)
 pkg_check_modules(CPPZMQ REQUIRED cppzmq)
 
 # Server executable (headless)
-add_executable(server
-        src/Legacy_Code/Server_GameClient_Code/server_entry.cpp
-        src/Legacy_Code/Server_GameClient_Code/server_entry.h
-        src/Legacy_Code/Server_GameClient_Code/GameServer.cpp
-        src/Legacy_Code/Server_GameClient_Code/Server_Object_Manager.cpp
- src/physics.cpp
- src/entity.cpp
- src/entity_pool.cpp
- src/Config.cpp
- src/debug_system.cpp
- src/Config.h
- src/data_structs.h
- src/IGame.h
- src/entity_id.h
- src/entity_pool.h
- src/debug_system.h
- debug_config.h
-        src/Legacy_Code/Server_Files/Server_Networking.cpp
-        src/Legacy_Code/Server_Files/Server_Networking.h
-        src/Legacy_Code/Server_Files/ServerRenderer.cpp
-        src/Legacy_Code/Server_Files/ServerRenderer.h
-        src/Legacy_Code/Server_Files/ServerEntityManager.cpp
-        src/Legacy_Code/Server_Files/ServerEntityManager.h
-  src/JobSystem.cpp
-  src/JobSystem.h
-  src/destruction_queue.cpp
-  src/destruction_queue.h
-        src/Legacy_Code/Server_GameClient_Code/server_main.cpp
- src/camera_manager.cpp
- src/camera_manager.h
-        src/ComponentSystem/Component.h
-        src/ComponentSystem/engineComponents.cpp
-        src/ComponentSystem/engineComponents.h
-        src/UUID.cpp
-        src/UUID.h
-        src/Render.cpp
-        src/Render.h
-  src/EventEngineDelegates/ObjectEvents.cpp
-  src/EventEngineDelegates/ObjectEvents.h
-        src/EventEngineDelegates/EngineNetworkEvents.cpp
-        src/EventEngineDelegates/EngineNetworkEvents.h
-        src/ComponentSystem/ComponentPool.h
-)
+#add_executable(server
+#        src/Legacy_Code/Server_GameClient_Code/server_entry.cpp
+#        src/Legacy_Code/Server_GameClient_Code/server_entry.h
+#        src/Legacy_Code/Server_GameClient_Code/GameServer.cpp
+#        src/Legacy_Code/Server_GameClient_Code/Server_Object_Manager.cpp
+# src/physics.cpp
+# src/entity.cpp
+# src/entity_pool.cpp
+# src/Config.cpp
+# src/debug_system.cpp
+# src/Config.h
+# src/data_structs.h
+# src/IGame.h
+# src/entity_id.h
+# src/entity_pool.h
+# src/debug_system.h
+# debug_config.h
+#        src/Legacy_Code/Server_Files/Server_Networking.cpp
+#        src/Legacy_Code/Server_Files/Server_Networking.h
+#        src/Legacy_Code/Server_Files/ServerRenderer.cpp
+#        src/Legacy_Code/Server_Files/ServerRenderer.h
+#        src/Legacy_Code/Server_Files/ServerEntityManager.cpp
+#        src/Legacy_Code/Server_Files/ServerEntityManager.h
+#  src/JobSystem.cpp
+#  src/JobSystem.h
+#  src/destruction_queue.cpp
+#  src/destruction_queue.h
+#        src/Legacy_Code/Server_GameClient_Code/server_main.cpp
+# src/camera_manager.cpp
+# src/camera_manager.h
+#        src/ComponentSystem/Component.h
+#        src/ComponentSystem/engineComponents.cpp
+#        src/ComponentSystem/engineComponents.h
+#        src/UUID.cpp
+#        src/UUID.h
+#        src/Render.cpp
+#        src/Render.h
+#  src/EventEngineDelegates/ObjectEvents.cpp
+#  src/EventEngineDelegates/ObjectEvents.h
+#        src/EventEngineDelegates/EngineNetworkEvents.cpp
+#        src/EventEngineDelegates/EngineNetworkEvents.h
+#        src/ComponentSystem/ComponentPool.h
+#)
 
 # Client executable (with SDL)
 add_executable(game1
-        src/Client_Files/client_main.cpp
+        src/game1_files/client_main.cpp
  src/physics.cpp
  src/entity.cpp
-       src/Client_Files/entity_manager.cpp
+        src/game1_files/entity_manager.cpp
  src/entity_pool.cpp
         src/destruction_queue.cpp
         src/InputSystem.cpp
         src/window_manager.cpp
  src/Engine.cpp
     #    src/Legacy_Code/Game.cpp
-       src/Client_Files/network_manager.cpp
+#        src/Legacy_Code/network_manager.cpp
  src/Config.cpp
         src/Timeline.cpp
  src/debug_system.cpp
@@ -89,15 +89,15 @@ add_executable(game1
  src/entity_id.h
  src/entity_pool.h
         src/destruction_queue.h
-       src/Client_Files/network_manager.h
+#        src/Legacy_Code/network_manager.h
  src/debug_system.h
         src/JobSystem.cpp
         src/JobSystem.h
  debug_config.h
         src/window_manager.cpp
-       src/network_structs.h
-        src/Client_Files/NetworkedGame.cpp
-        src/Client_Files/NetworkedGame.h
+#       src/network_structs.h
+        src/game1_files/NetworkedGame.cpp
+        src/game1_files/NetworkedGame.h
  src/camera_manager.cpp
  src/camera_manager.h
         src/ComponentSystem/Component.h
@@ -118,21 +118,21 @@ add_executable(game1
         src/EventEngineDelegates/RenderEvents.h
         src/EventEngineDelegates/ObjectEvents.cpp
         src/EventEngineDelegates/ObjectEvents.h
-        src/Legacy_Code/Server_GameClient_Code/serialize.h
-        src/Legacy_Code/Server_GameClient_Code/ReplayManager.cpp
+#        src/Legacy_Code/Server_GameClient_Code/serialize.h
+#        src/Legacy_Code/Server_GameClient_Code/ReplayManager.cpp
         src/Cient_Game_Files/PlayerController.cpp
         src/Cient_Game_Files/PlayerController.h
-        src/EventEngineDelegates/ClientNetworkEvents.cpp
-        src/EventEngineDelegates/ClientNetworkEvents.h
+#        src/EventEngineDelegates/ClientNetworkEvents.cpp
+#        src/EventEngineDelegates/ClientNetworkEvents.h
 #        src/EventEngineDelegates/ReplayEvents.cpp
 #        src/EventEngineDelegates/ReplayEvents.h
         src/ComponentSystem/ComponentPool.h
 )
 
 # Link libraries for server (SDL needed for physics/entity code, but no rendering)
-target_include_directories(server PRIVATE ${ZMQ_INCLUDE_DIRS} ${CPPZMQ_INCLUDE_DIRS})
-target_link_directories(server PRIVATE ${ZMQ_LIBRARY_DIRS})
-target_link_libraries(server PRIVATE SDL3::SDL3 SDL3_image::SDL3_image ${ZMQ_LIBRARIES})
+#target_include_directories(server PRIVATE ${ZMQ_INCLUDE_DIRS} ${CPPZMQ_INCLUDE_DIRS})
+#target_link_directories(server PRIVATE ${ZMQ_LIBRARY_DIRS})
+#target_link_libraries(server PRIVATE SDL3::SDL3 SDL3_image::SDL3_image ${ZMQ_LIBRARIES})
 
 # Link libraries for game1 (SDL + 0MQ)
 target_include_directories(game1 PRIVATE ${ZMQ_INCLUDE_DIRS} ${CPPZMQ_INCLUDE_DIRS})
@@ -147,9 +147,9 @@ target_link_libraries(game1 PRIVATE SDL3::SDL3 SDL3_image::SDL3_image ${ZMQ_LIBR
 # Link libraries for single player (SDL only, no networking)
 #target_link_libraries(main PRIVATE SDL3::SDL3 SDL3_image::SDL3_image)
 
-target_compile_options(server PRIVATE
-        $<$<CONFIG:Debug>:-O0 -g3 -fno-omit-frame-pointer -fno-inline>
-)
+#target_compile_options(server PRIVATE
+#        $<$<CONFIG:Debug>:-O0 -g3 -fno-omit-frame-pointer -fno-inline>
+#)
 target_compile_options(game1 PRIVATE
         $<$<CONFIG:Debug>:-O0 -g3 -fno-omit-frame-pointer -fno-inline>
 )
@@ -157,10 +157,10 @@ target_compile_options(game1 PRIVATE
 #        $<$<CONFIG:Debug>:-O0 -g3 -fno-omit-frame-pointer -fno-inline>
 #)
 #
-target_compile_definitions(server PRIVATE
-  $<$<CONFIG:Debug>:DEBUG=1>
-  $<$<CONFIG:Release>:NDEBUG=1>
-)
+#target_compile_definitions(server PRIVATE
+#  $<$<CONFIG:Debug>:DEBUG=1>
+#  $<$<CONFIG:Release>:NDEBUG=1>
+#)
 target_compile_definitions(game1 PRIVATE
   $<$<CONFIG:Debug>:DEBUG=1>
   $<$<CONFIG:Release>:NDEBUG=1>

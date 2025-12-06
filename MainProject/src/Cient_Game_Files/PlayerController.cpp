@@ -34,16 +34,6 @@ void PlayerController::onEvent(const Event &event) {
             case RIGHT:
                 pData->velocity.direction.x = moveSpeed;
                 break;
-            case START_RECORDING:
-                if (game) game->toggleRecording();
-                break;
-            case REWIND_REPLAY:
-                if (game) game->seekReplay(-300);
-                break;
-
-            case FAST_FORWARD_REPLAY:
-                if (game) game->seekReplay(300);
-                break;
         }
     }
 

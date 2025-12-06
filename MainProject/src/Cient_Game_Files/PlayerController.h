@@ -4,7 +4,7 @@
 
 #pragma once
 #include "../EventSystem/EventHandler.h"
-#include "../Client_Files/NetworkedGame.h"
+#include "../game1_files/NetworkedGame.h"
 
 class PlayerController : public EventHandler {
 public:

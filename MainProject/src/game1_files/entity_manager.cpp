@@ -167,9 +167,6 @@ bool EntityManager::destroyEntityImmediate(Entity* entity) {
 }
 
 void EntityManager::destroyEntity(Entity* entity) {
-    DEBUG_LOG("EntityManager", "Scheduling entity destruction for ID (index: " +
-                                   std::to_string(entity->entityID.index) + ", generation: " +
-                                   std::to_string(entity->entityID.generation) + ")");
     physicsPool_.remove(entity->entityID);
     graphicsPool_.remove(entity->entityID);
     destructionQueue_.scheduleDestruction(entity);

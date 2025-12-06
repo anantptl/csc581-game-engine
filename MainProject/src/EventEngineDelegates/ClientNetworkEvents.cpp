@@ -5,7 +5,7 @@
 #include "ClientNetworkEvents.h"
 #include "../EventSystem/EventTypes.h"
 #include "../EventSystem/Event.h"
-#include "../Client_Files/network_manager.h"
+#include "../Legacy_Code/network_manager.h"
 
 void ClientNetworkEvents::onEvent(const Event &event) {
     if (event.type() == EventTypes::NETWORKED_SPAWN) {

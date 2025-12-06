@@ -3,7 +3,7 @@
 #include "../Engine.h"
 #include "NetworkedGame.h"
 #include "../debug_system.h"
-#include "network_manager.h"
+#include "../Legacy_Code/network_manager.h"
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -29,22 +29,13 @@ int main(int argc, char *argv[]) {
                 return 1; // Exit if no filename is given
             }
         }
-        
-        // --- NEW FUNCTION CALL ---
-        if (isReplayMode) {
-            // This is a new function you must add to NetworkedGame
-            if (!game->initForReplay(replayFile)) {
-                CRITICAL_LOG("ClientMain", "Failed to load replay file: " + replayFile);
-                return 1;
-            }
-        }
 
         Engine engine(std::move(game));
 
         INFO_LOG(
             "ClientMain",
-            "Running client engine with targetFps=240.0, maxRunSeconds=300.0");
-        int result = engine.run(/*targetFps=*/240.0, /*maxRunSeconds=*/300.0);
+            "Running client engine with targetFps=960.0, maxRunSeconds=300.0");
+        int result = engine.run(/*targetFps=*/960.0, /*maxRunSeconds=*/300.0);
 
         INFO_LOG("ClientMain", "Client engine finished with result: " +
                                    std::to_string(result));

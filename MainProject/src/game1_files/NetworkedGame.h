@@ -12,9 +12,7 @@
 #include <vector>
 
 #include "entity_manager.h"
-#include "network_manager.h"
 #include "../camera_manager.h"
-#include "../Server_GameClient_Code/ReplayManager.h"
 
 class ClientNetworkEvents;
 class PlayerController;
@@ -67,20 +65,6 @@ class NetworkedGame : public IGame {
      * \brief Clean up resources and end the game.
      */
     void end() override;
-
-    /**
-     * \brief Apply authoritative state received from the server to the local
-     * world.
-     * @param state Latest server state snapshot.
-     */
-    void applyServerState(const ServerState &state);
-
-    /**
-     * \brief Create a new local entity from provided data.
-     * @param entityData The data describing the entity to create.
-     * @return Pointer to the created entity, or nullptr on failure.
-     */
-    Entity *createLocalEntity(const NetStruct &entityData) const;
 
     /**
      * \brief Get the local ID of the cat entity (used for
@@ -148,8 +132,6 @@ class NetworkedGame : public IGame {
     /** \brief Initial spawn position for the player entity. */
     FloatPair initialSpawn_ = {300.0f, 100.0f}; // pick a sensible start
 
-    /** \brief Current network connectivity status. */
-    bool networkConnected_ = true;
     /** \brief Game loop running flag. */
     bool running = true;
 
@@ -174,14 +156,10 @@ class NetworkedGame : public IGame {
     /** \brief Entity ID of the moving platform. */
     /** \brief Entity ID of the cat character associated with this client. */
     Entity* cat;
-    /** \brief Network manager handling socket I/O and protocol details. */
-    NetworkManager networkManager_;
 
     PlayerController* playerController;
-    ClientNetworkEvents* clientNetworkedEvents;
 
     /** Replay-specific variables */
-    ReplayManager replayManager_;
     bool inReplayMode_ = false;
     float replayTimeAccumulator_ = 0.0f; // For syncing playback
 
