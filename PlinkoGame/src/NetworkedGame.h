@@ -1,5 +1,3 @@
-// this file was restructred from a file that had extensive AI assistance
-
 #pragma once
 #include "IGame.h"
 #include "entity.h"
@@ -130,7 +128,7 @@ class NetworkedGame : public IGame {
     /** \brief Whether the initial create request was sent to the server. */
     bool requestedInitialCreate_ = false;
     /** \brief Initial spawn position for the player entity. */
-    FloatPair initialSpawn_ = {300.0f, 100.0f}; // pick a sensible start
+    FloatPair initialSpawn_ = {300.0f, 100.0f};
 
     /** \brief Current network connectivity status. */
     bool networkConnected_ = true;
@@ -166,6 +164,6 @@ class NetworkedGame : public IGame {
     /** Replay-specific variables */
     ReplayManager replayManager_;
     bool inReplayMode_ = false;
-    float replayTimeAccumulator_ = 0.0f; // For syncing playback
+    float replayTimeAccumulator_ = 0.0f;
 };
 

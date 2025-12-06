@@ -9,8 +9,6 @@
 #include "EventSystem/EventTypes.h"
 
 void PlayerController::onEvent(const Event &event) {
-    // for all physics applied objects, apply movement
-    // DO NOT BLINDLY USE THIS FOR OBJECT MOVEMENT
     if (event.type() == EventTypes::KEY_PRESSED) {
         float moveSpeed = 200.0f;
         int key = event.getAs<int>("KeyID").value();

@@ -1,21 +1,18 @@
-// this file was restructred from a file that had extensive AI assistance
-
 #include "NetworkedGame.h"
 #include "Engine.h"
 #include "JobSystem.h"
-#include <chrono>
-#include <iostream>
-#include <random>
 #include <algorithm>
+#include <chrono>
+#include <cmath>
 #include <cstdlib>
 #include <ctime>
+#include <iostream>
+#include <random>
 #include <unordered_set>
 #if defined(__linux__) || defined(__APPLE__)
-#include <unistd.h> // getpid
+#include <unistd.h>
 #endif
 #include "Client_Files/network_manager.h"
-// #include "../Legacy_Code/ComponentSystems.hpp"
-// #include "../Legacy_Code/EntityComponentBridge.hpp"
 #include "EventEngineDelegates/ClientNetworkEvents.h"
 #include "EventSystem/Event.h"
 #include "EventSystem/EventTypes.h"
@@ -43,20 +40,16 @@ static uint32_t generateClientId() {
 
 void NetworkedGame::firstWord(Engine *engine) {
     this->engine = engine;
-    config.setGravityWeight(800); // pixels per second squared - stronger gravity for Plinko
+    config.setGravityWeight(800);
     config.setMaxEntities(10000);
     config.setMaxTextures(100);
-    config.setBackgroundColor({20, 20, 40, 255}); // Dark background for Plinko
+    config.setBackgroundColor({20, 20, 40, 255});
     clientId_ = generateClientId();
-    // client_main.cpp (inside NetworkedGame::firstWord after you set clientId_)
 
-    // Check if we are in the replay mode
-    // If so, then we don't need to worry about networking
     if (inReplayMode_)
         return;
 
     if (!networkManager_.initializeClient("localhost", 5555, 5556, clientId_)) {
-        // (optional) try alt ports with the same clientId_
         if (!networkManager_.initializeClient("localhost", 5557, 5558,
                                               clientId_)) {
             std::cerr << "Failed to initialize network\n";
@@ -65,7 +58,6 @@ void NetworkedGame::firstWord(Engine *engine) {
         }
     }
 
-    // IMPORTANT: start the client thread once
     networkManager_.runClient();
 
     clientNetworkedEvents = new ClientNetworkEvents();
@@ -75,75 +67,62 @@ void NetworkedGame::firstWord(Engine *engine) {
 }
 
 int NetworkedGame::init() {
-    // Note: No peg texture needed - using fruits as platforms instead
-    
-    // Load fruit textures
     fruitTextureIDs_.clear();
     std::vector<std::string> fruitFiles = {
-        "Apple.png", "Bananas.png", "Cherries.png", "Kiwi.png",
-        "Melon.png", "Orange.png", "Pineapple.png", "Strawberry.png"
-    };
-    
-    // Load fruit textures - check frame counts for each fruit
-    // Apple: 17 frames, others need to be checked but using 1 as default
-    // Melon and Orange are "evil" fruits
-    std::vector<int> fruitFrames = {17, 1, 1, 1, 1, 1, 1, 1}; // Apple has 17 frames
-    
+        "Apple.png", "Bananas.png", "Cherries.png",  "Kiwi.png",
+        "Melon.png", "Orange.png",  "Pineapple.png", "Strawberry.png"};
+
+    std::vector<int> fruitFrames = {17, 1, 1, 1, 1, 1, 1, 1};
+
     for (size_t i = 0; i < fruitFiles.size(); i++) {
         std::string path = "../media/Items/Fruits/" + fruitFiles[i];
         int textureID = entityManager.loadTexture(windowManager.getRenderer(),
-                                                   path.c_str(), fruitFrames[i]);
+                                                  path.c_str(), fruitFrames[i]);
         if (textureID != -1) {
             fruitTextureIDs_.push_back(textureID);
-            std::cout << "Loaded fruit texture: " << fruitFiles[i] 
-                      << " with " << fruitFrames[i] << " frames" << std::endl;
+            std::cout << "Loaded fruit texture: " << fruitFiles[i] << " with "
+                      << fruitFrames[i] << " frames" << std::endl;
         } else {
             std::cerr << "Failed to load fruit texture: " << path << std::endl;
         }
     }
-    
+
     if (fruitTextureIDs_.empty()) {
         std::cerr << "Failed to load fruit textures." << std::endl;
         return 1;
     }
 
-    // Initialize camera manager (needed for rendering even in replay mode)
     g_CameraManager = new CameraManager(windowManager.getWindowWidth(),
                                         windowManager.getWindowHeight());
 
-    // Check if we are in replay mode
     if (inReplayMode_)
         return 0;
 
-    // Create fruit platforms (replacing brick platforms like in KrishGame)
     if (!networkConnected_ && !inReplayMode_) {
         collectibleFruits_.clear();
-        
-        // Get fruit texture for positioning (like brick texture in KrishGame)
+
         Texture *fruitTexture = entityManager.getTexture(fruitTextureIDs_[0]);
         if (!fruitTexture) {
-            std::cerr << "Failed to get fruit texture for platform creation" << std::endl;
+            std::cerr << "Failed to get fruit texture for platform creation"
+                      << std::endl;
         } else {
-            // Create fruit platforms like brick platforms in KrishGame
-            // Use random fruits for variety
-            std::vector<int> fruitIndices = {1, 2, 3, 6, 7}; // Bananas, Cherries, Kiwi, Pineapple, Strawberry
+            std::vector<int> fruitIndices = {1, 2, 3, 6, 7};
             std::srand(std::time(nullptr));
-            
+
             for (int i = 0; i < 5; i++) {
-                FloatPair platformScaling = {5.0f, 5.0f}; // Same as brick platforms
+                FloatPair platformScaling = {5.0f, 5.0f};
                 FloatPair platformPosition = {
                     i * fruitTexture->dstRect.w * platformScaling.x,
                     windowManager.getWindowHeight() / 2 -
                         (fruitTexture->dstRect.h * platformScaling.y) + 20.0f};
-                
-                // Choose random fruit
+
                 int fruitIndex = fruitIndices[rand() % fruitIndices.size()];
                 int fruitTextureID = fruitTextureIDs_[fruitIndex];
-                
+
                 Entity *platform = entityManager.createEntity(
                     {platformPosition.x, platformPosition.y}, platformScaling,
                     fruitTextureID);
-                
+
                 if (platform) {
                     platform->setPhysicsApplied(false);
                     platform->localOnly = true;
@@ -151,46 +130,42 @@ int NetworkedGame::init() {
                 }
             }
         }
-        
-        std::cout << "=== PLINKO GAME ===" << std::endl;
-        std::cout << "Drop the apple and let it fall through the gaps!" << std::endl;
-        std::cout << "Score is based on where it lands at the bottom." << std::endl;
-        std::cout << "Controls: A/D to position, DOWN/SPACE to drop, W/Shift+W/Shift+W+Space to boost!" << std::endl;
     }
-    
-    // Spawn apple at the specified position (always spawn, regardless of network connection)
+
     if (!fruitTextureIDs_.empty() && !inReplayMode_) {
-        float spawnX = 260.0f;
-        float spawnY = 62.0f;
-        
-        // Use first fruit texture (Apple)
+        const int windowWidth = windowManager.getWindowWidth();
+        const float pegSpacingX = 120.0f;
+        const float startX = windowWidth / 2.0f;
+        const int pegsInFirstRow = 3;
+        const float rowStartX =
+            startX - (pegsInFirstRow - 1) * pegSpacingX / 2.0f;
+        const float spawnX = rowStartX + pegSpacingX / 2.0f;
+        const float spawnY = 100.0f;
+
         int fruitTextureID = fruitTextureIDs_[0];
-        
-        Entity* ball = entityManager.createEntity(
-            {spawnX, spawnY}, {2.5f, 2.5f}, fruitTextureID); // Increased size
-        
+
+        Entity *ball = entityManager.createEntity({spawnX, spawnY},
+                                                  {2.5f, 2.5f}, fruitTextureID);
+
         if (ball) {
             auto *pData = ball->getComponent<PhysicsData>();
             auto *gData = ball->getComponent<GraphicsData>();
             pData->physicsApplied = true;
-            pData->gravityApplied = false; // Initially no gravity - held at top
+            pData->gravityApplied = true;
             pData->velocity.direction.x = 0.0f;
             pData->velocity.direction.y = 0.0f;
             gData->currentFrame = 0;
-            gData->textureID = fruitTextureID; // Ensure texture ID is set
+            gData->textureID = fruitTextureID;
             ball->localOnly = true;
             fruitBalls_.push_back(ball);
-            appleBall_ = ball; // Set as the apple ball
-            appleDropped_ = false; // Not dropped yet
-            
-            // Debug output
-            std::cout << "Apple spawned at (" << spawnX << ", " << spawnY 
-                      << ") with texture ID: " << fruitTextureID << std::endl;
+            appleBall_ = ball;
+            appleDropped_ = true;
         } else {
             std::cerr << "Failed to create apple entity!" << std::endl;
         }
     } else if (fruitTextureIDs_.empty()) {
-        std::cerr << "No fruit textures loaded! Cannot spawn apple." << std::endl;
+        std::cerr << "No fruit textures loaded! Cannot spawn apple."
+                  << std::endl;
     }
 
     currentTime = std::chrono::steady_clock::now();
@@ -208,13 +183,9 @@ int NetworkedGame::init() {
 }
 
 void NetworkedGame::update(float dtSeconds) {
-    // currentTime = std::chrono::steady_clock::now();
-    // deltaTime = std::chrono::duration<float>(currentTime - lastTime).count();
-
     static Uint32 lastRecToggle = 0;
     const Uint32 debounceMs = 250;
 
-    // Check for 'R' key
     if (engine->inputManager.keyPressed(START_RECORDING) && !inReplayMode_ &&
         (SDL_GetTicks() - lastRecToggle > debounceMs)) {
         if (replayManager_.isRecording()) {
@@ -227,44 +198,30 @@ void NetworkedGame::update(float dtSeconds) {
         lastRecToggle = SDL_GetTicks();
     }
 
-    // Replay Logic - INACTIVE
     if (inReplayMode_) {
-
         static Uint32 lastSeek = 0;
-        const Uint32 seekDebounceMs = 100; // Shorter debounce for seeking
+        const Uint32 seekDebounceMs = 100;
         Uint32 nowMs = SDL_GetTicks();
         if (nowMs - lastSeek > seekDebounceMs) {
-            if (engine->inputManager.keyPressed(
-                    REWIND_REPLAY)) { // e.g., Left Arrow
-                // Seeks back 5 seconds (300 frames @ 60hz)
+            if (engine->inputManager.keyPressed(REWIND_REPLAY)) {
                 seekReplay(-300);
                 lastSeek = nowMs;
-            } else if (engine->inputManager.keyPressed(
-                           FAST_FORWARD_REPLAY)) { // e.g., Right Arrow
-                // Seeks forward 5 seconds
+            } else if (engine->inputManager.keyPressed(FAST_FORWARD_REPLAY)) {
                 seekReplay(300);
                 lastSeek = nowMs;
             }
         }
 
-        // dtSeconds is scaled/paused by Engine.cpp
         replayTimeAccumulator_ += dtSeconds;
-
-        // SERVER_TICK_RATE should match your server's fixed update rate
-        // (e.g., 60 FPS = 1.0f / 60.0f)
         const float SERVER_TICK_RATE = 1.0f / 120.0f;
 
         while (replayTimeAccumulator_ >= SERVER_TICK_RATE) {
             ServerState nextState;
             if (replayManager_.getNextFrame(nextState)) {
-                // We have a frame, apply it
                 printDeserializedState(nextState);
                 applyServerState(nextState);
             } else {
-                // Replay is over. You could pause or signal the engine to stop.
-                replayTimeAccumulator_ = 0; // Stop processing
-                // Example: gameTimeline_.togglePause(); // If you pass timeline
-                // in
+                replayTimeAccumulator_ = 0;
                 break;
             }
             replayTimeAccumulator_ -= SERVER_TICK_RATE;
@@ -275,117 +232,128 @@ void NetworkedGame::update(float dtSeconds) {
         std::vector<Entity *> activeEntities =
             entityManager.getActiveEntities();
 
-        // Handle apple movement and dropping (similar to cat in KrishGame)
         if (appleBall_ && !inReplayMode_) {
             auto *pData = appleBall_->getComponent<PhysicsData>();
             if (pData) {
-                float moveSpeed = 200.0f; // Movement speed in pixels per second
-                
-                // If not dropped yet, allow horizontal movement to position the apple
-                if (!appleDropped_) {
-                    // Keep apple at spawn position (prevent vertical movement)
-                    pData->position.y = 62.0f;
-                    pData->velocity.direction.y = 0.0f;
-                    
-                    // Handle horizontal movement (A/D or Left/Right keys)
-                    if (engine->inputManager.keyPressed(LEFT)) {
-                        pData->velocity.direction.x = -moveSpeed;
-                    } else if (engine->inputManager.keyPressed(RIGHT)) {
-                        pData->velocity.direction.x = moveSpeed;
-                    } else {
+                const int windowWidth = windowManager.getWindowWidth();
+                const float pegSpacingX = 120.0f;
+                const float startX = windowWidth / 2.0f;
+                const int pegsInLastRow = 9;
+                const float rowStartX =
+                    startX - (pegsInLastRow - 1) * pegSpacingX / 2.0f;
+                const float ballPadding = 50.0f;
+                const float leftBound = rowStartX - ballPadding;
+                const float rightBound =
+                    rowStartX + (pegsInLastRow - 1) * pegSpacingX + ballPadding;
+
+                static float randomChangeTimer = 0.0f;
+                static float randomChangeInterval = 0.15f;
+                randomChangeTimer += dtSeconds;
+
+                if (randomChangeTimer >= randomChangeInterval) {
+                    randomChangeTimer = 0.0f;
+                    randomChangeInterval = 0.1f + (rand() % 100) / 1000.0f;
+
+                    int direction = (rand() % 2 == 0) ? -1 : 1;
+
+                    if (pData->position.x < leftBound + 100.0f) {
+                        direction = 1;
+                    } else if (pData->position.x > rightBound - 100.0f) {
+                        direction = -1;
+                    }
+
+                    float horizontalSpeed = 100.0f + (rand() % 150);
+                    float newVelocityX = direction * horizontalSpeed;
+
+                    const float minDt = 0.0001f;
+                    float safeDt = std::max(dtSeconds, minDt);
+                    float predictedX =
+                        pData->position.x + newVelocityX * safeDt;
+
+                    if (predictedX < leftBound) {
+                        newVelocityX = (leftBound - pData->position.x) / safeDt;
+                        newVelocityX = std::max(newVelocityX, 0.0f);
+                    } else if (predictedX > rightBound) {
+                        newVelocityX =
+                            (rightBound - pData->position.x) / safeDt;
+                        newVelocityX = std::min(newVelocityX, 0.0f);
+                    }
+
+                    pData->velocity.direction.x = newVelocityX;
+
+                    if (rand() % 4 == 0) {
+                        float downwardBoost = 30.0f + (rand() % 70);
+                        pData->velocity.direction.y += downwardBoost;
+                    }
+                }
+
+                if (pData->position.x < leftBound) {
+                    pData->position.x = leftBound;
+                    if (pData->velocity.direction.x < 0.0f) {
                         pData->velocity.direction.x = 0.0f;
                     }
-                    
-                    // Drop the apple when DOWN key or SPACE is pressed
-                    if (engine->inputManager.keyPressed(DOWN) || 
-                        engine->inputManager.keyPressed(SPACE)) {
-                        appleDropped_ = true;
-                        pData->gravityApplied = true; // Enable gravity to drop
-                        pData->velocity.direction.x = 0.0f; // Reset horizontal velocity when dropping
-                    }
-                } else {
-                    // Once dropped, handle boost controls (same as KrishGame)
-                    // Handle horizontal movement (A/D or Left/Right keys)
-                    if (engine->inputManager.keyPressed(LEFT)) {
-                        pData->velocity.direction.x = -moveSpeed;
-                    } else if (engine->inputManager.keyPressed(RIGHT)) {
-                        pData->velocity.direction.x = moveSpeed;
-                    }
-                    
-                    // Handle vertical boost controls (W, BOOST, ULTRA_BOOST)
-                    if (engine->inputManager.keyPressed(ULTRA_BOOST)) {
-                        pData->velocity.direction.y = -moveSpeed * 4.0f; // 4x speed upward
-                    } else if (engine->inputManager.keyPressed(BOOST)) {
-                        pData->velocity.direction.y = -moveSpeed * 2.0f; // 2x speed upward
-                    } else if (engine->inputManager.keyPressed(UP)) {
-                        pData->velocity.direction.y = -moveSpeed; // Normal upward movement
-                    }
-                    
-                    // Handle DOWN key (move down)
-                    if (engine->inputManager.keyPressed(DOWN)) {
-                        pData->velocity.direction.y = moveSpeed;
+                } else if (pData->position.x > rightBound) {
+                    pData->position.x = rightBound;
+                    if (pData->velocity.direction.x > 0.0f) {
+                        pData->velocity.direction.x = 0.0f;
                     }
                 }
             }
         }
 
-        // Check if apple has fallen through the final gap (game over condition)
         if (appleBall_ && appleDropped_ && !inReplayMode_ && !gameOver_) {
             auto *pData = appleBall_->getComponent<PhysicsData>();
             int windowHeight = windowManager.getWindowHeight();
             int windowWidth = windowManager.getWindowWidth();
-            
-            // Game ends when apple falls through the bottom gap
+
             if (pData && pData->position.y > windowHeight + 50) {
                 gameOver_ = true;
-                
-                // Calculate score based on where the apple landed (X position)
-                // Like Plinko slots - different positions give different scores
+
                 float normalizedX = pData->position.x / windowWidth;
-                
-                // 5 scoring slots: 10, 25, 50, 25, 10 points (center is highest)
-                if (normalizedX < 0.2f) {
-                    score_ = 10; // Far left
-                } else if (normalizedX < 0.4f) {
-                    score_ = 25; // Left-center
-                } else if (normalizedX < 0.6f) {
-                    score_ = 50; // Center (hardest to hit, highest points)
-                } else if (normalizedX < 0.8f) {
-                    score_ = 25; // Right-center
-                } else {
-                    score_ = 10; // Far right
-                }
-                
-                // Output score to terminal
+                float centerX = 0.5f;
+                float distanceFromCenter = std::abs(normalizedX - centerX);
+                float normalizedDistance = distanceFromCenter * 2.0f;
+                const int minScore = 10;
+                const int maxScore = 100;
+                float scoreMultiplier = normalizedDistance * normalizedDistance;
+                score_ = minScore + static_cast<int>(scoreMultiplier *
+                                                     (maxScore - minScore));
+
                 if (!scoreOutputted_) {
-                    std::cout << "\n========================================" << std::endl;
+                    std::cout << "\n========================================"
+                              << std::endl;
                     std::cout << "         GAME OVER - PLINKO!" << std::endl;
-                    std::cout << "========================================" << std::endl;
-                    std::cout << "Apple landed at X position: " << (int)pData->position.x << std::endl;
-                    std::cout << "Final Score: " << score_ << " points" << std::endl;
-                    std::cout << "========================================\n" << std::endl;
+                    std::cout << "========================================"
+                              << std::endl;
+                    std::cout << "Apple landed at X position: "
+                              << (int)pData->position.x << std::endl;
+                    std::cout << "Final Score: " << score_ << " points"
+                              << std::endl;
+                    std::cout << "========================================\n"
+                              << std::endl;
                     scoreOutputted_ = true;
+                    std::exit(0);
                 }
             }
         }
 
-        // Clean up balls that have fallen off screen (but keep the apple ball)
         fruitBalls_.erase(
             std::remove_if(fruitBalls_.begin(), fruitBalls_.end(),
-                [this](Entity* ball) {
-                    if (!ball || ball == appleBall_) return false; // Don't remove apple ball
-                    auto *pData = ball->getComponent<PhysicsData>();
-                    if (pData && pData->position.y > windowManager.getWindowHeight() + 100) {
-                        entityManager.destroyEntity(ball);
-                        return true;
-                    }
-                    return false;
-                }),
+                           [this](Entity *ball) {
+                               if (!ball || ball == appleBall_)
+                                   return false;
+                               auto *pData = ball->getComponent<PhysicsData>();
+                               if (pData &&
+                                   pData->position.y >
+                                       windowManager.getWindowHeight() + 100) {
+                                   entityManager.destroyEntity(ball);
+                                   return true;
+                               }
+                               return false;
+                           }),
             fruitBalls_.end());
 
-        // Collision detection
         std::vector<Pair> contacts;
-        contacts.clear();
 
         for (Entity *A : activeEntities) {
             for (Entity *B : activeEntities) {
@@ -394,20 +362,23 @@ void NetworkedGame::update(float dtSeconds) {
 
                 if (!A || !B)
                     continue;
-                
-                // Skip collision between two static fruits (they're just visual)
-                bool AIsFruit = std::find(collectibleFruits_.begin(), collectibleFruits_.end(), A) != collectibleFruits_.end();
-                bool BIsFruit = std::find(collectibleFruits_.begin(), collectibleFruits_.end(), B) != collectibleFruits_.end();
+
+                bool AIsFruit = std::find(collectibleFruits_.begin(),
+                                          collectibleFruits_.end(),
+                                          A) != collectibleFruits_.end();
+                bool BIsFruit = std::find(collectibleFruits_.begin(),
+                                          collectibleFruits_.end(),
+                                          B) != collectibleFruits_.end();
                 if (AIsFruit && BIsFruit)
-                    continue; // Don't check collision between two fruits
-                
-                // Check collisions if at least one entity has physics applied, OR if one is the apple and other is a fruit
+                    continue;
+
                 bool AIsApple = (A == appleBall_);
                 bool BIsApple = (B == appleBall_);
-                bool shouldCheck = (A->getComponent<PhysicsData>()->physicsApplied || 
-                                   B->getComponent<PhysicsData>()->physicsApplied) ||
-                                   (AIsApple && BIsFruit) || (BIsApple && AIsFruit);
-                
+                bool shouldCheck =
+                    (A->getComponent<PhysicsData>()->physicsApplied ||
+                     B->getComponent<PhysicsData>()->physicsApplied) ||
+                    (AIsApple && BIsFruit) || (BIsApple && AIsFruit);
+
                 if (!shouldCheck)
                     continue;
 
@@ -418,21 +389,25 @@ void NetworkedGame::update(float dtSeconds) {
             }
         }
 
-        // Collision handling - bounce balls off platforms and collect fruits
         for (auto &c : contacts) {
             if (!c.A->getComponent<PhysicsData>()->physicsApplied &&
                 !c.B->getComponent<PhysicsData>()->physicsApplied)
                 continue;
-            
-            // Determine which entity is the ball and which is a platform (fruit)
-            Entity* ball = nullptr;
-            Entity* platform = nullptr;
-            
-            bool AIsBall = std::find(fruitBalls_.begin(), fruitBalls_.end(), c.A) != fruitBalls_.end();
-            bool BIsBall = std::find(fruitBalls_.begin(), fruitBalls_.end(), c.B) != fruitBalls_.end();
-            bool AIsPlatform = std::find(collectibleFruits_.begin(), collectibleFruits_.end(), c.A) != collectibleFruits_.end();
-            bool BIsPlatform = std::find(collectibleFruits_.begin(), collectibleFruits_.end(), c.B) != collectibleFruits_.end();
-            
+
+            Entity *ball = nullptr;
+            Entity *platform = nullptr;
+
+            bool AIsBall = std::find(fruitBalls_.begin(), fruitBalls_.end(),
+                                     c.A) != fruitBalls_.end();
+            bool BIsBall = std::find(fruitBalls_.begin(), fruitBalls_.end(),
+                                     c.B) != fruitBalls_.end();
+            bool AIsPlatform =
+                std::find(collectibleFruits_.begin(), collectibleFruits_.end(),
+                          c.A) != collectibleFruits_.end();
+            bool BIsPlatform =
+                std::find(collectibleFruits_.begin(), collectibleFruits_.end(),
+                          c.B) != collectibleFruits_.end();
+
             if (AIsBall && BIsPlatform) {
                 ball = c.A;
                 platform = c.B;
@@ -440,27 +415,25 @@ void NetworkedGame::update(float dtSeconds) {
                 ball = c.B;
                 platform = c.A;
             }
-            
-            
-            // Apply bounce physics to ball-platform collisions (fruits act as platforms)
+
             if (ball && platform) {
                 auto *ballPData = ball->getComponent<PhysicsData>();
                 if (ballPData) {
-                    // Reflect velocity along the collision normal
                     SDL_FPoint normal = c.M.normal;
                     float dot = ballPData->velocity.direction.x * normal.x +
-                               ballPData->velocity.direction.y * normal.y;
-                    
-                    // Apply bounce with some energy loss (damping)
+                                ballPData->velocity.direction.y * normal.y;
+
                     float bounceDamping = 0.7f;
-                    ballPData->velocity.direction.x -= 2.0f * dot * normal.x * bounceDamping;
-                    ballPData->velocity.direction.y -= 2.0f * dot * normal.y * bounceDamping;
-                    
-                    // Add some randomness to make it more interesting
-                    ballPData->velocity.direction.x += (rand() % 40 - 20) * 0.1f;
+                    ballPData->velocity.direction.x -=
+                        2.0f * dot * normal.x * bounceDamping;
+                    ballPData->velocity.direction.y -=
+                        2.0f * dot * normal.y * bounceDamping;
+
+                    ballPData->velocity.direction.x +=
+                        (rand() % 40 - 20) * 0.1f;
                 }
             }
-            
+
             Event event(EventTypes::COLLISION);
             event.setEntity("EntityA", c.A);
             event.setEntity("EntityB", c.B);
@@ -475,18 +448,20 @@ void NetworkedGame::update(float dtSeconds) {
 
         lastTime = currentTime;
 
-        // Network state updates
         ServerState serverState;
         if (networkManager_.receiveStateUpdate(serverState)) {
             if (replayManager_.isRecording())
                 replayManager_.writeFrame(serverState);
             applyServerState(serverState);
         }
-        
-        // Update camera to show the Plinko board (fixed view)
-        g_CameraManager->update(windowManager.getWindowWidth() / 2.0f,
-                                windowManager.getWindowHeight() / 2.0f,
-                                engine->gameTimeline().getDeltaTime());
+
+        if (appleBall_ && g_CameraManager) {
+            auto *pData = appleBall_->getComponent<PhysicsData>();
+            if (pData) {
+                g_CameraManager->update(pData->position.x, pData->position.y,
+                                        engine->gameTimeline().getDeltaTime());
+            }
+        }
     }
 }
 
@@ -495,16 +470,14 @@ void NetworkedGame::fixedUpdate(float dtSeconds) {}
 void NetworkedGame::render() {}
 
 void NetworkedGame::end() {
-    // Clean up fruit balls
-    for (auto* ball : fruitBalls_) {
+    for (auto *ball : fruitBalls_) {
         if (ball) {
             entityManager.destroyEntity(ball);
         }
     }
     fruitBalls_.clear();
-    
-    // Clean up collectible fruits
-    for (auto* fruit : collectibleFruits_) {
+
+    for (auto *fruit : collectibleFruits_) {
         if (fruit) {
             entityManager.destroyEntity(fruit);
         }
@@ -513,23 +486,17 @@ void NetworkedGame::end() {
 }
 
 void NetworkedGame::applyServerState(const ServerState &state) {
-    // discard older data that may have arrived late
-    // In replay mode, we want to process all states regardless of timestamp
     if (!inReplayMode_ && state.timestamp <= lastStateUpdate_)
         return;
 
-    // grab local list ONCE before the loop
     std::vector<Entity *> localEntities = entityManager.getActiveEntities();
 
-    // iterate through all entities from server
     for (const NetStruct &ed : state.entities) {
         liveServerKeys.insert(ed.uuid);
 
         EntityID localId;
         Entity *entity = nullptr;
 
-        // check if it exists on our local map, TODO: perhaps make a better
-        // system later
         for (Entity *e : localEntities) {
             if (e->UUID == ed.uuid) {
                 entity = e;
@@ -537,43 +504,36 @@ void NetworkedGame::applyServerState(const ServerState &state) {
             }
         }
 
-        // if it does not, create a local copy
         if (!entity) {
-            // Map server texture IDs to client texture IDs
-            int clientTextureID = fruitTextureIDs_[0]; // default to first fruit
+            int clientTextureID = fruitTextureIDs_[0];
             if (ed.textureId == 1) {
                 clientTextureID = fruitTextureIDs_[0];
-            } else if (ed.textureId >= 10 && ed.textureId < 10 + (int)fruitTextureIDs_.size()) {
-                // Server uses texture IDs 10+ for fruits
+            } else if (ed.textureId >= 10 &&
+                       ed.textureId < 10 + (int)fruitTextureIDs_.size()) {
                 int fruitIndex = ed.textureId - 10;
                 if (fruitIndex < (int)fruitTextureIDs_.size()) {
                     clientTextureID = fruitTextureIDs_[fruitIndex];
                 }
-            } else if (ed.textureId >= 0 && ed.textureId < (int)fruitTextureIDs_.size()) {
-                // Direct fruit texture ID mapping
+            } else if (ed.textureId >= 0 &&
+                       ed.textureId < (int)fruitTextureIDs_.size()) {
                 clientTextureID = fruitTextureIDs_[ed.textureId];
             }
 
-            // create a local replica and bind the mapping
-            entity = entityManager.createEntity(
-                ed.position, ed.scaling, clientTextureID,
-                /*clientId*/ ed.ownerClientId,
-                ed.uuid);
+            entity = entityManager.createEntity(ed.position, ed.scaling,
+                                                clientTextureID,
+                                                ed.ownerClientId, ed.uuid);
             continue;
         }
 
         auto *pData = entity->getComponent<PhysicsData>();
-        // For all entities: use authoritative server transform
         pData->position.x = ed.position.x;
         pData->position.y = ed.position.y;
         pData->velocity.direction.x = ed.velocity.x;
         pData->velocity.direction.y = ed.velocity.y;
     }
-    // Fetch fresh list for cleanup to include any newly created entities
     localEntities = entityManager.getActiveEntities();
     for (auto e : localEntities) {
         __uint128_t skey = e->UUID;
-        // Don't destroy local-only entities (fruit platforms, local balls)
         if (liveServerKeys.find(skey) == liveServerKeys.end() && !e->localOnly)
             entityManager.destroyEntity(e);
     }
@@ -585,7 +545,6 @@ bool NetworkedGame::initForReplay(const std::string &filename) {
     inReplayMode_ = true;
     networkConnected_ = false;
 
-    // Load the replay file
     return replayManager_.loadReplay(filename);
 }
 
@@ -596,10 +555,8 @@ void NetworkedGame::seekReplay(int frameDelta) {
     int targetFrame = replayManager_.getCurrentFrame() + frameDelta;
     replayManager_.seek(targetFrame);
 
-    // Clear accumulator
     replayTimeAccumulator_ = 0.0f;
 
-    // Load and apply the frame we just seeked to
     ServerState seekedState;
     if (replayManager_.getNextFrame(seekedState)) {
         applyServerState(seekedState);
