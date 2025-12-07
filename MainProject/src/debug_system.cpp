@@ -173,7 +173,7 @@ void DebugSystem::trackDeallocationInternal(const std::string &type,
 }
 
 void DebugSystem::printMemoryStats() {
-    getInstance().printMemoryStatsInternal();
+    //getInstance().printMemoryStatsInternal();
 }
 
 void DebugSystem::printMemoryStatsInternal() {
@@ -315,36 +315,36 @@ void DebugSystem::endTimerInternal(const std::string &timerName) {
 }
 
 void DebugSystem::printPerformanceStats() {
-    getInstance().printPerformanceStatsInternal();
+    //getInstance().printPerformanceStatsInternal();
 }
 
-void DebugSystem::printPerformanceStatsInternal() {
-    std::lock_guard<std::mutex> lock(timerMutex_);
-
-    info("Performance", "=== PERFORMANCE STATISTICS ===");
-    for (const auto &pair : timerResults_) {
-        const std::string &timerName = pair.first;
-        const std::vector<double> &times = pair.second;
-
-        if (!times.empty()) {
-            double total = 0.0;
-            double min = times[0];
-            double max = times[0];
-
-            for (double time : times) {
-                total += time;
-                min = std::min(min, time);
-                max = std::max(max, time);
-            }
-
-            double avg = total / times.size();
-            info("Performance",
-                 timerName + ": avg=" + std::to_string(avg) + "ms, min=" +
-                     std::to_string(min) + "ms, max=" + std::to_string(max) +
-                     "ms, count=" + std::to_string(times.size()));
-        }
-    }
-}
+//void DebugSystem::printPerformanceStatsInternal() {
+//     std::lock_guard<std::mutex> lock(timerMutex_);
+//
+//     info("Performance", "=== PERFORMANCE STATISTICS ===");
+//     for (const auto &pair : timerResults_) {
+//         const std::string &timerName = pair.first;
+//         const std::vector<double> &times = pair.second;
+//
+//         if (!times.empty()) {
+//             double total = 0.0;
+//             double min = times[0];
+//             double max = times[0];
+//
+//             for (double time : times) {
+//                 total += time;
+//                 min = std::min(min, time);
+//                 max = std::max(max, time);
+//             }
+//
+//             double avg = total / times.size();
+//             info("Performance",
+//                  timerName + ": avg=" + std::to_string(avg) + "ms, min=" +
+//                      std::to_string(min) + "ms, max=" + std::to_string(max) +
+//                      "ms, count=" + std::to_string(times.size()));
+//         }
+//     }
+// }
 
 void DebugSystem::setupCrashHandler() {
     signal(SIGSEGV, handleCrash);
@@ -355,28 +355,28 @@ void DebugSystem::setupCrashHandler() {
 }
 
 void DebugSystem::handleCrash(int signal) {
-    critical("Crash", "CRASH DETECTED - Signal: " + std::to_string(signal));
+    //critical("Crash", "CRASH DETECTED - Signal: " + std::to_string(signal));
 
 #ifdef __linux__
     // Print stack trace (Linux only)
     void *array[10];
     size_t size = backtrace(array, 10);
-    char **strings = backtrace_symbols(array, size);
+    //char **strings = backtrace_symbols(array, size);
 
-    critical("Crash", "Stack trace:");
-    for (size_t i = 0; i < size; i++) {
-        critical("Crash", "  " + std::string(strings[i]));
-    }
+    //critical("Crash", "Stack trace:");
+    //for (size_t i = 0; i < size; i++) {
+    //    critical("Crash", "  " + std::string(strings[i]));
+    //}
 
-    free(strings);
+    //free(strings);
 #else
     // Windows/other platforms - no stack trace available
     critical("Crash", "Stack trace not available on this platform");
 #endif
 
     // Print final stats
-    getInstance().printMemoryStatsInternal();
-    getInstance().printPerformanceStatsInternal();
+    //getInstance().printMemoryStatsInternal();
+    //getInstance().printPerformanceStatsInternal();
 
     // Force exit
 #ifdef __linux__

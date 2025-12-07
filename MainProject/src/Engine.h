@@ -4,14 +4,13 @@
 #include "Config.h"
 #include "IGame.h"
 #include "Timeline.h"
-#include "game1_files/entity_manager.h"
+#include "game1_engine_files/entity_manager.h"
 #include "InputSystem.h"
 #include "physics.h"
 #include "window_manager.h"
 #include <memory>
 
 #include "JobSystem.h"
-#include "Legacy_Code/network_manager.h"
 #include "EventEngineDelegates/ObjectEvents.h"
 #include "EventEngineDelegates/PhysicsEvents.h"
 #include "EventEngineDelegates/RenderEvents.h"

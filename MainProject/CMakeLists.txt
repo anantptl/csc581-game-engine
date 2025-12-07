@@ -66,11 +66,11 @@ pkg_check_modules(CPPZMQ REQUIRED cppzmq)
 #)
 
 # Client executable (with SDL)
-add_executable(game1
-        src/game1_files/client_main.cpp
+add_executable(SpaceInvaders
+        src/game1_engine_files/client_main.cpp
  src/physics.cpp
  src/entity.cpp
-        src/game1_files/entity_manager.cpp
+        src/game1_engine_files/entity_manager.cpp
  src/entity_pool.cpp
         src/destruction_queue.cpp
         src/InputSystem.cpp
@@ -96,8 +96,8 @@ add_executable(game1
  debug_config.h
         src/window_manager.cpp
 #       src/network_structs.h
-        src/game1_files/NetworkedGame.cpp
-        src/game1_files/NetworkedGame.h
+        src/game1_engine_files/SpaceInvaders.cpp
+        src/game1_engine_files/SpaceInvaders.h
  src/camera_manager.cpp
  src/camera_manager.h
         src/ComponentSystem/Component.h
@@ -120,13 +120,79 @@ add_executable(game1
         src/EventEngineDelegates/ObjectEvents.h
 #        src/Legacy_Code/Server_GameClient_Code/serialize.h
 #        src/Legacy_Code/Server_GameClient_Code/ReplayManager.cpp
-        src/Cient_Game_Files/PlayerController.cpp
-        src/Cient_Game_Files/PlayerController.h
+        src/game1_game_files/PlayerController.cpp
+        src/game1_game_files/PlayerController.h
 #        src/EventEngineDelegates/ClientNetworkEvents.cpp
 #        src/EventEngineDelegates/ClientNetworkEvents.h
 #        src/EventEngineDelegates/ReplayEvents.cpp
 #        src/EventEngineDelegates/ReplayEvents.h
         src/ComponentSystem/ComponentPool.h
+        src/game1_engine_files/client_main.cpp
+)
+
+# Client executable (with SDL)
+add_executable(SlipNSlide
+        src/game2_engine_files/client_main.cpp
+        src/physics.cpp
+        src/entity.cpp
+        src/game2_engine_files/entity_manager.cpp
+        src/entity_pool.cpp
+        src/destruction_queue.cpp
+        src/InputSystem.cpp
+        src/window_manager.cpp
+        src/Engine.cpp
+        #    src/Legacy_Code/Game.cpp
+        #        src/Legacy_Code/network_manager.cpp
+        src/Config.cpp
+        src/Timeline.cpp
+        src/debug_system.cpp
+        src/Config.h
+        src/Timeline.h
+        src/data_structs.h
+        src/Engine.h
+        src/IGame.h
+        src/entity_id.h
+        src/entity_pool.h
+        src/destruction_queue.h
+        #        src/Legacy_Code/network_manager.h
+        src/debug_system.h
+        src/JobSystem.cpp
+        src/JobSystem.h
+        debug_config.h
+        src/window_manager.cpp
+        #       src/network_structs.h
+        src/game2_engine_files/SlipNSlide.cpp
+        src/game2_engine_files/SlipNSlide.h
+        src/camera_manager.cpp
+        src/camera_manager.h
+        src/ComponentSystem/Component.h
+        src/ComponentSystem/engineComponents.cpp
+        src/ComponentSystem/engineComponents.h
+        src/UUID.cpp
+        src/UUID.h
+        src/EventSystem/EventTypes.h
+        src/EventSystem/Event.h
+        src/EventSystem/EventHandler.h
+        src/EventEngineDelegates/PhysicsEvents.cpp
+        src/EventEngineDelegates/PhysicsEvents.h
+        src/Render.cpp
+        src/Render.h
+        src/EventEngineDelegates/InputEvents.cpp
+        src/EventEngineDelegates/InputEvents.h
+        src/EventEngineDelegates/RenderEvents.cpp
+        src/EventEngineDelegates/RenderEvents.h
+        src/EventEngineDelegates/ObjectEvents.cpp
+        src/EventEngineDelegates/ObjectEvents.h
+        #        src/Legacy_Code/Server_GameClient_Code/serialize.h
+        #        src/Legacy_Code/Server_GameClient_Code/ReplayManager.cpp
+        src/game2_game_files/PlayerController.cpp
+        src/game2_game_files/PlayerController.h
+        #        src/EventEngineDelegates/ClientNetworkEvents.cpp
+        #        src/EventEngineDelegates/ClientNetworkEvents.h
+        #        src/EventEngineDelegates/ReplayEvents.cpp
+        #        src/EventEngineDelegates/ReplayEvents.h
+        src/ComponentSystem/ComponentPool.h
+        src/game2_engine_files/client_main.cpp
 )
 
 # Link libraries for server (SDL needed for physics/entity code, but no rendering)
@@ -134,10 +200,15 @@ add_executable(game1
 #target_link_directories(server PRIVATE ${ZMQ_LIBRARY_DIRS})
 #target_link_libraries(server PRIVATE SDL3::SDL3 SDL3_image::SDL3_image ${ZMQ_LIBRARIES})
 
-# Link libraries for game1 (SDL + 0MQ)
-target_include_directories(game1 PRIVATE ${ZMQ_INCLUDE_DIRS} ${CPPZMQ_INCLUDE_DIRS})
-target_link_directories(game1 PRIVATE ${ZMQ_LIBRARY_DIRS})
-target_link_libraries(game1 PRIVATE SDL3::SDL3 SDL3_image::SDL3_image ${ZMQ_LIBRARIES})
+# Link libraries for SpaceInvaders (SDL + 0MQ)
+target_include_directories(SpaceInvaders PRIVATE ${ZMQ_INCLUDE_DIRS} ${CPPZMQ_INCLUDE_DIRS})
+target_link_directories(SpaceInvaders PRIVATE ${ZMQ_LIBRARY_DIRS})
+target_link_libraries(SpaceInvaders PRIVATE SDL3::SDL3 SDL3_image::SDL3_image ${ZMQ_LIBRARIES})
+
+# Link libraries for SlipNSlide (SDL + 0MQ)
+target_include_directories(SlipNSlide PRIVATE ${ZMQ_INCLUDE_DIRS} ${CPPZMQ_INCLUDE_DIRS})
+target_link_directories(SlipNSlide PRIVATE ${ZMQ_LIBRARY_DIRS})
+target_link_libraries(SlipNSlide PRIVATE SDL3::SDL3 SDL3_image::SDL3_image ${ZMQ_LIBRARIES})
 
 # Link libraries for peer2peer (DISABLED - PeerGame is deprecated)
 #target_include_directories(peer2peer PRIVATE ${ZMQ_INCLUDE_DIRS} ${CPPZMQ_INCLUDE_DIRS})
@@ -150,7 +221,11 @@ target_link_libraries(game1 PRIVATE SDL3::SDL3 SDL3_image::SDL3_image ${ZMQ_LIBR
 #target_compile_options(server PRIVATE
 #        $<$<CONFIG:Debug>:-O0 -g3 -fno-omit-frame-pointer -fno-inline>
 #)
-target_compile_options(game1 PRIVATE
+target_compile_options(SpaceInvaders PRIVATE
+        $<$<CONFIG:Debug>:-O0 -g3 -fno-omit-frame-pointer -fno-inline>
+)
+
+target_compile_options(SlipNSlide PRIVATE
         $<$<CONFIG:Debug>:-O0 -g3 -fno-omit-frame-pointer -fno-inline>
 )
 #target_compile_options(main PRIVATE
@@ -161,9 +236,14 @@ target_compile_options(game1 PRIVATE
 #  $<$<CONFIG:Debug>:DEBUG=1>
 #  $<$<CONFIG:Release>:NDEBUG=1>
 #)
-target_compile_definitions(game1 PRIVATE
+target_compile_definitions(SpaceInvaders PRIVATE
   $<$<CONFIG:Debug>:DEBUG=1>
   $<$<CONFIG:Release>:NDEBUG=1>
+)
+
+target_compile_definitions(SlipNSlide PRIVATE
+        $<$<CONFIG:Debug>:DEBUG=1>
+        $<$<CONFIG:Release>:NDEBUG=1>
 )
 #target_compile_definitions(main PRIVATE
 #  $<$<CONFIG:Debug>:DEBUG=1>

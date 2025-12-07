@@ -447,8 +447,8 @@ void Physics::resolveCollision(Entity &entityA, Entity &entityB,
             continue;
 
         float restitution = 0;
-        if (std::fabs(normalRelativeVel) < restitutionThreshold)
-            restitution = 0.0f;
+        // if (std::fabs(normalRelativeVel) < restitutionThreshold)
+        //     restitution = 0.0f;
 
         float relNormalA = cross(relPosA, collision.normal);
         float relNormalB = cross(relPosB, collision.normal);
@@ -457,7 +457,7 @@ void Physics::resolveCollision(Entity &entityA, Entity &entityB,
                               (relNormalB * relNormalB * invInertiaB);
 
         float normalImpulseMag =
-            (-(1.0f + restitution) * normalRelativeVel) / invMassNormal;
+            (-normalRelativeVel) / invMassNormal;
         normalImpulseMag /= (float)collision.contactCount;
 
         SDL_FPoint normalImpulse = mul(collision.normal, normalImpulseMag);

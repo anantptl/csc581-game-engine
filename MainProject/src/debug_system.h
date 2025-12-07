@@ -302,7 +302,7 @@ class DebugSystem {
     /** @brief Internal timer end. */
     void endTimerInternal(const std::string &timerName);
     /** @brief Internal performance stats reporting. */
-    void printPerformanceStatsInternal();
+    //void printPerformanceStatsInternal();
 
     /** @brief Log file stream. */
     std::ofstream logFile_;

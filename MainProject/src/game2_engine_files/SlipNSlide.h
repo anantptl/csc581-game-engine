@@ -30,7 +30,7 @@ struct RainDrop {
     float dropTime;
 };
 
-class NetworkedGame : public IGame {
+class SlipNSlide : public IGame {
   public:
     /**
      * \brief Print or emit the first word/banner for the game (debug/intro
@@ -123,9 +123,9 @@ class NetworkedGame : public IGame {
     Entity playerEntity;
 
     /** \brief Texture handle for brick assets. */
-    int brickTextureID_;
+    int stoneTextureID;
     /** \brief Texture handle for sprite sheet assets. */
-    int spriteTextureID_;
+    int playerTextureID;
 
     /** \brief Whether the initial create request was sent to the server. */
     bool requestedInitialCreate_ = false;
@@ -163,7 +163,7 @@ class NetworkedGame : public IGame {
     bool inReplayMode_ = false;
     float replayTimeAccumulator_ = 0.0f; // For syncing playback
 
-    int rainTextureID_;
+    int iceTextureID;
     float dtCounter = 0;
     std::vector<RainDrop> rainDrops;
 

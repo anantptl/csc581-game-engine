@@ -1,9 +1,8 @@
 // this file was copied from a file that used boilerplate code
 
 #include "../Engine.h"
-#include "NetworkedGame.h"
+#include "SlipNSlide.h"
 #include "../debug_system.h"
-#include "../Legacy_Code/network_manager.h"
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -14,7 +13,7 @@ int main(int argc, char *argv[]) {
     // INFO_LOG("ClientMain", "Starting networked game client");
 
     try {
-        auto game = std::make_unique<NetworkedGame>();
+        auto game = std::make_unique<SlipNSlide>();
         bool isReplayMode = false;
         std::string replayFile;
 

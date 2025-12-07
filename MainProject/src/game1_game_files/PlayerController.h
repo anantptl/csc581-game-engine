@@ -4,13 +4,15 @@
 
 #pragma once
 #include "../EventSystem/EventHandler.h"
-#include "../game1_files/NetworkedGame.h"
+#include "../game1_engine_files/SpaceInvaders.h"
 
 class PlayerController : public EventHandler {
 public:
     Engine* engine;
     Entity* player;
-    NetworkedGame* game;
+    SpaceInvaders* game;
+
+    int pressedCounter = 0;
 
     void onEvent(const Event &event) override;
 };

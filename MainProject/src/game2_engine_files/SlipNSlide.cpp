@@ -1,6 +1,6 @@
 // this file was restructred from a file that had extensive AI assistance
 
-#include "NetworkedGame.h"
+#include "SlipNSlide.h"
 #include "../JobSystem.h"
 #include "../Engine.h"
 #include <chrono>
@@ -9,15 +9,14 @@
 #if defined(__linux__) || defined(__APPLE__)
 #include <unistd.h> // getpid
 #endif
-// #include "../Legacy_Code/ComponentSystems.hpp"
-// #include "../Legacy_Code/EntityComponentBridge.hpp"
 #include "../debug_system.h"
-#include "../Cient_Game_Files/PlayerController.h"
+#include "../game2_game_files/PlayerController.h"
 // #include "serialize.h"
 #include "../EventSystem/EventTypes.h"
 
 CameraManager* g_CameraManager = nullptr;
 
+//generates UUID of client
 static uint32_t generateClientId() {
     std::random_device rd;
     uint64_t seed = (uint64_t)rd() ^
@@ -32,46 +31,41 @@ static uint32_t generateClientId() {
     std::uniform_int_distribution<uint32_t> dist(1u, 0x7FFFFFFFu);
     return dist(rng);
 }
+
 static std::mt19937 rng(std::random_device{}());
 static std::uniform_real_distribution<float> rainDistX(-2500.0f, 4000.0f);
 
 
-void NetworkedGame::firstWord(Engine* engine) {
+void SlipNSlide::firstWord(Engine* engine) {
     this->engine = engine;
     config.setGravityWeight(500); // pixels per second squared
     config.setMaxEntities(10000);
     config.setMaxTextures(100);
     config.setBackgroundColor({0, 0, 255, 255}); // Blue background
+    config.setWindowSize({20*45, 20*53});
     clientId_ = generateClientId();
-    // client_main.cpp (inside NetworkedGame::firstWord after you set clientId_)
 
-
-    std::cout << "Connected to server as client ID: " << clientId_ << std::endl;
 }
 
-int NetworkedGame::init() {
-    // Initialize the component system
-    // ComponentSystemManager::initialize();
-    // std::cout << "Component system initialized for networked game" << std::endl;
-
-    brickTextureID_ = entityManager.loadTexture(windowManager.getRenderer(),
+int SlipNSlide::init() {
+    stoneTextureID = entityManager.loadTexture(windowManager.getRenderer(),
                                                 "../media/brick.png", 1);
-    spriteTextureID_ =
+    playerTextureID =
         entityManager.loadTexture(windowManager.getRenderer(),
                                   "../media/darkworld_enemy_nyx_awake.png", 8);
 
-    rainTextureID_ = entityManager.loadTexture(windowManager.getRenderer(), "../media/rain.png", 1);
+    iceTextureID = entityManager.loadTexture(windowManager.getRenderer(), "../media/ice.png", 1);
 
 
 
-    if (brickTextureID_ == -1 || spriteTextureID_ == -1) {
+    if (stoneTextureID == -1 || playerTextureID == -1) {
         std::cerr << "Failed to load textures." << std::endl;
         return 1;
     }
 
     std::vector<Entity *> platforms = {};
 
-    Texture *texture = entityManager.getTexture(brickTextureID_);
+    Texture *texture = entityManager.getTexture(stoneTextureID);
 
     for (int i = 0; i < 5; i++) {
         FloatPair platformScaling = {5.0f, 5.0f};
@@ -81,7 +75,7 @@ int NetworkedGame::init() {
                 (texture->dstRect.h * platformScaling.y) + 20.0f};
         Entity *platform = entityManager.createEntity(
             {platformPosition.x, platformPosition.y}, platformScaling,
-            brickTextureID_);
+            stoneTextureID);
 
         if (platform) {
             platform->setPhysicsApplied(false);
@@ -101,7 +95,7 @@ int NetworkedGame::init() {
 
     // moving platform
     movingPlatform = entityManager.createEntity(
-        {600.0f, 300.0f}, {3.0f, 3.0f}, brickTextureID_);
+        {600.0f, 300.0f}, {3.0f, 3.0f}, stoneTextureID);
     if (movingPlatform) {
         movingPlatform->setPhysicsApplied(false);
         movingPlatform->getComponent<PhysicsData>()->velocity.direction.x =
@@ -117,7 +111,7 @@ int NetworkedGame::init() {
 
     // the player cat entity
     cat = entityManager.createEntity({50, 50.0f}, {1.0f, 1.0f},
-                                   spriteTextureID_, clientId_);
+                                   playerTextureID, clientId_);
 
     myLocalId_ = cat->entityID;
     if (cat) {
@@ -160,7 +154,7 @@ int NetworkedGame::init() {
     return 0;
 }
 
-void NetworkedGame::update(float dtSeconds) {
+void SlipNSlide::update(float dtSeconds) {
     // currentTime = std::chrono::steady_clock::now();
     // deltaTime = std::chrono::duration<float>(currentTime - lastTime).count();
 
@@ -258,7 +252,7 @@ void NetworkedGame::update(float dtSeconds) {
 
         float randX = rainDistX(rng);
 
-        Entity* rain = entityManager.createEntity({randX, -1500}, {1.0f, 1.0f}, rainTextureID_);
+        Entity* rain = entityManager.createEntity({randX, -1500}, {1.0f, 1.0f}, iceTextureID);
         rain->getComponent<GraphicsData>()->currentFrame = 0;
         rain->getComponent<PhysicsData>()->physicsApplied = false;
         rain->getComponent<PhysicsData>()->gravityApplied = false;
@@ -292,11 +286,11 @@ void NetworkedGame::update(float dtSeconds) {
 
 }
 
-void NetworkedGame::fixedUpdate(float dtSeconds) {}
+void SlipNSlide::fixedUpdate(float dtSeconds) {}
 
-void NetworkedGame::render() {}
+void SlipNSlide::render() {}
 
-void NetworkedGame::end() {
+void SlipNSlide::end() {
     Event event(EventTypes::NETWORKED_DESTROY);
     event.setUUID("UUID", cat->UUID);
     engine->eventManager.raise(event); //intentional raise to ensure destruction.
