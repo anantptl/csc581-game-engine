@@ -230,7 +230,6 @@ void SpaceInvaders::update(float dtSeconds) {
 
     lastTime = currentTime;
 
-
     dtCounter += dtSeconds;
 }
 

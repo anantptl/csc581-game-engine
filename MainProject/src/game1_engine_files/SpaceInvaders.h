@@ -112,7 +112,7 @@ class SpaceInvaders : public IGame {
     /** \brief All entities spawned locally during the session. */
     std::vector<Entity*> collidables;
     std::vector<Entity*> collidies;
-    std::vector
+    std::vector<Bullets*>
     /** \brief Timepoint of the previous frame. */
     std::chrono::steady_clock::time_point lastTime;
     /** \brief Timepoint of the current frame. */
