@@ -111,6 +111,8 @@ class SpaceInvaders : public IGame {
 
     /** \brief All entities spawned locally during the session. */
     std::vector<Entity*> collidables;
+    std::vector<Entity*> collidies;
+    std::vector
     /** \brief Timepoint of the previous frame. */
     std::chrono::steady_clock::time_point lastTime;
     /** \brief Timepoint of the current frame. */
@@ -119,11 +121,18 @@ class SpaceInvaders : public IGame {
     float deltaTime;
 
     std::vector<std::vector<Tile>> grid;
+    int enemy1TextureID;
+    int enemy2TextureID;
+    int enemy3TextureID;
+    int bulletTextureID;
 
-    int tileSize = 32;
-    int rows = 18;
-    int cols = 16;
+    constexpr static int tileSize = 32;
+    constexpr static int rows = 18;
+    constexpr static int cols = 16;
 
+    std::vector<std::vector<Entity*>> enemies;
+    constexpr static int enemies_per_row = 11;
+    constexpr static int rows_of_enemies = 3;
 
     /** \brief Debounce delay when spawning entities to avoid rapid repeats. */
     std::chrono::milliseconds spawnDebounceDelay{200};
@@ -172,4 +181,13 @@ class SpaceInvaders : public IGame {
     int iceTextureID;
     float dtCounter = 0;
 
+    void moveEnemies(float dt);
+    bool enemyMoveRight;
+    float moveSpeed = 20.0f;
+
+    void shiftEnemiesDown();
+
+    void fireEnemies();
+
+    static bool chanceCalculator(int numerator, int denominator);
 };

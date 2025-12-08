@@ -50,11 +50,15 @@ void SpaceInvaders::firstWord(Engine* engine) {
 int SpaceInvaders::init() {
     voidTextureID = entityManager.loadTexture(windowManager.getRenderer(),
                                                 "../media/void.png", 1);
-    playerTextureID =
-        entityManager.loadTexture(windowManager.getRenderer(),
-                                  "../media/ship.png", 1);
+    playerTextureID = entityManager.loadTexture(windowManager.getRenderer(), "../media/ship.png", 1);
 
     iceTextureID = entityManager.loadTexture(windowManager.getRenderer(), "../media/ice.png", 1);
+
+    enemy1TextureID = entityManager.loadTexture(windowManager.getRenderer(), "../media/circle.png", 1);
+    enemy2TextureID = entityManager.loadTexture(windowManager.getRenderer(), "../media/square.png", 1);
+    enemy3TextureID = entityManager.loadTexture(windowManager.getRenderer(), "../media/triangle.png", 1);
+
+    bulletTextureID = entityManager.loadTexture(windowManager.getRenderer(), "../media/bullet.png", 1);
 
     // none = 0
     // void = 1
@@ -63,7 +67,6 @@ int SpaceInvaders::init() {
             tile = Tile();
             tile.type = 0;
         }
-
 
     SetRow(grid, 0, 1);
     SetColumn(grid, 0, 1);
@@ -96,7 +99,6 @@ int SpaceInvaders::init() {
         }
     }
 
-
     // Check if we are in replay mode
     // If we are, then skip creating the player
     // if (inReplayMode_) return 0;
@@ -119,6 +121,24 @@ int SpaceInvaders::init() {
         collidables.push_back(player);
     }
 
+    int rowTextures[] = {enemy1TextureID, enemy2TextureID, enemy3TextureID};
+
+    for (int i = 0; i < rows_of_enemies; ++i)
+    {
+        std::vector<Entity*> newRow;
+        int currentTexture = rowTextures[2-i];
+
+        for (int j = 0; j < enemies_per_row; j++)
+        {
+            newRow.push_back(entityManager.createEntity(
+                {(float)tileSize * 2 + j * tileSize, i * tileSize + (float)tileSize * 1.5f},
+                {.8f,.8f},
+                currentTexture,
+                clientId_
+            ));
+        }
+        enemies.push_back(newRow);
+    }
 
     currentTime = std::chrono::steady_clock::now();
     lastTime = currentTime;
@@ -158,54 +178,55 @@ void SpaceInvaders::update(float dtSeconds) {
     std::vector<Pair> contacts;
     //std::mutex contactMutex;
 
-        contacts.clear();
+    moveEnemies(dtSeconds);
 
-    //std::vector<Job> detectJobs;
-    for (Entity* A : activeEntities) {
-        for (Entity* B : activeEntities) {
-            if (!A->getComponent<PhysicsData>()->physicsApplied)
-                continue;
-            if (A->UUID == B->UUID)
-                continue;
+    contacts.clear();
+        //std::vector<Job> detectJobs;
+        for (Entity *A: activeEntities) {
+            for (Entity *B: activeEntities) {
+                if (!A->getComponent<PhysicsData>()->physicsApplied)
+                    continue;
+                if (A->UUID == B->UUID)
+                    continue;
 
-            //detectJobs.push_back([&, A, B]() {
+                //detectJobs.push_back([&, A, B]() {
 
-            if (!A || !B)
-                continue;//change to return for job system
-            if (!A->getComponent<PhysicsData>()->physicsApplied && !B->getComponent<PhysicsData>()->physicsApplied)
-                continue;//change to return for job system
+                if (!A || !B)
+                    continue; //change to return for job system
+                if (!A->getComponent<PhysicsData>()->physicsApplied && !B->getComponent<PhysicsData>()->physicsApplied)
+                    continue; //change to return for job system
 
-            CollisionInfo info = Physics::checkCollision(*A, *B);
-            if (info.colliding) {
-                //std::lock_guard<std::mutex> lock(contactMutex);
-                contacts.push_back({A, B, info});
+                CollisionInfo info = Physics::checkCollision(*A, *B);
+                if (info.colliding) {
+                    //std::lock_guard<std::mutex> lock(contactMutex);
+                    contacts.push_back({A, B, info});
+                }
+                //});
             }
-            //});
         }
-    }
-    //engine->jobSystem().runJobs(detectJobs);
+        //engine->jobSystem().runJobs(detectJobs);
 
     // collision handling - the resolution here dictates how smooth collisions
     // are handled
 
-    //std::vector<Job> collisionJobs;
-    for (auto &c : contacts) {
-        //collisionJobs.push_back([&c]() {
-        if (!c.A->getComponent<PhysicsData>()->physicsApplied && !c.B->getComponent<PhysicsData>()->physicsApplied)
-            continue; //change to return for job system
-        Event event(EventTypes::COLLISION);
-        event.setEntity("EntityA", c.A);
-        event.setEntity("EntityB", c.B);
-        event.setBool("Colliding", c.M.colliding);
-        event.setSDL_FPoint("Normal", c.M.normal);
-        event.setFloat("Penetration", c.M.penetration);
-        event.setInt("ContactCount", c.M.contactCount);
-        event.setSDL_FPoint("ContactA", c.M.contacts[0]);
-        event.setSDL_FPoint("ContactB", c.M.contacts[1]);
-        engine->eventManager.queue(event);
-        //});
-    }
-    //engine->jobSystem().runJobs(collisionJobs);
+        //std::vector<Job> collisionJobs;
+        for (auto &c: contacts) {
+            //collisionJobs.push_back([&c]() {
+            if (!c.A->getComponent<PhysicsData>()->physicsApplied && !c.B->getComponent<PhysicsData>()->physicsApplied)
+                continue; //change to return for job system
+            Event event(EventTypes::COLLISION);
+            event.setEntity("EntityA", c.A);
+            event.setEntity("EntityB", c.B);
+            event.setBool("Colliding", c.M.colliding);
+            event.setSDL_FPoint("Normal", c.M.normal);
+            event.setFloat("Penetration", c.M.penetration);
+            event.setInt("ContactCount", c.M.contactCount);
+            event.setSDL_FPoint("ContactA", c.M.contacts[0]);
+            event.setSDL_FPoint("ContactB", c.M.contacts[1]);
+            engine->eventManager.queue(event);
+            //});
+        }
+        //engine->jobSystem().runJobs(collisionJobs);
 
     lastTime = currentTime;
 
@@ -239,4 +260,61 @@ void SpaceInvaders::SetColumn(std::vector<std::vector<Tile>>& grid, int col, int
     for (auto& tile : grid) {
         tile[col].type = type;
     }
+}
+
+void SpaceInvaders::moveEnemies(float dt) {
+    FloatPair* pos;
+    for (int i = 0; i < rows_of_enemies; ++i)
+    {
+        for (int j = 0; j < enemies_per_row; j++)
+        {
+            pos = &enemies[i][j]->getComponent<PhysicsData>()->position;
+            if (enemyMoveRight) {
+                if (pos->x > tileSize * 13.5) {
+                    enemyMoveRight = false;
+                    moveSpeed += 2.0f;
+                    shiftEnemiesDown();
+                }
+                else
+                    pos->x += moveSpeed * dt;
+            } else {
+                if (pos->x < tileSize/2) {
+                    enemyMoveRight = true;
+                    moveSpeed += 2.0f;
+                    shiftEnemiesDown();
+                }
+                else
+                    pos->x -= moveSpeed * dt;
+            }
+        }
+    }
+}
+
+void SpaceInvaders::shiftEnemiesDown() {
+    for (int i = 0; i < rows_of_enemies; ++i)
+        for (int j = 0; j < enemies_per_row; j++)
+            enemies[i][j]->getComponent<PhysicsData>()->position.y += tileSize * 0.5f;
+}
+
+void SpaceInvaders::fireEnemies() {
+    for (int i = 0; i < rows_of_enemies; ++i)
+        for (int j = 0; j < enemies_per_row; j++) {
+            if (chanceCalculator(rows_of_enemies - i, 1000)) {
+                Entity* bullet = entityManager.createEntity(
+                    enemies[i][j]->getComponent<PhysicsData>()->position, {1, 1}, bulletTextureID, clientId_
+                );
+                bullet->setPhysicsApplied(true);
+                bullet->setGravityApplied(false);
+                bullet->getComponent<PhysicsData>()->velocity.direction = {0.0f, 10.0f};
+
+                col
+            }
+        }
+}
+
+bool SpaceInvaders::chanceCalculator(int numerator, int denominator)
+{
+    static std::mt19937 rng(std::random_device{}());
+    std::uniform_int_distribution<int> dist(1, denominator);
+    return dist(rng) <= numerator;
 }
