@@ -12,7 +12,7 @@
 
 #include "EventSystem/EventTypes.h"
 
-Engine::Engine(std::unique_ptr<IGame> game) : game_(std::move(game)) {
+Engine::Engine(std::unique_ptr<IGame> game) : inputManager(&running_), game_(std::move(game)) {
     //jobSystem().initialize(std::thread::hardware_concurrency());
     DEBUG_LOG("Engine", "Constructor called");
 }
@@ -39,8 +39,7 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
         return 1;
     }
     INFO_LOG("Engine", "SDL initialized successfully");
-
-    if (!windowManager.createWindow("Gravity Demo with Sprite")) {
+    if (!windowManager.createWindow("SlipNSlide Press X to Quit")) {
         ERROR_LOG("Engine", "Failed to create window");
         SDL_Quit();
         return 1;
@@ -98,10 +97,10 @@ int Engine::run(double targetFps, double maxRunSeconds, int entityCap,
         while (SDL_PollEvent(&e)) {
             if (e.type == SDL_EVENT_QUIT) {
                 running_ = false;
-                game_->end();
             }
         }
         if (!running_) {
+            game_->end();
             break;
         }
 

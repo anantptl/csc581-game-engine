@@ -50,6 +50,7 @@ class InputSystem {
     // Optional EventManager for emitting input events
     EventManager* eventManager_{nullptr};
 
+    InputSystem();
     /**
      * @brief Initialize the combination components map
      * Defines which keys are components of which combinations
@@ -73,10 +74,14 @@ class InputSystem {
     KeyID findMostSpecificActiveCombination(const bool *keyboardState) const;
 
   public:
+    bool * running;
     /**
      * @brief Default constructor
      */
-    InputSystem();
+    InputSystem(bool* r) {
+      running = r;
+      initializeCombinations();
+    };
 
     /**
      * @brief Destructor

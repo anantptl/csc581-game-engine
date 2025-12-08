@@ -17,11 +17,11 @@ struct PhysicsData: public Component {
     float rotation = 0.0f;
 
     // movement calculation variables
-    FloatPair size;
-    FloatPair position;
-    Velocity  velocity;
-    Acceleration acceleration;
-    Acceleration angledAcceleration;
+    FloatPair size = {0.0f, 0.0f};
+    FloatPair position = {0.0f, 0.0f};
+    Velocity  velocity = {0.0f, 0.0f};
+    Acceleration acceleration = {0.0f, 0.0f};
+    Acceleration angledAcceleration = {0.0f, 0.0f};
 
 
     // friction logic
@@ -39,7 +39,7 @@ struct PhysicsData: public Component {
     //ellipse
     float width = 0.0f;
     float height = 0.0f;
-    FloatPair ellipseRadii;
+    FloatPair ellipseRadii = {0.0f, 0.0f};
 
     //polygons
     /** @brief POLYGON: List of points used for collision detection. Points are

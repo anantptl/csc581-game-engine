@@ -4,7 +4,7 @@
 #include "Config.h"
 #include "IGame.h"
 #include "Timeline.h"
-#include "game1_engine_files/entity_manager.h"
+#include "entity_manager.h"
 #include "InputSystem.h"
 #include "physics.h"
 #include "window_manager.h"

@@ -70,7 +70,7 @@ add_executable(SpaceInvaders
         src/game1_engine_files/client_main.cpp
  src/physics.cpp
  src/entity.cpp
-        src/game1_engine_files/entity_manager.cpp
+        src/entity_manager.cpp
  src/entity_pool.cpp
         src/destruction_queue.cpp
         src/InputSystem.cpp
@@ -135,7 +135,7 @@ add_executable(SlipNSlide
         src/game2_engine_files/client_main.cpp
         src/physics.cpp
         src/entity.cpp
-        src/game2_engine_files/entity_manager.cpp
+        src/entity_manager.cpp
         src/entity_pool.cpp
         src/destruction_queue.cpp
         src/InputSystem.cpp

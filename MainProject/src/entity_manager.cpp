@@ -1,12 +1,12 @@
 // this file was created with minor AI Assistance
 
 #include "entity_manager.h"
-#include "../data_structs.h"
-#include "../debug_system.h"
-#include "../entity.h"
-#include "../EventSystem/EventTypes.h"
-#include "../EventSystem/Event.h"
-#include "../camera_manager.h"
+#include "data_structs.h"
+#include "debug_system.h"
+#include "entity.h"
+#include "EventSystem/EventTypes.h"
+#include "EventSystem/Event.h"
+#include "camera_manager.h"
 #include <SDL3_image/SDL_image.h>
 #include <iostream>
 #include <sstream>
@@ -17,7 +17,7 @@
 // Feel free to move this around and edit it as long as it maintains the functionality
 extern CameraManager* g_CameraManager;
 
-#include "../ComponentSystem/engineComponents.h"
+#include "ComponentSystem/engineComponents.h"
 
 EntityManager::EntityManager() : entityPool_(10000), physicsPool_(10000), graphicsPool_(10000) {
 }
@@ -115,6 +115,7 @@ Entity* EntityManager::createEntityHelper(FloatPair position,
     pData->position.y = position.y;
     gData->scaling.x = scaling.x;
     gData->scaling.y = scaling.y;
+
 
     if (textureID >= 0 && textureID < textures.size()) {
         setEntityTexture(entity, textureID);

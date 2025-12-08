@@ -1,16 +1,16 @@
 // this file was created with minor AI Assistance
 
 #pragma once
-#include "../destruction_queue.h"
-#include "../entity.h"
-#include "../entity_id.h"
-#include "../entity_pool.h"
-#include "../EventSystem/event_manager.h"
-#include "../data_structs.h"
+#include "destruction_queue.h"
+#include "entity.h"
+#include "entity_id.h"
+#include "entity_pool.h"
+#include "EventSystem/event_manager.h"
+#include "data_structs.h"
 #include <SDL3/SDL.h>
 #include <string>
 #include <vector>
-#include "../ComponentSystem/ComponentPool.h"
+#include "ComponentSystem/ComponentPool.h"
 
 class Engine;
 /**

@@ -11,7 +11,7 @@
 #include <unordered_set>
 #include <vector>
 
-#include "entity_manager.h"
+#include "../entity_manager.h"
 #include "../camera_manager.h"
 
 class ClientNetworkEvents;
@@ -25,9 +25,9 @@ class Engine;
  * synchronization of local state with server-provided state.
  */
 
-struct RainDrop {
-    Entity* rainDrop;
-    float dropTime;
+struct Tile {
+    Entity* entity;
+    int type;
 };
 
 class SlipNSlide : public IGame {
@@ -91,7 +91,13 @@ class SlipNSlide : public IGame {
      */
     void toggleRecording();
 
-  private:
+    static void SetRow(std::vector<std::vector<Tile>>& grid, int row, int newValue);
+
+    static void SetColumn(std::vector<std::vector<Tile>>& grid, int col, int newValue);
+
+    static void SetTile(std::vector<std::vector<Tile>> &grid, int row, int col, int type);
+
+private:
     Engine* engine;
 
     /** \brief Client identifier assigned by the server, or -1 if unassigned. */
@@ -107,7 +113,8 @@ class SlipNSlide : public IGame {
     EntityID myLocalId_, myServerId_;
 
     /** \brief All entities spawned locally during the session. */
-    std::vector<Entity*> spawnedEntities;
+    std::vector<Entity*> collidables;
+    std::vector<Entity*> collidies;
     /** \brief Timepoint of the previous frame. */
     std::chrono::steady_clock::time_point lastTime;
     /** \brief Timepoint of the current frame. */
@@ -115,12 +122,16 @@ class SlipNSlide : public IGame {
     /** \brief Accumulated delta time in seconds. */
     float deltaTime;
 
+    std::vector<std::vector<Tile>> grid;
+
+    int rows = 54;
+    int cols = 45;
+
+
     /** \brief Debounce delay when spawning entities to avoid rapid repeats. */
     std::chrono::milliseconds spawnDebounceDelay{200};
     /** \brief Debounce delay when applying constant scale changes. */
     std::chrono::milliseconds constantScaleDebounceDelay{200};
-    /** \brief Cached entity ID for this client's primary entity. */
-    Entity playerEntity;
 
     /** \brief Texture handle for brick assets. */
     int stoneTextureID;
@@ -151,11 +162,9 @@ class SlipNSlide : public IGame {
 
     int updateCounter = 0;
 
-    /** \brief Pointer to a moving platform entity (owned elsewhere). */
-    Entity* movingPlatform;
-    /** \brief Entity ID of the moving platform. */
-    /** \brief Entity ID of the cat character associated with this client. */
-    Entity* cat;
+
+    /** \brief Entity ID of the player associated with this client. */
+    Entity* player;
 
     PlayerController* playerController;
 
@@ -165,6 +174,9 @@ class SlipNSlide : public IGame {
 
     int iceTextureID;
     float dtCounter = 0;
-    std::vector<RainDrop> rainDrops;
-
+    int winTextureID;
+    int targetTextureID;
+    bool win;
+    Entity * winTile;
+    Entity * winText;
 };

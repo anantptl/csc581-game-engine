@@ -11,7 +11,6 @@ void PhysicsData::init() {
     acceleration = {{0.0f, 0.0f}, 0.0f};
     angledAcceleration = {{0.0f, 0.0f}, 0.0f};
     ellipseRadii = {0.0f, 0.0f};
-    physicsApplied = false;
     verticesStable = vertices;
 }
 

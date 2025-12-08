@@ -91,6 +91,11 @@ void Entity::initializeVariables() {
 
         pData->verticesStable = pData->vertices;
 
+        for (auto &v : pData->vertices) {
+            v.x += pData->position.x;
+            v.y += pData->position.y;
+        }
+
         pData->shape = SHAPE_POLYGON;
 
         pData->inertia = 0.5f * pData->mass * maxRadiusSq;

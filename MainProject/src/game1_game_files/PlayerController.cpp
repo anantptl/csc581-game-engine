@@ -14,20 +14,6 @@ void PlayerController::onEvent(const Event &event) {
         int key = event.getAs<int>("KeyID").value();
         auto* pData = player->getComponent<PhysicsData>();
         switch (key) {
-            case ULTRA_BOOST:
-                pData->velocity.direction.y = -moveSpeed * 4.0f;
-                break;
-            case BOOST:
-                pData->velocity.direction.y = -moveSpeed * 2.0f;
-                break;
-            case UP:
-                pData->velocity.direction.y += -moveSpeed;
-                pressedCounter++;
-                break;
-            case DOWN:
-                pData->velocity.direction.y += moveSpeed;
-                pressedCounter++;
-                break;
             case LEFT:
                 pData->velocity.direction.x += -moveSpeed;
                 pressedCounter++;
@@ -52,15 +38,14 @@ void PlayerController::onEvent(const Event &event) {
                 pData->velocity.direction.x -= moveSpeed;
                 pressedCounter--;
                 break;
-            case UP:
-                pressedCounter--;
-                break;
-            case DOWN:
-                pressedCounter--;
-                break;
         }
         if (pressedCounter == 0) {
             pData->velocity.direction.x = 0.0f;
         }
+    }
+
+    if (event.type() == EventTypes::COLLISION) {
+        auto* pData = player->getComponent<PhysicsData>();
+        pData->velocity.direction.y = 0.0f;
     }
 }

@@ -137,6 +137,8 @@ bool InputSystem::keyPressed(KeyID key) {
     } else if (key == GROW_MODE) {
         return keyboardState[SDL_SCANCODE_L];
     }
+    if (keyboardState[SDL_SCANCODE_X])
+        *running = false;
     return false;
 }
 
