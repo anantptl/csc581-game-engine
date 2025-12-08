@@ -80,9 +80,8 @@ bool EntityPool::destroyEntity(Entity* entity) {
 
 
 Entity *EntityPool::getEntity(EntityID id) const {
-    if (!id.isValid() || id.index >= slots_.size())
+    if (!isValid(id))
         return nullptr;
-
     return slots_[id.index].entity;
 }
 

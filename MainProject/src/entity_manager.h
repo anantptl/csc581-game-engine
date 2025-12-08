@@ -207,10 +207,10 @@ class EntityManager {
     // Remove T component of this entity (from pool).
     template<typename T>
     void removeComponent(Entity& entity);
+    EntityPool entityPool_;
 
 private:
     /** @brief Entity pool for efficient memory management */
-    EntityPool entityPool_;
     EventManager* eventManager;
 
     ComponentPool<PhysicsData> physicsPool_;

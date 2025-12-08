@@ -92,6 +92,8 @@ struct Entity {
 
     std::string name() const { return eName; }
 
+    void setName(const std::string& name) { eName = name; }
+
     const int ownerClientId;
     const __uint128_t  UUID;
     const EntityID entityID;

@@ -30,6 +30,11 @@ struct Tile {
     int type;
 };
 
+struct Bullet {
+    Entity* entity;
+    float lifeTime;
+};
+
 class SpaceInvaders : public IGame {
   public:
     /**
@@ -96,6 +101,10 @@ class SpaceInvaders : public IGame {
     static void SetColumn(std::vector<std::vector<Tile>>& grid, int col, int newValue);
   private:
     Engine* engine;
+    int winTextureID;
+    int loseTextureID;
+
+    friend class PlayerController;
 
     /** \brief Client identifier assigned by the server, or -1 if unassigned. */
     int clientId_ = -1;
@@ -112,7 +121,7 @@ class SpaceInvaders : public IGame {
     /** \brief All entities spawned locally during the session. */
     std::vector<Entity*> collidables;
     std::vector<Entity*> collidies;
-    std::vector<Bullets*>
+    std::vector<Bullet> bullets;
     /** \brief Timepoint of the previous frame. */
     std::chrono::steady_clock::time_point lastTime;
     /** \brief Timepoint of the current frame. */
@@ -190,4 +199,10 @@ class SpaceInvaders : public IGame {
     void fireEnemies();
 
     static bool chanceCalculator(int numerator, int denominator);
+
+    float fireDelay = 0.2f;
+
+    float fireWait = 0.0f;
+
+    int killCount = 0;
 };

@@ -22,6 +22,23 @@ void PlayerController::onEvent(const Event &event) {
                 pData->velocity.direction.x += moveSpeed;
                 pressedCounter++;
                 break;
+            case SPACE:
+                if (game->fireWait > 0.0f)
+                    break;
+                game->fireWait = game->fireDelay;
+                Entity* bullet = entityManager.createEntity(
+                    {player->getComponent<PhysicsData>()->position.x, player->getComponent<PhysicsData>()->position.y - 32},
+                    {1, 1},
+                    game->bulletTextureID,
+                    game->clientId_
+                );
+                bullet->setPhysicsApplied(true);
+                bullet->setGravityApplied(false);
+                bullet->getComponent<PhysicsData>()->velocity.direction = {0.0f, -1000.0f};
+                bullet->setName("playerBullet");
+                game->collidables.push_back(bullet);
+                game->bullets.push_back({bullet , 0});
+                break;
         }
     }
 

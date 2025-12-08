@@ -52,13 +52,15 @@ int SpaceInvaders::init() {
                                                 "../media/void.png", 1);
     playerTextureID = entityManager.loadTexture(windowManager.getRenderer(), "../media/ship.png", 1);
 
-    iceTextureID = entityManager.loadTexture(windowManager.getRenderer(), "../media/ice.png", 1);
-
     enemy1TextureID = entityManager.loadTexture(windowManager.getRenderer(), "../media/circle.png", 1);
     enemy2TextureID = entityManager.loadTexture(windowManager.getRenderer(), "../media/square.png", 1);
     enemy3TextureID = entityManager.loadTexture(windowManager.getRenderer(), "../media/triangle.png", 1);
 
     bulletTextureID = entityManager.loadTexture(windowManager.getRenderer(), "../media/bullet.png", 1);
+
+    winTextureID = entityManager.loadTexture(windowManager.getRenderer(), "../media/win.png", 1);
+
+    loseTextureID = entityManager.loadTexture(windowManager.getRenderer(), "../media/lose.png", 1);
 
     // none = 0
     // void = 1
@@ -96,6 +98,7 @@ int SpaceInvaders::init() {
 
             tile.entity->setPhysicsApplied(false);
             tile.entity->setGravityApplied(false);
+            collidies.push_back(tile.entity);
         }
     }
 
@@ -109,8 +112,6 @@ int SpaceInvaders::init() {
         {2.0f, 2.0f},playerTextureID, clientId_
     );
 
-    player->setGravityApplied(false);
-
     myLocalId_ = player->entityID;
     if (player) {
         auto *pDataplayer = player->getComponent<PhysicsData>();
@@ -118,9 +119,9 @@ int SpaceInvaders::init() {
         pDataplayer->physicsApplied = true;
         pDataplayer->gravityApplied = false;
         pDataplayer->velocity.direction = {0.0f, 0.0f};
-        collidables.push_back(player);
+        player->setName("player");
     }
-
+    collidables.push_back(player);
     int rowTextures[] = {enemy1TextureID, enemy2TextureID, enemy3TextureID};
 
     for (int i = 0; i < rows_of_enemies; ++i)
@@ -136,6 +137,8 @@ int SpaceInvaders::init() {
                 currentTexture,
                 clientId_
             ));
+            newRow[j]->setName("enemy");
+            collidies.push_back(newRow[j]);
         }
         enemies.push_back(newRow);
     }
@@ -155,7 +158,6 @@ int SpaceInvaders::init() {
 
     playerController->game = this;
     engine->eventManager.registerHandler({EventTypes::KEY_PRESSED, EventTypes::KEY_RELEASED, EventTypes::COLLISION}, playerController);
-
     // engine->eventManager.registerHandler({KeyID::START_RECORDING}, clientNetworkedEvents);
     // engine->eventManager.registerHandler({KeyID::STOP_RECORDING}, clientNetworkedEvents);
     return 0;
@@ -179,22 +181,20 @@ void SpaceInvaders::update(float dtSeconds) {
     //std::mutex contactMutex;
 
     moveEnemies(dtSeconds);
+    fireEnemies();
 
     contacts.clear();
         //std::vector<Job> detectJobs;
-        for (Entity *A: activeEntities) {
-            for (Entity *B: activeEntities) {
-                if (!A->getComponent<PhysicsData>()->physicsApplied)
-                    continue;
-                if (A->UUID == B->UUID)
-                    continue;
-
-                //detectJobs.push_back([&, A, B]() {
-
-                if (!A || !B)
-                    continue; //change to return for job system
+        for (Entity *A: collidables) {
+            for (Entity *B: collidies) {
                 if (!A->getComponent<PhysicsData>()->physicsApplied && !B->getComponent<PhysicsData>()->physicsApplied)
                     continue; //change to return for job system
+                if (A->UUID == B->UUID)
+                    continue;
+                //bullet on bullet
+                if ((A->name().length() == 11 && B->name().length() == 12) || (B->name().length() == 11 && A->name().length() == 12))
+                    continue;
+                //player bullet on enemy
 
                 CollisionInfo info = Physics::checkCollision(*A, *B);
                 if (info.colliding) {
@@ -208,29 +208,127 @@ void SpaceInvaders::update(float dtSeconds) {
 
     // collision handling - the resolution here dictates how smooth collisions
     // are handled
-
         //std::vector<Job> collisionJobs;
-        for (auto &c: contacts) {
-            //collisionJobs.push_back([&c]() {
-            if (!c.A->getComponent<PhysicsData>()->physicsApplied && !c.B->getComponent<PhysicsData>()->physicsApplied)
-                continue; //change to return for job system
-            Event event(EventTypes::COLLISION);
-            event.setEntity("EntityA", c.A);
-            event.setEntity("EntityB", c.B);
-            event.setBool("Colliding", c.M.colliding);
-            event.setSDL_FPoint("Normal", c.M.normal);
-            event.setFloat("Penetration", c.M.penetration);
-            event.setInt("ContactCount", c.M.contactCount);
-            event.setSDL_FPoint("ContactA", c.M.contacts[0]);
-            event.setSDL_FPoint("ContactB", c.M.contacts[1]);
-            engine->eventManager.queue(event);
-            //});
+    bool lose = false;
+    for (auto &c: contacts) {
+        if (c.A->name().length() == 12 && c.B->name().length() == 5) {
+            c.A->getComponent<PhysicsData>()->vertices.clear();
+            c.A->getComponent<PhysicsData>()->verticesStable.clear();
+            c.B->getComponent<PhysicsData>()->vertices.clear();
+            c.B->getComponent<PhysicsData>()->verticesStable.clear();
+            c.A->setPhysicsApplied(false);
+            c.B->setPhysicsApplied(false);
+            entityManager.destroyEntity(c.B);
+            entityManager.destroyEntity(c.A);
+            for (auto& b : bullets) {
+                if (b.entity == c.A) {
+                    b.entity = nullptr;
+                    break;
+                }
+            }
+            for (auto& row : enemies) {
+                for (auto& e : row) {
+                    if (e && e->entityID == c.B->entityID) {
+                        e = nullptr;
+                        break;
+                    }
+                }
+            }
+
+            killCount++;
+            if (killCount == 33) {
+                Entity* win = entityManager.createEntity(
+                    {rows/2.6f * tileSize, cols/2 * tileSize}, {.8, .8}, winTextureID, clientId_
+                );
+                win->setPhysicsApplied(false);
+                win->setGravityApplied(false);
+                win->getComponent<PhysicsData>()->vertices.clear();
+                win->getComponent<PhysicsData>()->verticesStable.clear();
+            }
+            break;
         }
+        if (c.A->name().length() == 6 && c.B->name().length() == 11) {
+            c.A->getComponent<PhysicsData>()->vertices.clear();
+            c.A->getComponent<PhysicsData>()->verticesStable.clear();
+            c.B->getComponent<PhysicsData>()->vertices.clear();
+            c.B->getComponent<PhysicsData>()->verticesStable.clear();
+            c.A->setPhysicsApplied(false);
+            c.B->setPhysicsApplied(false);
+            entityManager.destroyEntity(c.B);
+            c.A->getComponent<GraphicsData>()->textureID = voidTextureID;
+            for (auto& b : bullets) {
+                if (b.entity == c.B) {
+                    b.entity = nullptr;
+                    break;
+                }
+            }
+            lose = true;
+            break;
+        }
+        Event event(EventTypes::COLLISION);
+        event.setEntity("EntityA", c.A);
+        event.setEntity("EntityB", c.B);
+        event.setBool("Colliding", c.M.colliding);
+        event.setSDL_FPoint("Normal", c.M.normal);
+        event.setFloat("Penetration", c.M.penetration);
+        event.setInt("ContactCount", c.M.contactCount);
+        event.setSDL_FPoint("ContactA", c.M.contacts[0]);
+        event.setSDL_FPoint("ContactB", c.M.contacts[1]);
+        event.setUUID("UUID", c.A->UUID);
+        engine->eventManager.queue(event);
+    }
         //engine->jobSystem().runJobs(collisionJobs);
 
-    lastTime = currentTime;
+    for (auto& bullet : bullets) {
+        bullet.lifeTime += dtSeconds;
+        if (bullet.lifeTime >= 1.0f && bullet.entity) {
+             entityManager.destroyEntity(bullet.entity);
+            bullet.entity = nullptr;   // mark for deletion
+        }
+    }
 
+    bullets.erase(
+        std::remove_if(
+            bullets.begin(),
+            bullets.end(),
+            [](const Bullet& b){ return b.entity == nullptr; }
+        ),
+        bullets.end()
+    );
+
+    collidables.erase(
+        std::remove_if(
+            collidables.begin(),
+            collidables.end(),
+            [this](Entity* e){ return !entityManager.entityPool_.isValid(e->entityID); }
+        ),
+        collidables.end()
+    );
+    collidies.erase(
+        std::remove_if(
+            collidies.begin(),
+            collidies.end(),
+            [this](Entity* e){ return !entityManager.entityPool_.isValid(e->entityID); }
+        ),
+        collidies.end()
+    );
+    if (fireWait > 0)
+        fireWait -= dtSeconds;
+    if (fireWait < 0)
+        fireWait = 0;
+    lastTime = currentTime;
     dtCounter += dtSeconds;
+    if (lose) {
+        Entity* lose = entityManager.createEntity(
+            {rows/2.6f * tileSize, cols/2 * tileSize}, {.8, .8}, loseTextureID, clientId_
+        );
+        lose->setPhysicsApplied(false);
+        lose->setGravityApplied(false);
+        lose->getComponent<PhysicsData>()->vertices.clear();
+        lose->getComponent<PhysicsData>()->verticesStable.clear();
+        fireDelay = 999999;
+    }
+
 }
 
 void SpaceInvaders::fixedUpdate(float dtSeconds) {}
@@ -267,6 +365,8 @@ void SpaceInvaders::moveEnemies(float dt) {
     {
         for (int j = 0; j < enemies_per_row; j++)
         {
+            if (enemies[i][j] == nullptr)
+                continue;
             pos = &enemies[i][j]->getComponent<PhysicsData>()->position;
             if (enemyMoveRight) {
                 if (pos->x > tileSize * 13.5) {
@@ -292,21 +392,23 @@ void SpaceInvaders::moveEnemies(float dt) {
 void SpaceInvaders::shiftEnemiesDown() {
     for (int i = 0; i < rows_of_enemies; ++i)
         for (int j = 0; j < enemies_per_row; j++)
-            enemies[i][j]->getComponent<PhysicsData>()->position.y += tileSize * 0.5f;
+            if (enemies[i][j] != nullptr)
+                enemies[i][j]->getComponent<PhysicsData>()->position.y += tileSize * 0.5f;
 }
 
 void SpaceInvaders::fireEnemies() {
     for (int i = 0; i < rows_of_enemies; ++i)
         for (int j = 0; j < enemies_per_row; j++) {
-            if (chanceCalculator(rows_of_enemies - i, 1000)) {
+            if (enemies[i][j] != nullptr && chanceCalculator(rows_of_enemies - i,   10000)) {
                 Entity* bullet = entityManager.createEntity(
                     enemies[i][j]->getComponent<PhysicsData>()->position, {1, 1}, bulletTextureID, clientId_
                 );
                 bullet->setPhysicsApplied(true);
                 bullet->setGravityApplied(false);
-                bullet->getComponent<PhysicsData>()->velocity.direction = {0.0f, 10.0f};
-
-                col
+                bullet->getComponent<PhysicsData>()->velocity.direction = {0.0f, 500.0f};
+                bullet->setName("enemyBullet");
+                collidies.push_back(bullet);
+                bullets.push_back({bullet, 0});
             }
         }
 }
