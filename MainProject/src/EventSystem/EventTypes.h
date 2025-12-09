@@ -48,6 +48,9 @@ enum KeyID {
     SPEED_DEC,          /**< Decrease time scale (e.g., arrow down) */
     SHRINK_MODE,        /**< Shrinks the player model */
     GROW_MODE,          /**< Grows the player model */
+    ATTACK,             /**< Player attack */
+    LEFT_SKIP,          /**< Player skips to the left */
+    RIGHT_SKIP,         /**< Player skips to the right */
 
     // Replay controls
     START_RECORDING,       /**< Start the recording of the replay */

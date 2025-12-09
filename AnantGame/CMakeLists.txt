@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.10)
-project(AnantGame CXX)
+project(SpaceInvaders CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -11,14 +11,6 @@ set(GAME_ENGINE_LIBRARY_DIR lib/)
 
 # Create the path for the engine and add the sub directory
 add_subdirectory(${GAME_ENGINE_LIBRARY_DIR} GameEngine)
-
-# # Standalone game (no networking)
-# add_executable(mygame
-#     src/main.cpp
-#     src/MyGame.cpp
-#     src/MyGame.h
-# )
-# target_link_libraries(mygame PRIVATE GameEngine)
 
 # Server-client game (Pub/Sub)
 # Headless Server

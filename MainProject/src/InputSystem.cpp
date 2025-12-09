@@ -20,6 +20,10 @@ void InputSystem::initializeCombinations() {
 
     // Add more combinations here as needed
     // Example: combinationComponents_[NEW_COMBO] = {KEY1, KEY2, KEY3};
+
+    // Space Invaders combination components
+    combinationComponents_[LEFT_SKIP]  = {SPACE, LEFT};
+    combinationComponents_[RIGHT_SKIP] = {SPACE, RIGHT};
 }
 
 bool InputSystem::checkCombinationActive(KeyID combinationKey,
@@ -33,6 +37,12 @@ bool InputSystem::checkCombinationActive(KeyID combinationKey,
         return keyboardState[SDL_SCANCODE_LSHIFT] &&
                keyboardState[SDL_SCANCODE_W] &&
                keyboardState[SDL_SCANCODE_SPACE];
+    case LEFT_SKIP:
+        return keyboardState[SDL_SCANCODE_SPACE] &&
+               keyboardState[SDL_SCANCODE_A];
+    case RIGHT_SKIP:
+        return keyboardState[SDL_SCANCODE_SPACE] &&
+               keyboardState[SDL_SCANCODE_D];
     default:
         return false;
     }
@@ -332,6 +342,8 @@ const char *InputSystem::getKeyName(KeyID key) const {
     case SHRINK_MODE:
         return "SHRINK_MODE";
     case GROW_MODE:
+        return "GROW_MODE";
+    case ATTACK:
         return "GROW_MODE";
     default:
         return "UNKNOWN";
